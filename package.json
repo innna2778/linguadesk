@@ -1,0 +1,1 @@
+{"name":"linguadesk-pwa","private":true,"type":"module","version":"1.1.0","scripts":{"test":"node tests/check.mjs","serve":"python3 -m http.server 8000"}}
