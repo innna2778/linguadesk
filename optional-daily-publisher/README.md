@@ -1,18 +1,39 @@
-# 可选：Google Apps Script + OpenAI API 每日新课发布器
+# LinguaDesk · 免费 API 替代方案：ChatGPT 定时任务 + Google Drive
 
-**此功能是可选的，默认未启用。** 本地 PWA 不会自行调用任何 AI 接口。只有你本人完成以下设置，才会每天尝试自动生成课程。
+> 2026-11-29 更新。此 Apps Script 中**不再包含 OpenAI API 生成调用**。保留它只为可选的历史课程收件箱核对；真正的每日教学由用户已经启用的两项 ChatGPT 定时任务承担。
 
-1. 先将 LinguaDesk PWA 部署到 HTTPS、连接 Google Drive 并首次手动同步，确认 Drive 中出现 `LinguaDesk · 语言学习档案/linguadesk-data.json`。
-2. 在浏览器打开 [script.google.com](https://script.google.com) 新建脚本项目，将 `Code.gs` 粘贴进编辑器。项目设置中将时区设为所需时区（例：Asia/Shanghai）。
-3. 在「项目设置 → 脚本属性」添加 `OPENAI_API_KEY`（你自行申请的 OpenAI API 密钥；**ChatGPT Plus 不等于 API 免费额度**）以及 `DRIVE_FILE_ID`（`linguadesk-data.json` 的 Google Drive 文件 ID，注意不是文件夹 ID）。**不要**把密钥写进网站前端源码或发在聊天里。
-4. 在脚本编辑器运行一次 `setupDailyTrigger`，按谷歌官方弹窗授权。此操作会创建一个每日大约在 8–9 点执行的时间触发器。
-5. 可手动运行 `publishDailyLessons` 测试，查看执行日志以及 Google Drive 中 JSON 的 `customLessons`；在 LinguaDesk → 数据与同步中点击「手动同步」，把新课拉回设备。首次修改前，建议先从应用导出本机 JSON。
+## 今天已处理
 
-## 数据保护与限制
+- 已在原有 `LinguaDesk · 语言学习档案/linguadesk-data.json` 原地添加 `ro-chat-12`，不覆盖内置简写课程 `ro-12`。
+- 已先备份修改前的主档案，云端回读可看到 `ro-chat-12`，包含课文、IPA、变位、对话、三题、讲解。
+- App v1.2 优先展示聊天原课，支持三题逐题判分；原课程/数学课和复习数据结构不变。
+- 两项原 ChatGPT 每日微课任务已添加「先核对旧课、再生成、保留结构化 JSON、尝试 Drive 归档、写后回读确认」要求。需要以任务的**实际运行结果**为准：若其运行环境没有 Drive 工具授权，就会声明“尚未同步”，提供 JSON 备选，不能假称自动归档成功。
 
-- 发起请求使用 OpenAI API，需要单独计费并联网；API 模型实际支持情况与价格可能变化，需要你自行确认。
-- Apps Script 的定时器不是精确到分钟的通知系统。
-- 云端 JSON 仍由应用与脚本共同使用：脚本会读出、追加新课再写回；同时两台设备编辑时可能发生冲突，因此在 App 中已加入**合并两份记录**选项。脚本虽重新读取后写回，但并发写入仍存在覆盖风险。重要进度请定期导出 JSON。
-- 自动生成课文可能有语言错误；高阶语法、IPA 和练习答案建议核对。应用先校验 JSON 必填字段，但不能替代语言教师的事实核验。
-- 脚本生成罗马尼亚语每天一节，英日德法按每日轮换生成一节；这与用户已有 ChatGPT 课程自动任务互不关联。
-- 要暂停发布，请在 Apps Script 「触发器」中删除 `publishDailyLessons`，避免产生继续的 API 费用。
+## 1. 如何关闭旧的收费发布器
+
+你打开的 Apps Script 项目里以前有 `publishDailyLessons`，会调用 `https://api.openai.com/v1/chat/completions`，因 API 余额不足得到 429。
+
+1. 在 Apps Script 左侧「触发器」（闹钟）里删除所有 **`publishDailyLessons`** 的每日触发器。**这不会影响 ChatGPT 每日微课任务**。
+2. 把原来的 `代码.gs` 替换成此包 `Code.gs`。保存。新代码**完全不含 API Key / UrlFetchApp 的 OpenAI 生成调用**。
+3. 可先手动运行 `disableLegacyApiTriggers`，进一步删除旧触发器。
+4. `syncOldLessonsOnly` 是可选的旧课收件箱同步器，只有配置了 `DRIVE_FILE_ID`、`HISTORY_MANIFEST_ID` 和 `HISTORY_INBOX_FOLDER_ID` 后才可运行。旧课清单不全会继续导入能核实的项目，但**不得认定全部旧课已经同步**。
+5. 如果需要每天从旧课收件箱同步（只是 JSON 导入，不会生成课程），设置上述三个脚本属性，然后执行 `setupDailyTrigger`；会创建 `syncOldLessonsOnly` 的每日触发器，且自动清理旧 API 发布触发器。
+
+请勿把 API Key 粘贴到网站客户端、公共 GitHub 仓库或新脚本中。原来的 `OPENAI_API_KEY` 项目属性已不再需要，可以自行删除。
+
+## 2. 新课如何进入 App
+
+- ChatGPT 每日任务生成新课前，核对可访问的聊天旧课和 Drive 中 `state.customLessons`；若确认有漏课，应先同步；若旧课不可访问则暂缓发布并告知。
+- 新课必须有 `id,lang,number,title,subtitle,minutes,vocab,grammar,dialogue,quiz,pronounce`，可加 `extraExercises`、`sourceContent`、`sourceChatId`、`sourceDate`。
+- 成功取得 Google Drive 写权限时，任务应先备份，再把新课追加到**同一个** `linguadesk-data.json` 文件（ID `1GOVbYIz0mGCvBGOf8QH-2Q2Tdn2REvCP`），并回读确认。
+- 如果任务未获得工具权限或执行失败，必须提供可下载/复制的 JSON 并明确说明未同步。不能认为定时任务已经自动关联文件库。
+- 在 LinguaDesk「数据与同步」点击「手动同步」，获取新课。如果本机进度已变化，先导出本机备份，再选择合并。
+
+**注意**：ChatGPT 的定时任务本身是否可以在未来运行时访问与写入 Google Drive，需要第一次实际运行验证；这里没有将其描述为已完成的端到端自动化。任意私人聊天的历史消息也无法从 Apps Script 直接全量读取。旧课清单还需要逐步核对。
+
+## 3. 数据与测试边界
+
+- 本程序为 PWA，可用 Chrome 安装到 Android 桌面；需要把升级后的工程上传到原 GitHub Pages 项目，**同一个 URL** 才能沿用手机已有 localStorage 记录。
+- Apps Script 新版的功能只有历史 JSON 校验/导入，且需要你事先配置完整的旧课清单。不会产生额外 OpenAI API 费用。
+- 一份云端档案在两台手机同时同步可能出现冲突；先导出备份，切忌静默覆盖。
+- 不要将 Google Drive 档案、OAuth 凭据或用户数据提交到公开 GitHub 仓库。

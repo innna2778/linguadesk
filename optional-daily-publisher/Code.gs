@@ -1,63 +1,223 @@
 /**
- * OPTIONAL: automatic daily lesson publisher for an OWNER-RUN Google Apps Script.
- * Required Script Properties: OPENAI_API_KEY, DRIVE_FILE_ID. Does not expose secrets to PWA.
- * The daily trigger runs in the timezone set in the Apps Script project's settings.
- * This is an optional integration; it is NOT active just because the source is in the zip.
+ * LinguaDesk old-lesson reconciliation only (v1.2, no AI generation / no API calls).
+ *
+ * Required Script Properties:
+ *   DRIVE_FILE_ID          Existing linguadesk-data.json file id.
+ *   HISTORY_MANIFEST_ID    File id of the owner-maintained history-manifest.json.
+ *   HISTORY_INBOX_FOLDER_ID Folder id containing already converted old chat lessons (.json).
+ *
+ * IMPORTANT: Google Apps Script cannot read the owner's private ChatGPT conversations.
+ * The owner must export/convert the chat lessons to JSON and list their source IDs in the
+ * manifest. This publisher reconciles THAT inventory against the Drive archive, not
+ * against ChatGPT servers. It fails closed if the inventory is incomplete/ambiguous.
  */
-const MODEL = 'gpt-4.1-mini';
-const LANGS = ['en','ja','de','fr'];
-const META = {ro:'罗马尼亚语 A0→A1',en:'英式英语中级、文学评论与自然表达',ja:'日本語 JLPT N1、自然书面与口语语感',de:'德语 A0→A1',fr:'法语 A0→A1'};
-function setupDailyTrigger() {
+const PUBLISHER_PROPS = [
+  'DRIVE_FILE_ID', 'HISTORY_MANIFEST_ID', 'HISTORY_INBOX_FOLDER_ID'
+];
+function requiredProperties_() {
   const p=PropertiesService.getScriptProperties();
-  if(!p.getProperty('OPENAI_API_KEY')||!p.getProperty('DRIVE_FILE_ID'))throw Error('请先在「项目设置 → 脚本属性」填写 OPENAI_API_KEY 和 DRIVE_FILE_ID。');
-  for(const trig of ScriptApp.getProjectTriggers())if(trig.getHandlerFunction()==='publishDailyLessons')ScriptApp.deleteTrigger(trig);
-  ScriptApp.newTrigger('publishDailyLessons').timeBased().everyDays(1).atHour(8).create();
-  Logger.log('已创建每日触发器。触发器按 Apps Script 项目时区执行，可能在 8–9 点之间运行。');
+  const missing=PUBLISHER_PROPS.filter(k=>!p.getProperty(k));
+  if(missing.length)throw Error('发布器配置缺失：'+missing.join(', ')+'。为避免跳过旧课，已停止。');
+  return p;
 }
-function publishDailyLessons() {
-  const script=PropertiesService.getScriptProperties();
+/**
+ * Disable legacy API-driven daily publishing. Optionally install old-chat reconciliation
+ * after setting Drive inventory properties. Does not generate lessons and costs no API tokens.
+ */
+function disableLegacyApiTriggers() {
+  let deleted=0;
+  for (const trigger of ScriptApp.getProjectTriggers()) {
+    if (trigger.getHandlerFunction()==='publishDailyLessons') {
+      ScriptApp.deleteTrigger(trigger);deleted++;
+    }
+  }
+  Logger.log('已移除 '+deleted+' 个旧版 API 发布触发器。');
+  return deleted;
+}
+function setupDailyTrigger() {
+  // No AI/API publisher trigger must remain active.
+  disableLegacyApiTriggers();
+  requiredProperties_();
+  for (const trigger of ScriptApp.getProjectTriggers()) {
+    if (trigger.getHandlerFunction()==='syncOldLessonsOnly')ScriptApp.deleteTrigger(trigger);
+  }
+  ScriptApp.newTrigger('syncOldLessonsOnly').timeBased().everyDays(1).atHour(9).create();
+  Logger.log('已安装仅用于旧课收件箱的每日同步触发器。新课仍由 ChatGPT 每日任务生成。');
+}
+function driveJson_(id,label) {
+  try { return JSON.parse(DriveApp.getFileById(id).getBlob().getDataAsString('UTF-8')); }
+  catch(e) { throw Error(label+' 无法读取或 JSON 无效：'+e.message); }
+}
+function validateArchive_(doc) {
+  if(!doc||doc.app!=='LinguaDesk'||!doc.state||
+     !Array.isArray(doc.state.customLessons)){
+    throw Error('Google Drive 主存档格式不符合 LinguaDesk，已停止。');
+  }
+  return doc;
+}
+function validateManifest_(manifest) {
+  if(!manifest||manifest.schemaVersion!==1||!Array.isArray(manifest.lessons)){
+    throw Error('旧课清单格式无效，需要 schemaVersion:1 和 lessons 数组。');
+  }
+  if(!manifest.lessons.length)throw Error('旧课清单为空，不能认定历史已同步。');
+  const seenIds=new Set(),seenSources=new Set();
+  for(const x of manifest.lessons){
+    if(!x||typeof x.sourceId!=='string'||!x.sourceId.trim()||
+       typeof x.lessonId!=='string'||!x.lessonId.trim()||
+       !['ro','en','ja','de','fr'].includes(x.lang)){
+      throw Error('旧课清单存在不完整项，需要 sourceId、lessonId、lang。');
+    }
+    if(seenIds.has(x.lessonId)||seenSources.has(x.sourceId)){
+      throw Error('旧课清单包含重复 lessonId 或 sourceId：'+x.lessonId);
+    }
+    seenIds.add(x.lessonId);seenSources.add(x.sourceId);
+  }
+  // This flag must be set by the owner AFTER ALL old chat lessons are inventoried.
+  if(typeof manifest.inventoryComplete!=='boolean'){
+    throw Error('旧课清单没有 inventoryComplete 标志，停止发布。');
+  }
+  if(typeof manifest.chatTasksActive!=='boolean'){
+    throw Error('旧课清单必须明确 chatTasksActive：已有 ChatGPT 每日微课任务是否仍运行。');
+  }
+  if(manifest.chatTasksActive&&manifest.reviewedThrough!=null&&!/^\d{4}-\d{2}-\d{2}$/.test(manifest.reviewedThrough)){
+    throw Error('reviewedThrough 必须是 YYYY-MM-DD 或 null。');
+  }
+  return manifest;
+}
+function parseImport_(file) {
+  const name=file.getName();
+  if(!/\.json$/i.test(name))return [];
+  let raw;
+  try{raw=JSON.parse(file.getBlob().getDataAsString('UTF-8'));}
+  catch(e){throw Error('旧课收件箱文件 '+name+' JSON 不合法：'+e.message);}
+  const entries=Array.isArray(raw)?raw:(Array.isArray(raw.lessons)?raw.lessons:[raw]);
+  if(!entries.length)throw Error('旧课导入文件 '+name+' 为空。');
+  return entries;
+}
+function validateImportedLesson_(lesson,manifestIndex) {
+  if(!lesson||typeof lesson.id!=='string'||typeof lesson.lang!=='string'||
+     !lesson.title||!Array.isArray(lesson.vocab)||!lesson.vocab.length||
+     !lesson.vocab.every(v=>v&&v.term&&v.meaning)||
+     !lesson.grammar||!Array.isArray(lesson.dialogue)||!lesson.dialogue.length||
+     !lesson.quiz||!lesson.quiz.prompt||!Array.isArray(lesson.quiz.choices)||
+     !lesson.quiz.choices.includes(lesson.quiz.answer)||!lesson.quiz.explanation){
+    throw Error('旧课数据结构不完整：'+(lesson&&lesson.id||'无ID'));
+  }
+  const src=lesson.sourceChatId;
+  const expected=manifestIndex[lesson.id];
+  if(!expected||typeof src!=='string'||src!==expected.sourceId||lesson.lang!==expected.lang){
+    throw Error('导入课 '+lesson.id+' 与旧课清单 sourceId/语言不匹配。');
+  }
+  // An import is a converted transcription, not proof of a verbatim rendering.
+  if(!['transcribed','reviewed-reconstruction'].includes(lesson.sourceCapture)){
+    throw Error('旧课 '+lesson.id+' 缺 sourceCapture 标记（transcribed / reviewed-reconstruction）。');
+  }
+}
+function digest_(value) {
+  const bytes=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,JSON.stringify(value));
+  return bytes.map(b=>('0'+(b<0?b+256:b).toString(16)).slice(-2)).join('');
+}
+function archiveEquals_(left,right){return digest_(left)===digest_(right)}
+function collectImports_(folderId,manifestIndex) {
+  const files=DriveApp.getFolderById(folderId).getFiles();
+  const imported=[];const seen=new Map();
+  while(files.hasNext()){
+    const file=files.next();
+    if(!/\.json$/i.test(file.getName()))continue;
+    for(const lesson of parseImport_(file)){
+      validateImportedLesson_(lesson,manifestIndex);
+      if(seen.has(lesson.id)&&!archiveEquals_(seen.get(lesson.id),lesson)){
+        throw Error('旧课收件箱内有同一 ID 的不同版本：'+lesson.id+'。请先解决冲突。');
+      }
+      if(!seen.has(lesson.id)){seen.set(lesson.id,lesson);imported.push(lesson);}
+    }
+  }
+  return imported;
+}
+function verifiedHistory_(state,manifest,bundled=[]) {
+  const imported=new Map(state.customLessons.map(l=>[l.id,l]));
+  const bundledReviews=new Map(bundled.filter(l=>l.kind==='review').map(l=>[l.id,l]));
+  const pending=[];
+  for(const x of manifest.lessons){
+    const lesson=imported.get(x.lessonId);
+    // Built-in review lessons, and custom lessons without provenance, do NOT pass.
+    const importedOkay=lesson&&lesson.sourceChatId===x.sourceId&&lesson.lang===x.lang&&
+      ['transcribed','reviewed-reconstruction'].includes(lesson.sourceCapture);
+    const prior=bundledReviews.get(x.lessonId);
+    const approvedReview=x.acceptBundledReconstruction===true&&prior&&prior.lang===x.lang;
+    // Only an explicit owner opt-in counts a built-in reconstructed review.
+    if(!importedOkay&&!approvedReview)pending.push(x);
+  }
+  return pending;
+}
+/**
+ * Reconcile converted old lessons from Drive into the MAIN Drive app archive.
+ * The function is idempotent. If it cannot trust the manifest or imported files,
+ * nothing is overwritten; it never calls the text-generation API.
+ */
+function reconcileHistory_(props) {
+  const file=DriveApp.getFileById(props.getProperty('DRIVE_FILE_ID'));
+  const manifest=validateManifest_(driveJson_(props.getProperty('HISTORY_MANIFEST_ID'),'旧课清单'));
+  const lookup={};for(const row of manifest.lessons)lookup[row.lessonId]=row;
+  const imports=collectImports_(props.getProperty('HISTORY_INBOX_FOLDER_ID'),lookup);
+  const doc=validateArchive_(driveJson_(props.getProperty('DRIVE_FILE_ID'),'主存档'));
+  const originalHash=digest_(doc);
+  const existing=new Map(doc.state.customLessons.map(l=>[l.id,l]));
+  const bundled=new Set((doc.lessonArchive||[]).map(l=>l.id));
+  let appended=0;
+  for(const lesson of imports){
+    if(bundled.has(lesson.id)){
+      throw Error('旧课 '+lesson.id+' 与内置课 ID 重复；请将导入课改用独立 ID（如 ro-chat-01）。');
+    }
+    if(existing.has(lesson.id)){
+      if(!archiveEquals_(existing.get(lesson.id),lesson)){
+        throw Error('旧课 '+lesson.id+' 已在云端但内容不同；禁止静默覆盖。');
+      }
+    } else {
+      doc.state.customLessons.push(lesson);existing.set(lesson.id,lesson);appended++;
+    }
+  }
+  // Save verified incremental imports even if some old lessons are still missing.
+  if(appended){
+    // Browser syncs can still race with this script (DriveApp has no compare-and-swap).
+    // Re-read before write and abort on a concurrent change.
+    const recent=validateArchive_(driveJson_(props.getProperty('DRIVE_FILE_ID'),'最新主存档'));
+    if(digest_(recent)!==originalHash){
+      throw Error('检测到其他设备正在修改云端档案，已暂停同步；请先在 App 导出备份，再重试。');
+    }
+    recent.state.customLessons.push(...imports.filter(l=>!recent.state.customLessons.some(v=>v.id===l.id)));
+    recent.state.updatedAt=Date.now();
+    file.setContent(JSON.stringify(recent));
+  }
+  const latest=validateArchive_(driveJson_(props.getProperty('DRIVE_FILE_ID'),'同步后主存档'));
+  const pending=verifiedHistory_(latest.state,manifest,latest.lessonArchive||[]);
+  const today=Utilities.formatDate(new Date(),Session.getScriptTimeZone(),'yyyy-MM-dd');
+  const fresh=!manifest.chatTasksActive||(manifest.reviewedThrough&&manifest.reviewedThrough>=today);
+  return {ready:Boolean(manifest.inventoryComplete&&pending.length===0&&fresh),
+    inventoryComplete:manifest.inventoryComplete,chatReviewFresh:Boolean(fresh),pending,imported:appended,
+    verified:manifest.lessons.length-pending.length,total:manifest.lessons.length};
+}
+function syncOldLessonsOnly() {
   const lock=LockService.getScriptLock();lock.waitLock(30000);
   try {
-    const id=script.getProperty('DRIVE_FILE_ID'),apiKey=script.getProperty('OPENAI_API_KEY');
-    if(!id||!apiKey)throw Error('缺少 DRIVE_FILE_ID 或 OPENAI_API_KEY。');
-    const file=DriveApp.getFileById(id),snapshot=JSON.parse(file.getBlob().getDataAsString('UTF-8'));
-    if(snapshot.app!=='LinguaDesk'||!snapshot.state||!Array.isArray(snapshot.state.customLessons))throw Error('目标文件不是 LinguaDesk 课程 JSON；停止写入。');
-    const tz=Session.getScriptTimeZone();
-    const date=Utilities.formatDate(new Date(),tz,'yyyy-MM-dd');
-    const anchor=Date.UTC(2026,10,28),today=Date.UTC(...date.split('-').map((x,i)=>i===1?Number(x)-1:Number(x)));
-    const rotation=LANGS[Math.max(0,Math.floor((today-anchor)/86400000))%4];
-    const lessons=[];
-    for(const lang of ['ro',rotation]){
-      const lessonId=`${lang}-auto-${date}`;
-      if(snapshot.state.customLessons.some(l=>l.id===lessonId))continue;
-      const previous=snapshot.state.customLessons.filter(l=>l.lang===lang).slice(-5).map(l=>l.title+'; '+l.vocab.map(v=>v.term).join(', '));
-      const obj=requestLesson(lang,lessonId,date,previous,apiKey);
-      validateLesson(obj,lang,lessonId);
-      lessons.push(obj);
+    // This utility can run without an API key; it never generates new lessons.
+    const p=PropertiesService.getScriptProperties();
+    for(const k of ['DRIVE_FILE_ID','HISTORY_MANIFEST_ID','HISTORY_INBOX_FOLDER_ID']){
+      if(!p.getProperty(k))throw Error('缺少 '+k);
     }
-    if(!lessons.length)return Logger.log('今天的新课已存在，不重复生成。');
-    // Read again just before replacing, so existing newer app-side edits are preserved as much as practical.
-    const current=JSON.parse(file.getBlob().getDataAsString('UTF-8'));
-    if(current.app!=='LinguaDesk'||!current.state)throw Error('存档已变化，停止写入。');
-    const existing=new Set(current.state.customLessons.map(x=>x.id));
-    current.state.customLessons.push(...lessons.filter(l=>!existing.has(l.id)));
-    current.state.updatedAt=Date.now();
-    current.dailyPublisher={lastDate:date,lastRun:new Date().toISOString(),model:MODEL};
-    file.setContent(JSON.stringify(current));
-    Logger.log('新增课程：'+lessons.map(l=>l.id).join(', '));
-  } finally { lock.releaseLock(); }
+    const status=reconcileHistory_(p);
+    Logger.log('历史课同步结果：'+JSON.stringify(status));
+    return status;
+  }finally{lock.releaseLock()}
 }
-function requestLesson(lang,id,date,previous,key){
- const system=`你是语言教学编辑。必须用严格合法的 JSON 对象输出一节 8 分钟的微课，不要外层 markdown。目标语言：${META[lang]}。要包含 3–5 组规范高频词/表达、对应中文释义与可靠 IPA 或假名提示，一段自然目标语言对话配中文、一个精确语法点、一题客观可批改的三选一练习，正确答案必须逐字等于 choices 中的一个选项。严禁凭空声称学习者掌握了未答过的课题。罗语请保证 ă/â/î/ș/ț 正字和性数变位；日语学员已 JLPT N1，无须基础假名发音卡，侧重 N1 词语与语感；英语侧重自然英式。只输出对象 JSON，必须包含 id,lang,number,title,subtitle,minutes,vocab:[{term,meaning,detail}],grammar,dialogue:[{speaker,text,translation}],quiz:{prompt,choices,answer,explanation},pronounce:[{text,ipa}]。字段严格按要求。`;
- const user=`ID: ${id}; 日期: ${date}; 新课不重复这些题目/词：${JSON.stringify(previous)}。请写一节比之前稍进阶且实用的新课。number 用 1000。`;
- const response=UrlFetchApp.fetch('https://api.openai.com/v1/chat/completions',{method:'post',contentType:'application/json',headers:{Authorization:'Bearer '+key},payload:JSON.stringify({model:MODEL,response_format:{type:'json_object'},messages:[{role:'system',content:system},{role:'user',content:user}],temperature:0.5}),muteHttpExceptions:true});
- if(response.getResponseCode()!==200)throw Error('API '+response.getResponseCode()+'：'+response.getContentText().slice(0,300));
- const body=JSON.parse(response.getContentText());const json=JSON.parse(body.choices[0].message.content);
- json.id=id;json.lang=lang;json.kind='generated';json.number=1000;json.minutes=8;
- return json;
-}
-function validateLesson(l,lang,id){
- if(l.id!==id||l.lang!==lang||!l.title||!Array.isArray(l.vocab)||l.vocab.length<3||l.vocab.length>5||!Array.isArray(l.dialogue)||!l.dialogue.length||!l.grammar||!l.quiz||!l.quiz.prompt||!Array.isArray(l.quiz.choices)||l.quiz.choices.length!==3||!l.quiz.choices.includes(l.quiz.answer)||!l.quiz.explanation)throw Error('新课结构校验失败。');
- if(!l.vocab.every(v=>v.term&&v.meaning))throw Error('新课词汇缺字段。');
- if(lang!=='ja'&&(!Array.isArray(l.pronounce)||!l.pronounce.length))throw Error('新课缺发音资料。');
+/**
+ * Retained for compatibility with existing triggers. Never calls OpenAI API.
+ * It only reconciles already prepared old lessons when inventory is configured.
+ */
+function publishDailyLessons() {
+  Logger.log('旧 API 生成功能已停用。请运行 disableLegacyApiTriggers；每日新课由 ChatGPT 任务产生。');
+  const p=PropertiesService.getScriptProperties();
+  if (PUBLISHER_PROPS.every(k=>p.getProperty(k))) return syncOldLessonsOnly();
+  Logger.log('旧课清单尚未配置，未作任何操作。');
+  return {ready:false,reason:'legacy-publisher-disabled'};
 }

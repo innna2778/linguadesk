@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "inventoryComplete": false,
+  "notes": "这只是从当前可见聊天确认的罗语课程起始清单。必须继续补全其他会话的英日德法课程以及可能遗漏的罗语课程，然后人工核对清单，才可将 inventoryComplete 设为 true。现有内置复习课不自动算已核实原课。",
+  "lessons": [
+    {
+      "sourceId": "romanian-chat-lesson-01",
+      "lessonId": "ro-chat-01",
+      "lang": "ro",
+      "title": "a fi 与 aceasta"
+    },
+    {
+      "sourceId": "romanian-chat-lesson-02",
+      "lessonId": "ro-chat-02",
+      "lang": "ro",
+      "title": "问候与自我介绍"
+    },
+    {
+      "sourceId": "romanian-chat-lesson-03",
+      "lessonId": "ro-chat-03",
+      "lang": "ro",
+      "title": "询问姓名和来自哪里"
+    },
+    {
+      "sourceId": "romanian-chat-lesson-04",
+      "lessonId": "ro-chat-04",
+      "lang": "ro",
+      "title": "是、否和简单提问"
+    },
+    {
+      "sourceId": "romanian-chat-lesson-05",
+      "lessonId": "ro-chat-05",
+      "lang": "ro",
+      "title": "咖啡馆点餐"
+    },
+    {
+      "sourceId": "romanian-chat-lesson-06",
+      "lessonId": "ro-chat-06",
+      "lang": "ro",
+      "title": "数字、价格与付款"
+    },
+    {
+      "sourceId": "romanian-chat-lesson-07",
+      "lessonId": "ro-chat-07",
+      "lang": "ro",
+      "title": "a vrea：表达需求"
+    },
+    {
+      "sourceId": "romanian-chat-lesson-08",
+      "lessonId": "ro-chat-08",
+      "lang": "ro",
+      "title": "名词复数与性别"
+    },
+    {
+      "sourceId": "romanian-chat-lesson-09",
+      "lessonId": "ro-chat-09",
+      "lang": "ro",
+      "title": "询问时间与工作时间"
+    },
+    {
+      "sourceId": "romanian-chat-lesson-10",
+      "lessonId": "ro-chat-10",
+      "lang": "ro",
+      "title": "a avea：拥有与有空"
+    },
+    {
+      "sourceId": "romanian-chat-lesson-11",
+      "lessonId": "ro-chat-11",
+      "lang": "ro",
+      "title": "a merge：去哪里与回家"
+    },
+    {
+      "sourceId": "romanian-chat-lesson-12",
+      "lessonId": "ro-chat-12",
+      "lang": "ro",
+      "title": "a mânca / a bea：饮食表达"
+    }
+  ],
+  "chatTasksActive": true,
+  "reviewedThrough": null
+}

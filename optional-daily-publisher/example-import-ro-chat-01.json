@@ -1,0 +1,56 @@
+{
+  "id": "ro-chat-01",
+  "sourceChatId": "romanian-chat-lesson-01",
+  "sourceCapture": "transcribed",
+  "lang": "ro",
+  "number": 1,
+  "title": "a fi 与 aceasta（聊天旧课）",
+  "subtitle": "把聊天旧课转换成可交互课程",
+  "minutes": 8,
+  "vocab": [
+    {
+      "term": "este",
+      "meaning": "是（第三人称单数）",
+      "detail": "/ˈjes.te/"
+    },
+    {
+      "term": "aceasta",
+      "meaning": "这个（阴性）",
+      "detail": "/aˈt͡ʃe̯as.ta/"
+    },
+    {
+      "term": "zahăr",
+      "meaning": "糖",
+      "detail": "/ˈza.hər/"
+    }
+  ],
+  "grammar": "a fi 相当于英语 to be；este 对应 is。aceasta 是阴性指示词，并非动词。",
+  "dialogue": [
+    {
+      "speaker": "A",
+      "text": "Băutura aceasta este fără zahăr?",
+      "translation": "这款饮料不含糖吗？"
+    },
+    {
+      "speaker": "B",
+      "text": "Da, este fără zahăr.",
+      "translation": "是的，不含糖。"
+    }
+  ],
+  "quiz": {
+    "prompt": "补全：Băutura aceasta ___ fără zahăr.",
+    "choices": [
+      "sunt",
+      "este",
+      "ești"
+    ],
+    "answer": "este",
+    "explanation": "băutura 属于第三人称单数，用 este。"
+  },
+  "pronounce": [
+    {
+      "text": "aceasta este",
+      "ipa": "/aˈt͡ʃe̯as.ta ˈjes.te/"
+    }
+  ]
+}
