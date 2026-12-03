@@ -3,6 +3,9 @@ const BASE='https://www.googleapis.com/drive/v3';
 const UPLOAD='https://www.googleapis.com/upload/drive/v3';
 const SCOPE='https://www.googleapis.com/auth/drive.file';
 const DATA_NAME='linguadesk-data.json';
+// Canonical archive: the file already used by this PWA's Google OAuth client.
+// The formerly separate chat-archive file was merged here in December 2026.
+export const CANONICAL_FILE_ID='1citlNOth7n0P8X1SafmAv7daEjUnEpXJ';
 const FOLDER_NAME='LinguaDesk · 语言学习档案';
 let accessToken=null;
 
@@ -14,7 +17,21 @@ async function api(path,options={}){if(!accessToken)throw Error('请先连接 Go
 function escapeQuery(v){return v.replaceAll('\\','\\\\').replaceAll("'","\\'")}
 async function findByName(name,mime){const q=`name = '${escapeQuery(name)}' and trashed = false${mime?` and mimeType = '${mime}'`:''}`;const r=await api(`/files?q=${encodeURIComponent(q)}&fields=files(id,name,modifiedTime,mimeType),nextPageToken&pageSize=100&spaces=drive`);return r.files?.[0]||null}
 async function getOrCreateFolder(){let folder=await findByName(FOLDER_NAME,'application/vnd.google-apps.folder');if(!folder)folder=await api('/files?fields=id,name',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:FOLDER_NAME,mimeType:'application/vnd.google-apps.folder'})});return folder}
-export async function findData(){return findByName(DATA_NAME,'application/json')}
+export async function findData(){
+  // Never pick the first same-named file in Google Drive. Multiple old folders
+  // with identical titles exist; a name-only query silently selects the wrong one.
+  try {
+    const item=await getMetadata(CANONICAL_FILE_ID);
+    if(item?.name!==DATA_NAME)throw Error('云端文件名称不符，已停止以防写错档案。');
+    return item;
+  } catch (e) {
+    throw Error('无法访问固定的 LinguaDesk 云端主档案（ID 末尾：'+CANONICAL_FILE_ID.slice(-8)+'）。请确认登录原 Google 账号及 OAuth 授权；为防止新建第三份同名档案，本次同步已停止。原始错误：'+e.message);
+  }
+}
 export async function readData(fileId){return api(`/files/${encodeURIComponent(fileId)}?alt=media`)}
-export async function pushData(snapshot,existingId){let id=existingId;if(!id){const folder=await getOrCreateFolder();const metadata=await api('/files?fields=id,name',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:DATA_NAME,mimeType:'application/json',parents:[folder.id],description:'LinguaDesk 课程与学习进度，JSON 格式'})});id=metadata.id;}await api(`${UPLOAD}/files/${encodeURIComponent(id)}?uploadType=media&fields=id,modifiedTime`,{method:'PATCH',headers:{'Content-Type':'application/json;charset=utf-8'},body:JSON.stringify(snapshot)});return id}
+export async function pushData(snapshot,existingId){
+  if(existingId!==CANONICAL_FILE_ID)throw Error('目标不是固定的 LinguaDesk 主档案，已拒绝写入，防止出现第三份同名数据。');
+  await api(`${UPLOAD}/files/${encodeURIComponent(existingId)}?uploadType=media&fields=id,modifiedTime`,{method:'PATCH',headers:{'Content-Type':'application/json;charset=utf-8'},body:JSON.stringify(snapshot)});
+  return existingId;
+}
 export async function getMetadata(id){return api(`/files/${encodeURIComponent(id)}?fields=id,name,modifiedTime,size`)}
