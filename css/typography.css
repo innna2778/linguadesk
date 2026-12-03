@@ -1,0 +1,29 @@
+/* LinguaDesk v1.6 — IPA / mobile text rendering compatibility */
+.vocabgrid > .vocab{min-width:0;overflow:hidden}
+.vocab .word,.vocab p{overflow-wrap:break-word;word-break:normal}
+.vocab small.vocab-detail{
+  display:block;
+  min-width:0;
+  margin-top:8px;
+  font-family:"Noto Sans","Segoe UI",Roboto,"Helvetica Neue",Arial,system-ui,sans-serif;
+  font-size:13px;
+  line-height:1.75;
+  font-weight:400;
+  letter-spacing:normal;
+  word-break:normal;
+  overflow-wrap:break-word;
+}
+.vocab .ipa-reading{
+  display:block;
+  width:max-content;
+  max-width:100%;
+  white-space:nowrap;
+  font-family:"Noto Sans","Segoe UI",Roboto,"Helvetica Neue",Arial,system-ui,sans-serif;
+  font-variant-ligatures:none;
+  letter-spacing:0;
+  overflow-x:auto;
+  scrollbar-width:thin;
+}
+.vocab .vocab-note{display:block;white-space:normal;overflow-wrap:break-word;word-break:normal}
+/* For math cards, retain the intentionally distinct formula typography. */
+.math-vocab small{font-family:inherit}
