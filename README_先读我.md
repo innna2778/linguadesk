@@ -1,3 +1,13 @@
+# LinguaDesk v1.2 · ChatGPT 归档升级说明（2026-11-29）
+
+**本版本新规则：已停用 Apps Script 的 OpenAI API 生成功能，不再需要额外购买 API 额度。** 原来的 `publishDailyLessons` 已成为安全兼容入口（不生成课程）。由 ChatGPT 已存在的两项每日微课任务尝试写入 Google Drive：第一次实际任务运行之前，不保证自动写入成功；写入失败须返回课程 JSON 作为后备。新升级的操作详见 `optional-daily-publisher/README.md`。
+
+**2026-11-29 第12课已写入原有 Google Drive**：独立 ID `ro-chat-12`，不覆盖内置简写版本 `ro-12`；App 将优先显示完整聊天课程版本，含三道互动题。云端原档已在同文件夹备份。
+
+**注意下方原 v1.1 文档中关于 Apps Script 调用 API 的段落已被 v1.2 更新说明取代**，不要按那些旧段落重新启用 API 生成。
+
+---
+
 # LinguaDesk · 我的语言学习台
 
 **版本：1.1.0（可安装的 PWA 源码工程，不是 APK）**
@@ -98,3 +108,9 @@
 ## 不需要编译 APK
 
 本工程是 **PWA**（Progressive Web App），安装方式是 Chrome 的「安装应用」。它有主屏幕图标、独立窗口、缓存离线课文，与原生 APK 的安装机制不同。首次获取网页资源和配置 Google Drive 需要网络；手机系统语音离线能力取决于已安装的语音数据。
+
+## 可选升级：旧聊天课程优先同步发布器（2026-11-29）
+
+`optional-daily-publisher/Code.gs` 已升级为**先归档并核对旧聊天课程、后调用 AI 发布新课**。详细操作见 `optional-daily-publisher/README.md`。它需要你将旧聊天内容转换成 JSON 放入 Google Drive 的旧课收件箱，并维护 `history-manifest.json`；独立 Apps Script 无权直接遍历私人 ChatGPT 对话。
+
+默认模板 `inventoryComplete:false`、`chatTasksActive:true`，因此**在未完成旧课清单、未确认当天 ChatGPT 微课入库前不会发布新课**。替换已部署 Apps Script 中的 `Code.gs` 后才会生效；更新下载 ZIP 本身不会修改你账号里的脚本，也不会自动更改现有 ChatGPT 每日课程任务。

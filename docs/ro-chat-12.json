@@ -1,0 +1,118 @@
+{
+  "id": "ro-chat-12",
+  "lang": "ro",
+  "number": 12,
+  "title": "第12课｜a mânca & a bea：吃、喝与日常饮食",
+  "subtitle": "2026-11-29 聊天原课归档 · A0→A1 · 约8分钟",
+  "minutes": 8,
+  "kind": "chat-original",
+  "sourceChatId": "romanian-chat-lesson-12",
+  "sourceCapture": "transcribed",
+  "sourceDate": "2026-11-29",
+  "vocab": [
+    {
+      "term": "a mânca",
+      "meaning": "to eat · 吃",
+      "detail": "/a mɨnˈka/；重音在 ca，â=/ɨ/"
+    },
+    {
+      "term": "a bea",
+      "meaning": "to drink · 喝",
+      "detail": "/a be̯a/；bea 为一个音节"
+    },
+    {
+      "term": "Mi-e foame.",
+      "meaning": "I'm hungry. · 我饿了。",
+      "detail": "/mje ˈfo̯a.me/"
+    },
+    {
+      "term": "Mi-e sete.",
+      "meaning": "I'm thirsty. · 我渴了。",
+      "detail": "/mje ˈse.te/"
+    },
+    {
+      "term": "apă",
+      "meaning": "water · 水",
+      "detail": "/ˈa.pə/；ă=/ə/"
+    }
+  ],
+  "grammar": "a mânca（吃）的现在时：eu mănânc / tu mănânci / el,ea mănâncă / noi mâncăm / voi mâncați / ei,ele mănâncă。a bea（喝）：eu beau / tu bei / el,ea bea / noi bem / voi beți / ei,ele beau。注意 mânca→mănânc 的词干元音变化。英语不定冠词 a/an 与发音相关；罗语不定冠词与名词语法性别相关：un măr（中性单数）、un morcov（阳性）、o banană（阴性）、o cafea（阴性）。中性名词单数按阳性搭配，复数按阴性搭配。",
+  "dialogue": [
+    {
+      "speaker": "A",
+      "text": "Ce mănânci dimineața?",
+      "translation": "你早上吃什么？"
+    },
+    {
+      "speaker": "B",
+      "text": "Mănânc o banană și beau cafea cu lapte.",
+      "translation": "我吃一根香蕉，喝加牛奶的咖啡。"
+    },
+    {
+      "speaker": "A",
+      "text": "Bei cafea cu zahăr?",
+      "translation": "你喝加糖的咖啡吗？"
+    },
+    {
+      "speaker": "B",
+      "text": "Nu, prefer cafeaua cu miere.",
+      "translation": "不，我更喜欢加蜂蜜的咖啡。"
+    }
+  ],
+  "quiz": {
+    "prompt": "第一题：Eu ___ apă.（我喝水）",
+    "choices": [
+      "beau",
+      "bei",
+      "bea"
+    ],
+    "answer": "beau",
+    "explanation": "eu 的 a bea 现在时是 beau；tu 为 bei，el/ea 为 bea。"
+  },
+  "extraExercises": [
+    {
+      "type": "choice",
+      "prompt": "第二题：如何对朋友说「你饿了」？",
+      "choices": [
+        "Mi-e sete.",
+        "Ți-e foame.",
+        "Mi-e foame."
+      ],
+      "answer": "Ți-e foame.",
+      "explanation": "mi-e 表示「我……」，ți-e 表示「你……」；foame 是饥饿。"
+    },
+    {
+      "type": "text",
+      "prompt": "第三题：翻译「我早上吃一根香蕉，喝不加糖的咖啡。」",
+      "answer": "Dimineața mănânc o banană și beau cafea fără zahăr.",
+      "aliases": [
+        "Mănânc o banană și beau cafea fără zahăr dimineața.",
+        "Mănânc o banană dimineața și beau cafea fără zahăr."
+      ],
+      "explanation": "dimineața = 早上；mănânc = 我吃；beau = 我喝；fără zahăr = 不加糖。"
+    }
+  ],
+  "pronounce": [
+    {
+      "text": "a mânca",
+      "ipa": "/a mɨnˈka/"
+    },
+    {
+      "text": "a bea",
+      "ipa": "/a be̯a/"
+    },
+    {
+      "text": "apă",
+      "ipa": "/ˈa.pə/"
+    },
+    {
+      "text": "Mi-e foame.",
+      "ipa": "/mje ˈfo̯a.me/"
+    },
+    {
+      "text": "este",
+      "ipa": "/ˈjes.te/"
+    }
+  ],
+  "sourceContent": "罗马尼亚语每日微课 · 第12课\n2026年11月29日 · A0 → A1 · 预计8分钟\n今日主题：a mânca & a bea —— 吃、喝与日常饮食\n\n1. 今日五个实用表达\na mânca — to eat — 吃\na bea — to drink — 喝\nMi-e foame. — I'm hungry. — 我饿了。\nMi-e sete. — I'm thirsty. — 我渴了。\napă — water — 水\n\n2. 发音与特殊字母\na mânca /a mɨnˈka/ — 重音在最后一个音节，â = /ɨ/。\na bea /a be̯a/ — bea 只有一个音节。\napă /ˈa.pə/ — 重音在第一个音节，ă = /ə/。\nMi-e foame. /mje ˈfo̯a.me/ — mi-e 连读；foa 有 oa 双元音。\n特殊字母：ă /ə/（apă），â /ɨ/（mânca），î /ɨ/（în），ș /ʃ/（șase），ț /t͡s/（puțin）。â 与 î 读音相同，主要按正字法区分。\n\n3. 今日语法\na mânca：eu mănânc；tu mănânci；el/ea mănâncă；noi mâncăm；voi mâncați；ei/ele mănâncă。\na bea：eu beau；tu bei；el/ea bea；noi bem；voi beți；ei/ele beau。\n注意 mânca → mănânc 的词干元音变化。\nMănânc o banană. — 我吃一根香蕉。\nBei cafea? — 你喝咖啡吗？\nEl bea apă. — 他喝水。\n名词性别预习：un măr（中性，一颗苹果）；un morcov（阳性，一根胡萝卜）；o banană（阴性，一根香蕉）；o cafea（阴性，一杯咖啡）。罗语不定冠词随名词性别变化，不同于英语 a/an 的语音条件。中性名词在单数时采用阳性形式，在复数时采用阴性形式。\n\n4. 情景对话：早餐吃什么？\nA: Ce mănânci dimineața? — 你早上吃什么？\nB: Mănânc o banană și beau cafea cu lapte. — 我吃一根香蕉，喝加牛奶的咖啡。\nA: Bei cafea cu zahăr? — 你喝加糖的咖啡吗？\nB: Nu, prefer cafeaua cu miere. — 不，我更喜欢加蜂蜜的咖啡。\ncu = with；fără = without；cafea fără zahăr = 不加糖的咖啡。\n\n5. 单词卡：mănânc /məˈnɨnk/（我吃）；beau /be̯aw/（我喝）；foame /ˈfo̯a.me/（饥饿）；sete /ˈse.te/（口渴）；apă /ˈa.pə/（水）。\n\n6. 今日测验\n1) Eu ___ apă. 选项：beau / bei / bea。正确答案：beau。\n2) 「你饿了」：Mi-e sete. / Ți-e foame. / Mi-e foame.。正确答案：Ți-e foame.\n3) 翻译：我早上吃一根香蕉，喝不加糖的咖啡。参考：Dimineața mănânc o banană și beau cafea fără zahăr.\n\n7. 一分钟口语巩固\nMi-e foame. 我饿了。\nMănânc o banană. 我吃一根香蕉。\nBeau cafea cu lapte. 我喝加牛奶的咖啡。\n下一课：在咖啡馆点餐——Aș dori…（I would like…）。\nPe mâine! — 明天见！\n\n归档说明：以上文字整理自本聊天已显示的第12课，保留主要语义和完整教学结构。原 ChatGPT 翻卡与输入控件已重构为 LinguaDesk 标准交互，并非相同 UI 源码。"
+}

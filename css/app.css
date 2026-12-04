@@ -12,3 +12,21 @@
 .math-main{font-size:clamp(17px,2.4vw,23px);line-height:1.7;white-space:normal;margin:4px 0;color:#174d40;font-weight:600}
 .math-step p{margin:6px 0 0;color:#586d65;font-size:13px}.mathematics .grammar{font-size:15px;line-height:1.85}
 @media(max-width:700px){.math-step{padding:15px 12px;gap:8px}.math-main{font-size:18px}}
+
+/* v1.6.1: faithful, typed lesson presentation. Never execute archived DIL. */
+.rich-grammar{display:grid;gap:12px}
+.rich-sentence{margin:0}
+.rich-tokens{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin:18px 0}
+.rich-token{display:inline-flex;align-items:center;padding:12px 15px;border-radius:14px;font-weight:700;line-height:1.4;background:var(--panel,#efeff1);color:var(--text,#242434)}
+.rich-token.verb{background:#deecff;color:#1a3557}
+.rich-token.negative{background:#fde5e5;color:#7a2424}
+.rich-rules{line-height:1.9;padding-left:22px}
+.rich-mouth-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.rich-mouth{text-align:center;min-width:0}
+.rich-mouth strong{font-size:27px}
+.rich-mouth svg{width:100%;max-width:180px;display:block;margin:8px auto}
+.rich-mouth p{text-align:left;line-height:1.7}
+.rich-source-text{white-space:pre-wrap;line-height:1.85;margin-top:14px;overflow-wrap:anywhere}
+.rich-source-raw{white-space:pre-wrap;line-height:1.55;overflow-wrap:anywhere;max-height:45vh;overflow:auto;font-size:12px}
+.rich-notes{line-height:1.8}
+@media (max-width:380px){.rich-mouth-grid{grid-template-columns:1fr}}

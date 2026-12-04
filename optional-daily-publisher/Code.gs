@@ -109,8 +109,8 @@ function validateImportedLesson_(lesson,manifestIndex) {
     throw Error('导入课 '+lesson.id+' 与旧课清单 sourceId/语言不匹配。');
   }
   // An import is a converted transcription, not proof of a verbatim rendering.
-  if(!['transcribed','reviewed-reconstruction'].includes(lesson.sourceCapture)){
-    throw Error('旧课 '+lesson.id+' 缺 sourceCapture 标记（transcribed / reviewed-reconstruction）。');
+  if(!['transcribed','reviewed-reconstruction','user-pasted-original'].includes(lesson.sourceCapture)){
+    throw Error('旧课 '+lesson.id+' 缺 sourceCapture 标记（transcribed / reviewed-reconstruction / user-pasted-original）。');
   }
 }
 function digest_(value) {
@@ -142,7 +142,7 @@ function verifiedHistory_(state,manifest,bundled=[]) {
     const lesson=imported.get(x.lessonId);
     // Built-in review lessons, and custom lessons without provenance, do NOT pass.
     const importedOkay=lesson&&lesson.sourceChatId===x.sourceId&&lesson.lang===x.lang&&
-      ['transcribed','reviewed-reconstruction'].includes(lesson.sourceCapture);
+      ['transcribed','reviewed-reconstruction','user-pasted-original'].includes(lesson.sourceCapture);
     const prior=bundledReviews.get(x.lessonId);
     const approvedReview=x.acceptBundledReconstruction===true&&prior&&prior.lang===x.lang;
     // Only an explicit owner opt-in counts a built-in reconstructed review.

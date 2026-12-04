@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-const lesson=JSON.parse(fs.readFileSync(new URL('../../ro-chat-12.json',import.meta.url),'utf8'));
+const lesson=JSON.parse(fs.readFileSync(new URL('../docs/ro-chat-12.json',import.meta.url),'utf8'));
 const handlers={};const elements={};function node(id){return elements[id]??(elements[id]={innerHTML:'',textContent:'',classList:{add(){},remove(){},toggle(){}},setAttribute(){},removeAttribute(){},showModal(){},close(){},scrollIntoView(){},focus(){},setSelectionRange(){}})}
 globalThis.document={getElementById:node,querySelectorAll:()=>[],querySelector:()=>node('placeholder'),addEventListener:(event,fn)=>handlers[event]=fn,createElement:()=>({click(){},remove(){}}),body:{append(){}}};
 globalThis.window={scrollTo(){},addEventListener(){},_search:''};globalThis.location={protocol:'file:'};
