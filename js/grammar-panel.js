@@ -5,6 +5,10 @@ import {renderReading,readingParts} from './reading-layout.js';
 const string = x => typeof x === 'string' ? x : '';
 const list = x => Array.isArray(x) ? x : [];
 const raw = lesson => string(lesson && lesson.grammar);
+// Match equivalent legacy text despite NFC and whitespace variations, without changing source text.
+const canon = s => string(s).normalize('NFC').replace(/\s+/gu,'');
+const entries = {...grammarCatalog,...grammarExamples};
+
 // Keep punctuation and all original text. Split only at safe Chinese sentence boundaries
 // outside quotes and parentheses, not Latin periods or IPA slash delimiters.
 export function splitLegacy(text) {
@@ -28,8 +32,11 @@ export function normalizeGrammar(lesson){
  const original=raw(lesson); const supplied=list(lesson?.grammarBlocks);
  const usable=supplied.filter(b=>b && typeof b==='object' && (string(b.title).trim() || list(b.paragraphs).some(p=>string(p).trim()) || list(b.rows).length || list(b.examples).length || list(b.tokens).length || string(b.tip).trim()));
  if(usable.length)return {blocks:usable,original,structured:true};
- const entry=grammarExamples?.[lesson?.id] || grammarCatalog?.[lesson?.id];
- if(entry && entry.original===original)return {blocks:entry.blocks,original,structured:true};
+ const direct=entries[lesson?.id];
+ const language=string(lesson?.lang);
+ const entry=(direct && canon(direct.original)===canon(original))?direct:
+  (original.trim() && language ? Object.entries(entries).find(([id,item])=>id.startsWith(language+'-') && canon(item.original)===canon(original))?.[1]:null);
+ if(entry)return {blocks:entry.blocks,original,structured:true};
  return {blocks:readingParts(original).filter(s=>s.trim()).map((s,i)=>({type:'rule',title: inferTitle(s,i),paragraphs:[s]})),original,structured:false};
 }
 function inferTitle(s,i){

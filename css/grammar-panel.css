@@ -50,3 +50,5 @@
 .lessonview .rich-source-raw,.lessonview .ld-grammar-original{max-height:45vh;overflow:auto;white-space:pre-wrap;}
 .lessonview .rich-rules li+li{margin-top:12px;}
 @media(max-width:450px){.ld-archive-card{padding:11px;}.ld-grammar-title{font-size:19px;}.ld-grammar-card{gap:10px;}.ld-reading-part+.ld-reading-part{margin-block-start:.65em;}}
+
+.ld-render-version{font-size:11px;display:inline-block;vertical-align:middle;font-weight:500;color:var(--muted);margin-inline-start:6px;}

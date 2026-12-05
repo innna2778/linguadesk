@@ -7,5 +7,5 @@ const sw=read(new URL('../sw.js',import.meta.url),'utf8');
 for(const theme of ['classic','frutiger','fluent','aero']){assert(html.includes(`data-theme-choice="${theme}"`));assert(js.includes(`'${theme}'`));}for(const mode of ['light','dark','system'])assert(html.includes(`value="${mode}"`));
 assert(html.includes('js/themes.js')&&html.includes('css/themes.css'));assert(js.includes('linguadesk-appearance-v1'));
 assert(!js.includes('linguadesk-state')&&!js.includes('pushData('));
-assert(css.includes('[data-mode="dark"]'));assert(sw.includes('./js/themes.js')&&sw.includes('./css/themes.css'));
+assert(css.includes('[data-mode="dark"]'));assert(sw.includes('./release-164/js/themes.js')&&sw.includes('./release-164/css/themes.css'));
 console.log('PASS: 4 styles, light/dark/system, persistent local-only setting, precache assets');
