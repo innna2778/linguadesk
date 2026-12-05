@@ -13,7 +13,7 @@ const library=node('content').innerHTML;
 assert.ok(library.includes('ro-chat-12'));assert.ok(!library.includes('data-open="ro-12"'));
 await trigger({open:'ro-chat-12'});
 assert.ok(node('content').innerHTML.includes('第 1/3 题'));
-assert.ok(node('content').innerHTML.includes('查看聊天课程文字归档'));
+assert.ok(node('content').innerHTML.includes('课程文字整理版') || node('content').innerHTML.includes('完整的文字版课程'));
 handlers.change({target:{name:'q',value:'beau'}});await trigger({grade:'ro-chat-12'});
 assert.ok(!JSON.parse(storage.get('linguadesk_state_v1')).completed['ro-chat-12']);
 await trigger({nextquiz:'1'});

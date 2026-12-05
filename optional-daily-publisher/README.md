@@ -37,3 +37,9 @@
 - Apps Script 新版的功能只有历史 JSON 校验/导入，且需要你事先配置完整的旧课清单。不会产生额外 OpenAI API 费用。
 - 一份云端档案在两台手机同时同步可能出现冲突；先导出备份，切忌静默覆盖。
 - 不要将 Google Drive 档案、OAuth 凭据或用户数据提交到公开 GitHub 仓库。
+
+## v1.6.2 结构化语法（发布格式）
+继续保留原有 `grammar` 字符串（旧版兼容及原文），新增可选的 `grammarBlocks` 数组。每个对象是一项独立知识点，支持：`type`（rule/conjugation/example/demonstrative/pronunciation/comparison）、`title`、`paragraphs` 字符串数组、`headers` 与 `rows` 表格、`examples`（text/en/zh）、`tokens`（term/gloss/note）、`tip`、`collapsed`。参见 `../docs/grammar-blocks-example.json`。新课程建议同时输出两个字段；不应丢弃或改写历史原文。旧课导入器保留完整对象，不需要修改云端 schemaVersion。ChatGPT 定时任务提示词需另行更新；本地工程更新不会自动改变定时任务。
+
+## v1.6.3 全课程阅读规范
+新课程发布时请同时输出原始 `grammar` 与经过知识点分卡的 `grammarBlocks`，每块使用具体标题，短段落、独立例句、变位/辨析表、公式数组 `formulas`；避免将词义、例句、发音与语法说明塞进同一个字段。保留原始资料，不自动修改题目、答案或学习数据。应用兼容未结构化课程；外部 ChatGPT 定时任务需另外更新提示词。
