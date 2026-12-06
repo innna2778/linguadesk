@@ -6,7 +6,7 @@ const path=require('path');
 const script=fs.readFileSync(path.join(__dirname,'../Code.gs'),'utf8');
 const lesson={
  id:'ro-chat-01',lang:'ro',number:1,title:'a fi',sourceChatId:'romanian-chat-lesson-01',
- sourceCapture:'transcribed',vocab:[{term:'este',meaning:'is'}],grammar:'a fi',
+ kind:'chat-original',sourceContent:'原课文字',sourceCapture:'transcribed',vocab:[{term:'este',meaning:'is'}],grammar:'a fi',
  dialogue:[{speaker:'A',text:'Este?',translation:'是吗？'}],
  quiz:{prompt:'___',choices:['sunt','este','ești'],answer:'este',explanation:'正确变位。'}
 };
@@ -39,11 +39,11 @@ function harness({complete=false,inbox=[],custom=[],built=[],chatTasksActive=fal
 function test(name,fn){try{fn();console.log('PASS',name)}catch(e){console.error('FAIL',name);throw e}}
 test('默认清单未完成：不得调用生成API',()=>{let h=harness({complete:false,inbox:[lesson]});h.c.publishDailyLessons();assert.equal(h.calls,0);assert.equal(h.files.archive.doc.state.customLessons.length,1)});
 test('明确的旧课缺失：仍不得生成新课',()=>{let h=harness({complete:true});h.c.publishDailyLessons();assert.equal(h.calls,0);assert.equal(h.files.archive.doc.state.customLessons.length,0)});
-test('先同步旧课，再生成两节新课；重复运行不会重复导入',()=>{let h=harness({complete:true,inbox:[lesson]});h.c.publishDailyLessons();assert.equal(h.calls,2);assert.equal(h.files.archive.doc.state.customLessons.length,3);assert.equal(h.files.archive.doc.state.customLessons[0].id,lesson.id);h.c.publishDailyLessons();assert.equal(h.calls,2);assert.equal(h.files.archive.doc.state.customLessons.length,3)});
-test('允许明确批准的内置重编复习课',()=>{const h=harness({complete:true,built:[{id:'ro-01',lang:'ro',kind:'review'}],expected:[{sourceId:'abc',lessonId:'ro-01',lang:'ro',acceptBundledReconstruction:true}]});h.c.publishDailyLessons();assert.equal(h.calls,2)});
+test('仅同步旧课；重复运行不会重复导入',()=>{let h=harness({complete:true,inbox:[lesson]});h.c.publishDailyLessons();assert.equal(h.calls,0);assert.equal(h.files.archive.doc.state.customLessons.length,1);assert.equal(h.files.archive.doc.state.customLessons[0].id,lesson.id);h.c.publishDailyLessons();assert.equal(h.calls,0);assert.equal(h.files.archive.doc.state.customLessons.length,1)});
+test('即使旧清单批准内置复习课也不算原课',()=>{const h=harness({complete:true,built:[{id:'ro-01',lang:'ro',kind:'review'}],expected:[{sourceId:'abc',lessonId:'ro-01',lang:'ro',acceptBundledReconstruction:true}]});const status=h.c.publishDailyLessons();assert.equal(h.calls,0);assert.equal(status.ready,false);assert.equal(status.pending.length,1)});
 test('不明确批准的内置重编复习课不能冒充聊天原课',()=>{const h=harness({complete:true,built:[{id:'ro-01',lang:'ro',kind:'review'}],expected:[{sourceId:'abc',lessonId:'ro-01',lang:'ro'}]});h.c.publishDailyLessons();assert.equal(h.calls,0)});
 test('错误的旧课元数据：必须报错、不得写入新课',()=>{const invalid={...lesson,sourceChatId:'bad'};let h=harness({complete:true,inbox:[invalid]});assert.throws(()=>h.c.publishDailyLessons(),/不匹配/);assert.equal(h.calls,0);assert.equal(h.files.archive.doc.state.customLessons.length,0)});
 test('重复 ID 但内容有冲突：停止，不能覆盖历史',()=>{let h=harness({complete:true,inbox:[lesson],custom:[{...lesson,title:'旧内容'}]});assert.throws(()=>h.c.publishDailyLessons(),/禁止静默覆盖/);assert.equal(h.calls,0)});
 
 test('聊天每日微课仍运行且未审计到当天：暂停新课',()=>{const h=harness({complete:true,inbox:[lesson],chatTasksActive:true,reviewedThrough:'2026-11-28'});h.c.publishDailyLessons();assert.equal(h.calls,0)});
-test('每日聊天旧课已确认同步至当天：允许新课',()=>{const h=harness({complete:true,inbox:[lesson],chatTasksActive:true,reviewedThrough:'2026-11-29'});h.c.publishDailyLessons();assert.equal(h.calls,2)});
+test('每日聊天旧课已确认同步至当天：只同步，不调用生成API',()=>{const h=harness({complete:true,inbox:[lesson],chatTasksActive:true,reviewedThrough:'2026-11-29'});h.c.publishDailyLessons();assert.equal(h.calls,0)});

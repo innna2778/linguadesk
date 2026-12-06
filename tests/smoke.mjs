@@ -1,21 +1,7 @@
-import assert from 'node:assert/strict';
-const handlers={};const elements={};function node(id){return elements[id]??(elements[id]={innerHTML:'',textContent:'',classList:{add(){},remove(){},toggle(){}},setAttribute(){},removeAttribute(){},showModal(){},close(){},scrollIntoView(){},focus(){},setSelectionRange(){}})}
-globalThis.document={getElementById:node,querySelectorAll:()=>[],querySelector:()=>node('placeholder'),addEventListener:(event,fn)=>handlers[event]=fn,createElement:()=>({click(){},remove(){}}),body:{append(){}}};
-globalThis.window={scrollTo(){},addEventListener(){},_search:''};
-globalThis.location={protocol:'file:'};
-const storage=new Map();globalThis.localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
-await import('../js/app.js');
-const trigger=async (data)=>await handlers.click({target:{closest:()=>({dataset:data})}});
-assert.ok(node('content').innerHTML.includes('罗马尼亚语'));assert.ok(node('content').innerHTML.includes('ro-12'));
-assert.ok(node('content').innerHTML.includes('math-01'));
-await trigger({math:'1'});assert.ok(node('content').innerHTML.includes('黎曼猜想'));
-await trigger({open:'math-01'});assert.ok(node('content').innerHTML.includes('分步推理与例题'));
-await trigger({addcard:'math-01:1'});assert.equal(JSON.parse(storage.get('linguadesk_state_v1')).flashcards.length,1);
-handlers.change({target:{name:'q',value:'4'}});await trigger({grade:'math-01'});assert.ok(node('content').innerHTML.includes('理解正确'));assert.ok(JSON.parse(storage.get('linguadesk_state_v1')).completed['math-01']);
-await trigger({page:'home'});
-await trigger({open:'ro-12'});assert.ok(node('content').innerHTML.includes('吃什么、喝什么'));
-await trigger({addcard:'ro-12:0'});assert.equal(JSON.parse(storage.get('linguadesk_state_v1')).flashcards.length,2);
-handlers.change({target:{name:'q',value:'Mi-e sete.'}});await trigger({grade:'ro-12'});assert.ok(node('content').innerHTML.includes('回答正确'));
-assert.ok(JSON.parse(storage.get('linguadesk_state_v1')).completed['ro-12']);
-await trigger({page:'cards'});assert.ok(node('content').innerHTML.includes('Mănânc.')||node('content').innerHTML.includes('logₐx'));
-console.log('PASS: home render, math catalog, math steps, math and language cards, grading, persistence, review page');
+import assert from 'node:assert/strict';import fs from 'node:fs';
+const lesson=JSON.parse(fs.readFileSync(new URL('../docs/ro-chat-12.json',import.meta.url),'utf8'));
+const handlers={},elements={};function node(id){return elements[id]??(elements[id]={innerHTML:'',textContent:'',classList:{add(){},remove(){},toggle(){}},setAttribute(){},removeAttribute(){},showModal(){},close(){},scrollIntoView(){},focus(){},setSelectionRange(){}})}
+globalThis.document={getElementById:node,querySelectorAll:()=>[],querySelector:()=>node('placeholder'),addEventListener:(event,fn)=>handlers[event]=fn,createElement:()=>({click(){},remove(){}}),body:{append(){}}};globalThis.window={scrollTo(){},addEventListener(){},_search:''};globalThis.location={protocol:'file:'};
+const storage=new Map([['linguadesk_state_v1',JSON.stringify({customLessons:[lesson],completed:{'math-01':123},answers:{},flashcards:[],settings:{}})]]);globalThis.localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
+await import('../js/app.js');const trigger=async data=>handlers.click({target:{closest:()=>({dataset:data})}});
+assert.match(node('content').innerHTML,/ro-chat-12/);assert.doesNotMatch(node('content').innerHTML,/data-open="math-01"/);await trigger({page:'library'});assert.match(node('content').innerHTML,/全部 \(1\)/);await trigger({open:'ro-chat-12'});assert.match(node('content').innerHTML,/新版 · v1.6.5/);await trigger({addcard:'ro-chat-12:0'});assert.equal(JSON.parse(storage.get('linguadesk_state_v1')).flashcards.length,1);assert.equal(JSON.parse(storage.get('linguadesk_state_v1')).completed['math-01'],123);await trigger({page:'cards'});assert.match(node('content').innerHTML,/复习卡片/);console.log('PASS: actual app original-only library, saved review card, legacy progress intact');

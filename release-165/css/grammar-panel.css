@@ -1,0 +1,54 @@
+.ld-grammar{--ld-ink:#164e68;--ld-muted:#477889;--ld-accent:#00798b;--ld-border:#bededc;--ld-card:#f7fcfd;display:grid;gap:14px;color:var(--ld-ink);font-size:16px;line-height:1.65;min-width:0;text-align:start;}
+.ld-grammar *{box-sizing:border-box;min-width:0;overflow-wrap:anywhere;}
+.ld-grammar-card{padding:18px 16px;background:var(--ld-card);border:1px solid var(--ld-border);border-radius:22px;box-shadow:0 6px 18px #23798b0b;display:grid;gap:12px;}
+.ld-grammar-eyebrow{font-size:12px;letter-spacing:.055em;font-weight:700;color:#23768b;}
+.ld-grammar-title{font-size:21px;line-height:1.35;margin:0;color:var(--ld-ink);}
+.ld-grammar p{margin:0;white-space:pre-wrap;}
+.ld-grammar-table-wrap{overflow-x:auto;border:1px solid #d4e9e8;border-radius:12px;}
+.ld-grammar-table{border-collapse:collapse;width:100%;table-layout:auto;font-size:15px;background:#fff9;}
+.ld-grammar-table th,.ld-grammar-table td{padding:9px 7px;text-align:start;vertical-align:top;border-bottom:1px solid #dceceb;}
+.ld-grammar-table th{color:var(--ld-muted);font-size:13px;background:#e4f2f5;font-weight:600;}
+.ld-grammar-table tbody tr:last-child td{border-bottom:none;}
+.ld-grammar-accent{color:var(--ld-accent);font-weight:700;}
+.ld-grammar-example{background:#e1f1f5;border-radius:14px;padding:12px;display:grid;gap:4px;}
+.ld-grammar-foreign{font-size:19px;font-weight:700;line-height:1.5;unicode-bidi:isolate;}
+.ld-grammar-gloss{display:block;font-size:14px;color:var(--ld-muted);line-height:1.45;}
+.ld-grammar-translation{font-size:15px;}
+.ld-grammar-tokens{margin:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:center;}
+.ld-grammar-tokens dt,.ld-grammar-tokens dd{margin:0;padding:10px 0;border-top:1px solid #dceceb;}
+.ld-grammar-tokens dd{font-size:14px;color:var(--ld-muted);padding-inline-start:10px;}
+.ld-grammar-tip{border-inline-start:3px solid #65b8a7;background:#e4f5ef;padding:10px 12px;border-radius:8px;}
+.ld-grammar-tip strong{color:#23786c;font-size:14px;}
+.ld-grammar-source,.ld-grammar-fold{border-radius:12px;min-width:0;}
+.ld-grammar-source{background:#f7fcfdaa;padding:12px 14px;border:1px solid var(--ld-border);}
+.ld-grammar summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--ld-ink);padding:4px 0;}
+.ld-grammar-original{margin-top:12px!important;font-size:14px;}
+.ld-grammar-fold>.ld-grammar-card{margin-top:8px;}
+.ld-grammar [dir=rtl]{text-align:start;unicode-bidi:isolate;}
+@media(max-width:360px){.ld-grammar-card{padding:14px 12px}.ld-grammar-table th,.ld-grammar-table td{padding:8px 4px;font-size:13px}.ld-grammar-title{font-size:19px}}
+/* Use all existing theme tokens, including dark mode. */
+.ld-grammar{--ld-ink:var(--ink);--ld-muted:var(--muted);--ld-accent:var(--green);--ld-border:var(--line);--ld-card:var(--white);font-size:inherit;}
+.ld-grammar-card{box-shadow:var(--shadow);}
+.ld-grammar-eyebrow,.ld-grammar-tip strong{color:var(--green);}
+.ld-grammar-table-wrap,.ld-grammar-table th,.ld-grammar-table td,.ld-grammar-tokens dt,.ld-grammar-tokens dd{border-color:var(--line);}
+.ld-grammar-table{background:transparent;}
+.ld-grammar-table th,.ld-grammar-example,.ld-grammar-tip{background:var(--subtle-bg);}
+.ld-grammar-tip{border-inline-start-color:var(--green);}
+.ld-grammar-source{background:var(--white);}
+/* Full-course reading layout: semantic cards, short paragraphs and separate archive sections. */
+.ld-reading{display:block;min-width:0;overflow-wrap:anywhere;line-height:1.7;white-space:pre-wrap;}
+.ld-reading-part{display:block;min-width:0;overflow-wrap:anywhere;unicode-bidi:isolate;}
+.ld-reading-part+.ld-reading-part{margin-block-start:.7em;}
+.ld-grammar-paragraph+.ld-grammar-paragraph{padding-block-start:4px;}
+.ld-grammar-formula{background:var(--subtle-bg);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center;font-size:clamp(16px,4.6vw,22px);font-weight:700;overflow-wrap:anywhere;color:var(--green);}
+.ld-archive-reading{display:grid;gap:12px;white-space:normal;}
+.ld-archive-card{background:var(--subtle-bg);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0;}
+.ld-archive-card h4{font-size:16px;color:var(--green);margin:0 0 10px;overflow-wrap:anywhere;}
+.ld-archive-line+.ld-archive-line{margin-top:10px;padding-top:9px;border-top:1px solid var(--line);}
+.ld-archive-original{margin-top:14px;color:var(--muted);font-size:13px;}
+.lessonview .dialogline>div,.lessonview .testcard,.lessonview .math-step>div,.lessonview .vocab{min-width:0;overflow-wrap:anywhere;}
+.lessonview .rich-source-raw,.lessonview .ld-grammar-original{max-height:45vh;overflow:auto;white-space:pre-wrap;}
+.lessonview .rich-rules li+li{margin-top:12px;}
+@media(max-width:450px){.ld-archive-card{padding:11px;}.ld-grammar-title{font-size:19px;}.ld-grammar-card{gap:10px;}.ld-reading-part+.ld-reading-part{margin-block-start:.65em;}}
+
+.ld-render-version{font-size:11px;display:inline-block;vertical-align:middle;font-weight:500;color:var(--muted);margin-inline-start:6px;}

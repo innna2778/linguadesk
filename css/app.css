@@ -30,3 +30,5 @@
 .rich-source-raw{white-space:pre-wrap;line-height:1.55;overflow-wrap:anywhere;max-height:45vh;overflow:auto;font-size:12px}
 .rich-notes{line-height:1.8}
 @media (max-width:380px){.rich-mouth-grid{grid-template-columns:1fr}}
+/* Shared teaching components, no language-specific layout. */
+.rich-token.accent{background:#dff5e9;color:#245b44}.rich-listen{margin:0 0 12px;min-width:0}.rich-listen .controlrow{flex-wrap:wrap;justify-content:flex-start}.rich-listen a{display:inline-flex;text-decoration:none}.rich-mouth strong{font-size:clamp(19px,5vw,27px)}.rich-mouth svg{max-width:220px}.rich-notes p{margin:0 0 12px}.rich-notes p:last-child{margin:0}

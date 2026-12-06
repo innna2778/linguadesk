@@ -100,7 +100,7 @@ function validateImportedLesson_(lesson,manifestIndex) {
      !lesson.vocab.every(v=>v&&v.term&&v.meaning)||
      !lesson.grammar||!Array.isArray(lesson.dialogue)||!lesson.dialogue.length||
      !lesson.quiz||!lesson.quiz.prompt||!Array.isArray(lesson.quiz.choices)||
-     !lesson.quiz.choices.includes(lesson.quiz.answer)||!lesson.quiz.explanation){
+     typeof lesson.quiz.answer!=='string'||!lesson.quiz.answer.trim()||(lesson.quiz.choices.length&&!lesson.quiz.choices.includes(lesson.quiz.answer))||!lesson.quiz.explanation){
     throw Error('旧课数据结构不完整：'+(lesson&&lesson.id||'无ID'));
   }
   const src=lesson.sourceChatId;
@@ -109,8 +109,8 @@ function validateImportedLesson_(lesson,manifestIndex) {
     throw Error('导入课 '+lesson.id+' 与旧课清单 sourceId/语言不匹配。');
   }
   // An import is a converted transcription, not proof of a verbatim rendering.
-  if(!['transcribed','reviewed-reconstruction','user-pasted-original'].includes(lesson.sourceCapture)){
-    throw Error('旧课 '+lesson.id+' 缺 sourceCapture 标记（transcribed / reviewed-reconstruction / user-pasted-original）。');
+  if(lesson.kind!=='chat-original'||!['transcribed','user-pasted-original'].includes(lesson.sourceCapture)||![lesson.sourceContent,lesson.sourceRaw].some(v=>typeof v==='string'&&v.trim())){
+    throw Error('旧课 '+lesson.id+' 缺聊天原课标记或原课文字；不接受内置课或重编课。');
   }
 }
 function digest_(value) {
@@ -136,17 +136,13 @@ function collectImports_(folderId,manifestIndex) {
 }
 function verifiedHistory_(state,manifest,bundled=[]) {
   const imported=new Map(state.customLessons.map(l=>[l.id,l]));
-  const bundledReviews=new Map(bundled.filter(l=>l.kind==='review').map(l=>[l.id,l]));
   const pending=[];
   for(const x of manifest.lessons){
     const lesson=imported.get(x.lessonId);
-    // Built-in review lessons, and custom lessons without provenance, do NOT pass.
-    const importedOkay=lesson&&lesson.sourceChatId===x.sourceId&&lesson.lang===x.lang&&
-      ['transcribed','reviewed-reconstruction','user-pasted-original'].includes(lesson.sourceCapture);
-    const prior=bundledReviews.get(x.lessonId);
-    const approvedReview=x.acceptBundledReconstruction===true&&prior&&prior.lang===x.lang;
-    // Only an explicit owner opt-in counts a built-in reconstructed review.
-    if(!importedOkay&&!approvedReview)pending.push(x);
+    const importedOkay=lesson&&lesson.kind==='chat-original'&&lesson.sourceChatId===x.sourceId&&lesson.lang===x.lang&&
+      ['transcribed','user-pasted-original'].includes(lesson.sourceCapture)&&
+      [lesson.sourceContent,lesson.sourceRaw].some(v=>typeof v==='string'&&v.trim());
+    if(!importedOkay)pending.push(x);
   }
   return pending;
 }

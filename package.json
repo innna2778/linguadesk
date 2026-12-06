@@ -2,9 +2,9 @@
   "name": "linguadesk-pwa",
   "private": true,
   "type": "module",
-  "version": "1.6.4",
+  "version": "1.6.5",
   "scripts": {
-    "test": "node tests/check.mjs && node tests/smoke.mjs && node tests/chat-archive.mjs && node tests/fixed-drive.mjs && node tests/themes.mjs && node tests/grammar.mjs && node tests/reading.mjs && node tests/release.mjs",
+    "test": "node tests/check.mjs && node tests/smoke.mjs && node tests/chat-archive.mjs && node tests/fixed-drive.mjs && node tests/themes.mjs && node tests/grammar.mjs && node tests/reading.mjs && node tests/release.mjs && node tests/original-rich.mjs",
     "serve": "python3 -m http.server 8000"
   }
 }

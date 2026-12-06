@@ -1,0 +1,13 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LinguaDesk v1.6.5 安全更新</title><style>body{font:16px/1.7 system-ui,sans-serif;background:#e6f4fa;color:#164e68;margin:0;padding:24px}main{max-width:520px;margin:30px auto;background:white;border-radius:20px;padding:24px}button,a{font:inherit}button{padding:12px 20px;border:0;border-radius:12px;background:#176681;color:white}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><main><h1>LinguaDesk v1.6.5</h1><p>安全更新程序资源。不删除课程、答题记录、复习卡或 Google Drive 配置。</p><p>请先关闭其他 LinguaDesk 窗口，保持联网，再点击下方按钮。</p><button id="refresh">检查并打开新版</button><p id="status" role="status"></p><p><a href="index.html?ld=165">直接打开新版页面</a></p></main><script>
+const b=document.getElementById('refresh'), status=document.getElementById('status');
+b.onclick=async()=>{b.disabled=true;status.textContent='检查新版文件是否部署完整…';try{
+ const base=new URL('./',location.href);
+ const paths=['index.html?ld=165','release-165/js/app.js','release-165/js/grammar-panel.js','release-165/js/grammar-catalog.js','release-165/js/grammar-examples.js','release-165/js/reading-layout.js','release-165/js/course-policy.js','release-165/js/rich-sections.js','release-165/js/engine.js','release-165/js/drive.js','release-165/js/lessons.js','release-165/js/math-lessons.js','release-165/js/themes.js','release-165/css/app.css','release-165/css/themes.css','release-165/css/typography.css','release-165/css/grammar-panel.css','sw.js?v=165'];
+ const results=await Promise.all(paths.map(async p=>{const r=await fetch(new URL(p,base),{cache:'no-store'});if(!r.ok)throw Error('缺少文件：'+p+'（'+r.status+'）');const text=await r.text();if(!p.startsWith('index')&&/^\s*<!doctype html/i.test(text))throw Error('文件被错误替换成网页：'+p);return text;}));
+ if(!results[0].includes('release-165/js/app.js')||!results[1].includes('v1.6.5')||!results.at(-1).includes('release-165'))throw Error('服务器仍在提供旧版，请检查 GitHub Pages 部署与目录。');
+ status.textContent='新版文件已确认。正在移除旧程序缓存…';
+ if('serviceWorker' in navigator){for(const reg of await navigator.serviceWorker.getRegistrations()){if(reg.scope===base.href)await reg.unregister();}}
+ if('caches' in window){for(const key of await caches.keys()){if(key.startsWith('linguadesk-static-'))await caches.delete(key);}}
+ location.replace(new URL('index.html?ld=165',base));
+ }catch(err){status.textContent='更新未完成：'+err.message+'。学习记录未被清除。';b.disabled=false;}};
+</script></html>

@@ -2371,20 +2371,23 @@ export const grammarCatalog = {
       {
         "type": "conjugation",
         "label": "语法知识",
-        "title": "hören 变位",
+        "title": "mögen 与 hören：ich / du 变位",
         "paragraphs": [],
         "sourceSpan": "hören 的变位：ich höre / du hörst。",
         "headers": [
           "人称",
-          "变位"
+          "mögen",
+          "hören"
         ],
         "rows": [
           [
-            "ich",
+            "ich（我）",
+            "mag",
             "höre"
           ],
           [
-            "du",
+            "du（你）",
+            "magst",
             "hörst"
           ]
         ]
