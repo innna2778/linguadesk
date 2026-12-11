@@ -55,3 +55,72 @@
 .theme-modal-footer{display:flex;align-items:center;justify-content:space-between;gap:15px}.theme-modal-footer span{font-size:12px;color:var(--muted)}
 @media(max-width:700px){.topbar{background:var(--white)}.theme-launcher-text{display:none}.top-controls{gap:7px}#theme-launcher{padding:6px 10px;font-size:18px}#theme-dialog{padding:17px}.theme-style-grid{gap:8px}.theme-swatch{height:51px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+/* More visible frosted glass for the three translucent themes; Classic is untouched. */
+:root[data-theme="frutiger"] {
+  --white:rgba(244,255,255,.53); --muted:#365c70;
+  --glass-edge:rgba(255,255,255,.86); --glass-glint:rgba(255,255,255,.45);
+  --backdrop-glass:blur(24px) saturate(1.28);
+  --glass-wall:radial-gradient(ellipse at 79% 12%,#fff 0%,transparent 37%),
+    radial-gradient(ellipse at 57% 48%,#74d8f3 0%,transparent 51%),
+    radial-gradient(ellipse at 94% 75%,#a0efae 0%,transparent 47%),
+    linear-gradient(148deg,#a9e7ff,#e3faf5 50%,#a9eccb);
+}
+:root[data-theme="fluent"] {
+  --white:rgba(250,249,255,.57); --muted:#4c5471;
+  --glass-edge:rgba(255,255,255,.84); --glass-glint:rgba(255,255,255,.27);
+  --backdrop-glass:blur(26px) saturate(1.14);
+  --glass-wall:radial-gradient(ellipse at 87% 15%,#d2bfff 0%,transparent 48%),
+    radial-gradient(ellipse at 30% 78%,#bbdbfb 0%,transparent 57%),
+    radial-gradient(ellipse at 87% 90%,#e6d4fa 0%,transparent 50%),
+    linear-gradient(140deg,#eef0fc,#edeafa);
+}
+:root[data-theme="aero"] {
+  --white:rgba(235,248,255,.47); --muted:#3b5d78;
+  --glass-edge:rgba(255,255,255,.92); --glass-glint:rgba(255,255,255,.46);
+  --backdrop-glass:blur(31px) saturate(1.26);
+  --glass-wall:radial-gradient(ellipse at 78% 0%,#f5fdff 0%,transparent 45%),
+    radial-gradient(ellipse at 67% 62%,#72bcf2 0%,transparent 56%),
+    radial-gradient(ellipse at 95% 85%,#a5dffb 0%,transparent 45%),
+    linear-gradient(142deg,#87bee9,#d5ecff 52%,#98c8ec);
+}
+:root[data-theme="frutiger"][data-mode="dark"] {
+  --white:rgba(10,36,51,.63); --glass-edge:rgba(142,226,242,.44);
+  --glass-glint:rgba(136,220,248,.15);
+  --glass-wall:radial-gradient(ellipse at 81% 6%,#1e6581 0%,transparent 48%),
+    radial-gradient(ellipse at 85% 88%,#165a4f 0%,transparent 48%),#071b2a;
+}
+:root[data-theme="fluent"][data-mode="dark"] {
+  --white:rgba(25,23,50,.66); --glass-edge:rgba(187,176,253,.35);
+  --glass-glint:rgba(184,170,247,.13);
+  --glass-wall:radial-gradient(ellipse at 82% 10%,#50437f 0%,transparent 55%),
+    radial-gradient(ellipse at 30% 88%,#244b69 0%,transparent 52%),#151522;
+}
+:root[data-theme="aero"][data-mode="dark"] {
+  --white:rgba(11,28,56,.60); --glass-edge:rgba(154,215,255,.53);
+  --glass-glint:rgba(160,215,255,.18);
+  --glass-wall:radial-gradient(ellipse at 82% 0%,#2b5d91 0%,transparent 50%),
+    radial-gradient(ellipse at 85% 86%,#154972 0%,transparent 56%),#0b1930;
+}
+:root:is([data-theme="frutiger"],[data-theme="fluent"],[data-theme="aero"])[data-mode] body {
+  background:var(--glass-wall); background-attachment:fixed;
+}
+:root:is([data-theme="frutiger"],[data-theme="fluent"],[data-theme="aero"]) :is(.lesson-card,.panel,.stat,.vocab,.dialogline,.testcard,.notice,.shortcard,.cardface,.math-step,.topbar,.bottomnav,#theme-dialog) {
+  background:linear-gradient(157deg,var(--glass-glint),transparent 67%) var(--white);
+  border-color:var(--glass-edge);
+  box-shadow:var(--shadow),inset 0 1px 0 var(--glass-edge);
+  -webkit-backdrop-filter:var(--backdrop-glass); backdrop-filter:var(--backdrop-glass);
+}
+:root:is([data-theme="frutiger"],[data-theme="fluent"],[data-theme="aero"]) :is(.panel,.testcard,.cardface,#theme-dialog) {
+  background-color:color-mix(in srgb,var(--white) 76%,var(--field-bg));
+}
+@media(max-width:700px) {
+  :root[data-theme="frutiger"] { --backdrop-glass:blur(17px) saturate(1.22); }
+  :root[data-theme="fluent"] { --backdrop-glass:blur(18px) saturate(1.12); }
+  :root[data-theme="aero"] { --backdrop-glass:blur(21px) saturate(1.20); }
+  :root:is([data-theme="frutiger"],[data-theme="fluent"],[data-theme="aero"])[data-mode] body { background-attachment:scroll; }
+}
+@media(prefers-reduced-transparency:reduce) {
+  :root:is([data-theme="frutiger"],[data-theme="fluent"],[data-theme="aero"]) { --backdrop-glass:none; }
+  :root:is([data-theme="frutiger"],[data-theme="fluent"],[data-theme="aero"]) :is(.lesson-card,.panel,.stat,.vocab,.dialogline,.testcard,.notice,.shortcard,.cardface,.math-step,.topbar,.bottomnav,#theme-dialog) { background:var(--field-bg); }
+}
