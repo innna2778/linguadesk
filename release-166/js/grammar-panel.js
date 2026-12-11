@@ -1,7 +1,7 @@
 import {htmlSafe as e} from './engine.js';
 import {grammarExamples} from './grammar-examples.js';
 import {grammarCatalog} from './grammar-catalog.js';
-import {renderReading,readingParts} from './reading-layout.js';
+import {renderReading} from './reading-layout.js';
 const string = x => typeof x === 'string' ? x : '';
 const list = x => Array.isArray(x) ? x : [];
 const raw = lesson => string(lesson && lesson.grammar);
@@ -37,17 +37,78 @@ export function normalizeGrammar(lesson){
  const entry=(direct && canon(direct.original)===canon(original))?direct:
   (original.trim() && language ? Object.entries(entries).find(([id,item])=>id.startsWith(language+'-') && canon(item.original)===canon(original))?.[1]:null);
  if(entry)return {blocks:entry.blocks,original,structured:true};
- return {blocks:readingParts(original).filter(s=>s.trim()).map((s,i)=>({type:'rule',title: inferTitle(s,i),paragraphs:[s]})),original,structured:false};
+ return {blocks:groupGrammar(original),original,structured:false};
 }
-function inferTitle(s,i){
- const lead=s.trim().match(/^([^：:\n]{1,28})[：:]/u);
- if(lead)return lead[1];
- if(/变位|人称|现在时/u.test(s))return '人称与变位';
- if(/发音|元音|重音|IPA|音节/u.test(s))return '发音与重音';
- if(/例句|例如|举例/u.test(s))return '用法与例句';
- if(/区别|不同|对比|辨析/u.test(s))return '对比辨析';
- if(/注意|不能|不要/u.test(s))return '使用提醒';
- return '补充说明 '+String(i+1).padStart(2,'0');
+// Keep generic imports readable without pretending that every sentence is a
+// knowledge point. Only explicit section headings create separate cards.
+function grammarHeading(line){
+ const t=line.trim();
+ const md=t.match(/^#{2,6}\s+(\S.*)$/u);
+ const m=t.match(/^(?:\*\*)?([①②③④⑤⑥⑦⑧⑨⑩]\s*|[一二三四五六七八九十]+[、．]\s*)(\S.*?)(?:\*\*)?$/u);
+ const boldNumber=t.match(/^\*\*\d{1,2}\s*[.)、．]\s*(.+?)\*\*$/u);
+ const title=(md&&!/[.!?。！？]$/u.test(md[1])?md[1]:null)||m?.[2]||boldNumber?.[1];
+ return title?.length<=100?title.replace(/^\*\*|\*\*$/g,'').trim():'';
+}
+function groupGrammar(text){
+ const blocks=[];
+ let block={type:'rule',title:'',body:[]};
+ for(const line of text.split(/\r?\n/u)){
+  const title=grammarHeading(line);
+  if(title){
+   if(block.title||block.body.some(x=>x.trim()))blocks.push(block);
+   block={type:'rule',title,body:[]};
+  }else block.body.push(line);
+ }
+ if(block.title||block.body.some(x=>x.trim()))blocks.push(block);
+ return blocks;
+}
+const fmt=s=>e(s).replace(/\*\*([^*\n]+)\*\*/gu,'<strong>$1</strong>').replace(/`([^`\n]+)`/gu,'<code>$1</code>');
+const cells=line=>line.trim().replace(/^\|/u,'').replace(/(?<!\\)\|$/u,'').split(/(?<!\\)\|/u).map(c=>c.trim().replace(/\\\|/gu,'|'));
+const rule=s=>/^\s*(?:-{3,}|_{3,}|\*{3,})\s*$/u.test(s);
+const markdownRow=s=>s?.includes('|')&&cells(s).length>1;
+const dividerRow=s=>markdownRow(s)&&cells(s).every(c=>/^:?-{3,}:?$/u.test(c));
+const targetLine=s=>s&&/^\p{Script=Latin}[\p{Script=Latin}\p{M}\s.,’'!?-]*[.!?]$/u.test(s);
+// Capture imported rich-chat fragments: a one-hash foreign lead followed by
+// a short continuation and translation. The source remains available verbatim.
+function renderGrammarBody(lines){
+ const nodes=[]; let para=[];
+ function flush(){
+  if(para.length)nodes.push(`<p class="ld-grammar-prose" dir="auto">${para.map(fmt).join('<br>')}</p>`);
+  para=[];
+ }
+ function nextNonblank(start){while(start<lines.length&&!lines[start].trim())start++;return start;}
+ for(let i=0;i<lines.length;i++){
+  const t=lines[i].trim();
+  if(!t||rule(t)){flush();continue;}
+  if(markdownRow(t)&&dividerRow(lines[i+1])){
+   const h=cells(t), rows=[];
+   if(cells(lines[i+1]).length===h.length){
+    flush();i+=2;
+    while(i<lines.length&&markdownRow(lines[i])&&!dividerRow(lines[i])&&cells(lines[i]).length===h.length){rows.push(cells(lines[i]));i++;}
+    i--;
+    nodes.push(`<div class="ld-grammar-table-wrap" tabindex="0" role="region" aria-label="语法表格"><table class="ld-grammar-table"><thead><tr>${h.map(c=>`<th scope="col" dir="auto">${fmt(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(c=>`<td dir="auto">${fmt(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+    continue;
+   }
+  }
+  if(/^>\s?/u.test(t)){
+   flush();const quote=[t.replace(/^>\s?/u,'')];
+   while(/^\s*>\s?/u.test(lines[i+1]||''))quote.push(lines[++i].trim().replace(/^>\s?/u,''));
+   nodes.push(`<blockquote class="ld-grammar-quotation" dir="auto">${quote.map(fmt).join('<br>')}</blockquote>`);
+   continue;
+  }
+  const lead=t.match(/^#\s+([\p{Script=Latin}][\p{Script=Latin}\p{M}\s’'-]*)$/u);
+  if(lead){
+   const j=nextNonblank(i+1), k=nextNonblank(j+1);
+   if(targetLine(lines[j]?.trim())&&/^\p{Script=Han}.*[。！？]$/u.test(lines[k]?.trim()||'')){
+    flush();const labelIdx=nextNonblank(k+1);
+    const label=/^(?:单数|复数)主语$/u.test(lines[labelIdx]?.trim()||'')?lines[labelIdx].trim():'';
+    nodes.push(`<div class="ld-grammar-example"><div class="ld-grammar-foreign" dir="auto">${fmt(lead[1]+' '+lines[j].trim())}</div><div class="ld-grammar-translation" dir="auto">${fmt(lines[k].trim())}</div>${label?`<span class="ld-grammar-gloss">${fmt(label)}</span>`:''}</div>`);
+    i=label?labelIdx:k;continue;
+   }
+  }
+  para.push(t.replace(/^#{1,6}\s+/u,''));
+ }
+ flush();return nodes.join('');
 }
 // All imported lesson fields are escaped; only this module generates markup.
 const kinds={rule:'语法规则',conjugation:'动词变位',example:'例句解析',demonstrative:'指示词',pronunciation:'发音提示',comparison:'对比辨析'};
@@ -66,7 +127,7 @@ export function renderGrammar(lesson, richHtml='', options={}){
     const tokenHtml=tokens.length?`<dl class="ld-grammar-tokens">${tokens.map(t=>`<dt><strong class="ld-grammar-accent" ${foreign}>${e(t.term)}</strong>${string(t.gloss)?`<span class="ld-grammar-gloss" dir="auto">${e(t.gloss)}</span>`:''}</dt><dd dir="auto">${renderReading(t.note)}</dd>`).join('')}</dl>`:'';
     const tip=string(b.tip)?`<aside class="ld-grammar-tip"><strong>记忆要点</strong><p dir="auto">${renderReading(b.tip)}</p></aside>`:'';
     const formulas=list(b.formulas).filter(x=>string(x).trim()).map(f=>`<div class="ld-grammar-formula" dir="ltr">${e(f)}</div>`).join('');
-    const card=`<section class="ld-grammar-card"><div class="ld-grammar-eyebrow">${options.math?'KNOWLEDGE':'GRAMMAR'} ${String(i+1).padStart(2,'0')} · ${e(string(b.label)||kinds[b.type]||'语法知识')}</div>${title?`<h3 class="ld-grammar-title" dir="auto">${e(title)}</h3>`:''}${list(b.paragraphs).filter(p=>string(p).trim()).map(p=>`<p class="ld-grammar-paragraph" dir="auto">${renderReading(p)}</p>`).join('')}${formulas}${table}${examples}${tokenHtml}${tip}</section>`;
+    const card=`<section class="ld-grammar-card"><div class="ld-grammar-eyebrow">${options.math?'KNOWLEDGE':'GRAMMAR'} ${String(i+1).padStart(2,'0')} · ${e(string(b.label)||kinds[b.type]||'语法知识')}</div>${title?`<h3 class="ld-grammar-title" dir="auto">${e(title)}</h3>`:''}${list(b.paragraphs).filter(p=>string(p).trim()).map(p=>`<p class="ld-grammar-paragraph" dir="auto">${renderReading(p)}</p>`).join('')}${Array.isArray(b.body)?renderGrammarBody(b.body):''}${formulas}${table}${examples}${tokenHtml}${tip}</section>`;
     return b.collapsed===true?`<details class="ld-grammar-fold"><summary>展开 ${e(title||'语法知识点')}</summary>${card}</details>`:card;
   }).join('');
   return `<div class="ld-grammar" aria-label="${chapter}">${cards+richHtml||'<p>本课暂无知识要点。</p>'}${source}</div>`;

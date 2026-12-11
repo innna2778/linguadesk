@@ -1,5 +1,5 @@
 import {playRomanian,cancelRomanian} from './ro-voice/player.js';
-import {renderGrammar} from './grammar-panel.js';
+import {renderGrammar} from './grammar-panel.js?v=grammar37';
 import {renderReading,renderArchive} from './reading-layout.js';
 import {LANGUAGE_META} from './lessons.js?v=aero8';
 import {isChatOriginal,originalCatalog,vocabularyEntries} from './course-policy.js';

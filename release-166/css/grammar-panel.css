@@ -52,3 +52,8 @@
 @media(max-width:450px){.ld-archive-card{padding:11px;}.ld-grammar-title{font-size:19px;}.ld-grammar-card{gap:10px;}.ld-reading-part+.ld-reading-part{margin-block-start:.65em;}}
 
 .ld-render-version{font-size:11px;display:inline-block;vertical-align:middle;font-weight:500;color:var(--muted);margin-inline-start:6px;}
+
+/* Imported prose should flow naturally; quotes stay with their rule. */
+.ld-grammar-prose{line-height:1.7;white-space:normal!important}
+.ld-grammar-quotation{margin:0;padding:10px 12px;border-inline-start:3px solid var(--ld-accent);border-radius:8px;background:var(--subtle-bg);line-height:1.65}
+.ld-grammar-prose code,.ld-grammar-table code{font:inherit;font-weight:650;color:var(--ld-accent)}
