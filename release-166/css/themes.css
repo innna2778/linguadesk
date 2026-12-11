@@ -58,46 +58,46 @@
 
 /* More visible frosted glass for the three translucent themes; Classic is untouched. */
 :root[data-theme="frutiger"] {
-  --white:rgba(244,255,255,.53); --muted:#365c70;
+  --white:rgba(244,255,255,.40); --muted:#365c70;
   --glass-edge:rgba(255,255,255,.86); --glass-glint:rgba(255,255,255,.45);
-  --backdrop-glass:blur(24px) saturate(1.28);
+  --backdrop-glass:blur(18px) saturate(1.28);
   --glass-wall:radial-gradient(ellipse at 79% 12%,#fff 0%,transparent 37%),
     radial-gradient(ellipse at 57% 48%,#74d8f3 0%,transparent 51%),
     radial-gradient(ellipse at 94% 75%,#a0efae 0%,transparent 47%),
     linear-gradient(148deg,#a9e7ff,#e3faf5 50%,#a9eccb);
 }
 :root[data-theme="fluent"] {
-  --white:rgba(250,249,255,.57); --muted:#4c5471;
+  --white:rgba(250,249,255,.44); --muted:#4c5471;
   --glass-edge:rgba(255,255,255,.84); --glass-glint:rgba(255,255,255,.27);
-  --backdrop-glass:blur(26px) saturate(1.14);
+  --backdrop-glass:blur(19px) saturate(1.14);
   --glass-wall:radial-gradient(ellipse at 87% 15%,#d2bfff 0%,transparent 48%),
     radial-gradient(ellipse at 30% 78%,#bbdbfb 0%,transparent 57%),
     radial-gradient(ellipse at 87% 90%,#e6d4fa 0%,transparent 50%),
     linear-gradient(140deg,#eef0fc,#edeafa);
 }
 :root[data-theme="aero"] {
-  --white:rgba(235,248,255,.47); --muted:#3b5d78;
+  --white:rgba(235,248,255,.33); --muted:#3b5d78;
   --glass-edge:rgba(255,255,255,.92); --glass-glint:rgba(255,255,255,.46);
-  --backdrop-glass:blur(31px) saturate(1.26);
+  --backdrop-glass:blur(20px) saturate(1.26);
   --glass-wall:radial-gradient(ellipse at 78% 0%,#f5fdff 0%,transparent 45%),
     radial-gradient(ellipse at 67% 62%,#72bcf2 0%,transparent 56%),
     radial-gradient(ellipse at 95% 85%,#a5dffb 0%,transparent 45%),
     linear-gradient(142deg,#87bee9,#d5ecff 52%,#98c8ec);
 }
 :root[data-theme="frutiger"][data-mode="dark"] {
-  --white:rgba(10,36,51,.63); --glass-edge:rgba(142,226,242,.44);
+  --white:rgba(10,36,51,.53); --glass-edge:rgba(142,226,242,.44);
   --glass-glint:rgba(136,220,248,.15);
   --glass-wall:radial-gradient(ellipse at 81% 6%,#1e6581 0%,transparent 48%),
     radial-gradient(ellipse at 85% 88%,#165a4f 0%,transparent 48%),#071b2a;
 }
 :root[data-theme="fluent"][data-mode="dark"] {
-  --white:rgba(25,23,50,.66); --glass-edge:rgba(187,176,253,.35);
+  --white:rgba(25,23,50,.56); --glass-edge:rgba(187,176,253,.35);
   --glass-glint:rgba(184,170,247,.13);
   --glass-wall:radial-gradient(ellipse at 82% 10%,#50437f 0%,transparent 55%),
     radial-gradient(ellipse at 30% 88%,#244b69 0%,transparent 52%),#151522;
 }
 :root[data-theme="aero"][data-mode="dark"] {
-  --white:rgba(11,28,56,.60); --glass-edge:rgba(154,215,255,.53);
+  --white:rgba(11,28,56,.49); --glass-edge:rgba(154,215,255,.53);
   --glass-glint:rgba(160,215,255,.18);
   --glass-wall:radial-gradient(ellipse at 82% 0%,#2b5d91 0%,transparent 50%),
     radial-gradient(ellipse at 85% 86%,#154972 0%,transparent 56%),#0b1930;
@@ -112,15 +112,21 @@
   -webkit-backdrop-filter:var(--backdrop-glass); backdrop-filter:var(--backdrop-glass);
 }
 :root:is([data-theme="frutiger"],[data-theme="fluent"],[data-theme="aero"]) :is(.panel,.testcard,.cardface,#theme-dialog) {
-  background-color:color-mix(in srgb,var(--white) 76%,var(--field-bg));
+  background-color:color-mix(in srgb,var(--white) 60%,var(--field-bg));
 }
 @media(max-width:700px) {
-  :root[data-theme="frutiger"] { --backdrop-glass:blur(17px) saturate(1.22); }
-  :root[data-theme="fluent"] { --backdrop-glass:blur(18px) saturate(1.12); }
-  :root[data-theme="aero"] { --backdrop-glass:blur(21px) saturate(1.20); }
+  :root[data-theme="frutiger"] { --backdrop-glass:blur(12px) saturate(1.22); }
+  :root[data-theme="fluent"] { --backdrop-glass:blur(13px) saturate(1.12); }
+  :root[data-theme="aero"] { --backdrop-glass:blur(14px) saturate(1.20); }
   :root:is([data-theme="frutiger"],[data-theme="fluent"],[data-theme="aero"])[data-mode] body { background-attachment:scroll; }
 }
 @media(prefers-reduced-transparency:reduce) {
   :root:is([data-theme="frutiger"],[data-theme="fluent"],[data-theme="aero"]) { --backdrop-glass:none; }
   :root:is([data-theme="frutiger"],[data-theme="fluent"],[data-theme="aero"]) :is(.lesson-card,.panel,.stat,.vocab,.dialogline,.testcard,.notice,.shortcard,.cardface,.math-step,.topbar,.bottomnav,#theme-dialog) { background:var(--field-bg); }
 }
+
+.theme-click-sound { display:flex; align-items:center; gap:12px; margin:0 0 16px; padding:9px 12px; border:1px solid var(--line); border-radius:12px; background:var(--field-bg); color:var(--ink); cursor:pointer; }
+.theme-click-sound input { accent-color:var(--green); width:18px; height:18px; flex:0 0 auto; }
+.theme-click-sound strong,.theme-click-sound small { display:block; }
+.theme-click-sound strong { font-size:13px; }
+.theme-click-sound small { color:var(--muted); font-size:12px; line-height:1.5; }
