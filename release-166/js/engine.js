@@ -1,3 +1,4 @@
+import {LANGUAGE_META} from './lessons.js?v=aero8';
 export const APP_SCHEMA = 1;
 export const DEFAULT_SETTINGS = { rotation: ['en','ja','de','fr'], primary:'ro', dailyDate:'2026-11-28', prefer24:true };
 export const STORAGE_KEY='linguadesk_state_v1';
@@ -17,5 +18,5 @@ export function gradeAnswer(quiz,answer){const expected=normalizeAnswer(quiz.ans
 export function makeCard(lang,term,meaning,detail){return {id:`${lang}:${term.normalize('NFC')}`,lang,front:term,back:meaning,hint:detail||'',level:0,dueAt:Date.now(),lastReviewed:null}}
 export function dueCards(cards,now=Date.now()){return cards.filter(c=>(c.dueAt||0)<=now).sort((a,b)=>(a.dueAt||0)-(b.dueAt||0))}
 export function reviewCard(card,known){const intervals=[1,3,7,14,30,60,120]; const level=known?Math.min((card.level||0)+1,intervals.length):0;return {...card,level,lastReviewed:Date.now(),dueAt:Date.now()+(known?intervals[level-1]*86400000:600000)}}
-export function validateLesson(l){return l&&typeof l.id==='string'&&l.id.trim().length>0&&['ro','en','ja','de','fr','math'].includes(l.lang)&&typeof l.title==='string'&&Array.isArray(l.vocab)&&l.vocab.length>=1&&Array.isArray(l.dialogue)&&l.quiz&&typeof l.quiz.prompt==='string'&&typeof l.quiz.answer==='string';}
+export function validateLesson(l){return l&&typeof l.id==='string'&&l.id.trim().length>0&&typeof l.lang==='string'&&Object.hasOwn(LANGUAGE_META,l.lang)&&typeof l.title==='string'&&Array.isArray(l.vocab)&&l.vocab.length>=1&&Array.isArray(l.dialogue)&&l.quiz&&typeof l.quiz.prompt==='string'&&typeof l.quiz.answer==='string';}
 export function htmlSafe(v){return String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')}

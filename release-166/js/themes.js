@@ -2,12 +2,12 @@
 (function(){
   'use strict';
   const KEY='linguadesk-appearance-v1';
-  const styles=['classic','frutiger','fluent','aero'];
+  const styles=['frutiger','fluent','aero'];
   const modes=['light','dark','system'];
   const media=window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   function load(){
-    try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');return{style:styles.includes(o.style)?o.style:'classic',mode:modes.includes(o.mode)?o.mode:'light',clickSound:o.clickSound===true};}
-    catch{return{style:'classic',mode:'light',clickSound:false}}
+    try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');return{style:styles.includes(o.style)?o.style:'frutiger',mode:modes.includes(o.mode)?o.mode:'light',clickSound:o.clickSound===true};}
+    catch{return{style:'frutiger',mode:'light',clickSound:false}}
   }
   let selected=load();
   function resolvedMode(){return selected.mode==='system'?(media?.matches?'dark':'light'):selected.mode;}
@@ -15,10 +15,10 @@
     const root=document.documentElement;
     root.dataset.theme=selected.style;root.dataset.mode=resolvedMode();
     const meta=document.querySelector('meta[name="theme-color"]');
-    if(meta)meta.setAttribute('content',resolvedMode()==='dark'?'#0c1d29':selected.style==='classic'?'#102d29':selected.style==='fluent'?'#3d3974':'#156193');
+    if(meta)meta.setAttribute('content',resolvedMode()==='dark'?'#0c1d29':selected.style==='fluent'?'#3d3974':'#156193');
     document.querySelectorAll('[data-theme-choice]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.themeChoice===selected.style)));
     document.querySelectorAll('input[name="theme-mode"]').forEach(r=>r.checked=(r.value===selected.mode));
-    const names={classic:'经典绿意',frutiger:'Frutiger Aero',fluent:'Fluent Design',aero:'Aero Glass'};
+    const names={frutiger:'Frutiger Aero',fluent:'Fluent Design',aero:'Aero Glass'};
     const sound=document.getElementById('theme-click-sound');
     if(sound)sound.checked=selected.clickSound;
     const text=document.getElementById('theme-current-label');
@@ -65,7 +65,7 @@
     open.addEventListener('click',()=>modal.showModal());
     document.getElementById('theme-close').addEventListener('click',()=>modal.close());
     document.getElementById('theme-done').addEventListener('click',()=>modal.close());
-    modal.addEventListener('click',e=>{const button=e.target.closest('[data-theme-choice]');if(button){selected.style=button.dataset.themeChoice;save();}});
+    modal.addEventListener('click',e=>{const button=e.target.closest('[data-theme-choice]');if(button&&styles.includes(button.dataset.themeChoice)){selected.style=button.dataset.themeChoice;save();}});
     modal.addEventListener('change',e=>{if(e.target.name==='theme-mode'){selected.mode=e.target.value;save();}});
     modal.addEventListener('click',e=>{if(e.target===modal)modal.close();});
     apply();

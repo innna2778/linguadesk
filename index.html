@@ -1,26 +1,26 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="frutiger" data-mode="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#102d29">
+  <meta name="theme-color" content="#156193">
   <meta name="description" content="聊天原课、互动测验、发音教学与 Google Drive 学习档案">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg?v=aero8" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png?v=aero8">
+  <link rel="manifest" href="manifest.webmanifest?v=aero8">
   <link rel="stylesheet" href="release-166/css/app.css">
-  <link rel="stylesheet" href="release-166/css/themes.css?v=glass3">
+  <link rel="stylesheet" href="release-166/css/themes.css?v=aero8">
   <link rel="stylesheet" href="release-166/css/typography.css">
   <link rel="stylesheet" href="release-166/css/grammar-panel.css">
-  <script src="release-166/js/themes.js?v=glass3"></script>
+  <script src="release-166/js/themes.js?v=aero8"></script>
   <title>LinguaDesk · 我的学习台</title>
 </head>
 <body>
   <div class="shell">
     <aside class="sidebar">
-      <div class="brand"><span class="brandmark" aria-hidden="true">語</span><div><strong>LinguaDesk</strong><small>我的学习台</small></div></div>
+      <div class="brand"><img class="brandmark" src="icons/icon.svg?v=aero8" alt=""><div><strong>LinguaDesk</strong><small>我的学习台</small></div></div>
       <nav id="nav" aria-label="主导航">
         <button data-page="home" class="navitem active"><span>⌂</span> 今日课程</button>
         <button data-page="library" class="navitem"><span>▦</span> 课程档案</button>
@@ -30,7 +30,7 @@
       <div class="asidefoot">独立存档 · 离线可用 · v1.6.6<br><span id="asidestatus">本机保存中</span></div>
     </aside>
     <main>
-      <header class="topbar"><div class="mobilebrand"><span class="brandmark">語</span><b>LinguaDesk</b></div><div class="top-controls"><span class="sync-label"><span class="dot"></span><span id="sync-indicator">本机模式</span></span><button id="theme-launcher" type="button" aria-label="外观和主题设置" title="外观和主题">◐ <span class="theme-launcher-text">外观</span></button></div></header>
+      <header class="topbar"><div class="mobilebrand"><img class="brandmark" src="icons/icon.svg?v=aero8" alt=""><b>LinguaDesk</b></div><div class="top-controls"><span class="sync-label"><span class="dot"></span><span id="sync-indicator">本机模式</span></span><button id="theme-launcher" type="button" aria-label="外观和主题设置" title="外观和主题">◐ <span class="theme-launcher-text">外观</span></button></div></header>
       <div class="content" id="content"><p>正在加载 LinguaDesk v1.6.6…</p><p><a href="refresh-v166.html">如果没有加载，请打开安全更新页</a></p></div>
     </main>
   </div>
@@ -38,8 +38,7 @@
   <dialog id="theme-dialog" aria-labelledby="theme-dialog-title">
     <div class="theme-modal-head"><div><span class="eyebrow">APPEARANCE</span><h2 id="theme-dialog-title">外观与主题</h2><p class="theme-help">选择视觉风格与日间／夜间模式。设置只保存在当前设备，不修改课程或 Google Drive 数据。</p></div><button id="theme-close" type="button" aria-label="关闭外观设置">×</button></div>
     <div class="theme-style-grid" role="group" aria-label="视觉风格">
-      <button type="button" class="theme-option" data-theme-choice="classic" aria-pressed="true"><span class="theme-swatch classic-swatch"></span><strong>经典绿意</strong><small>当前版本原有设计</small></button>
-      <button type="button" class="theme-option" data-theme-choice="frutiger" aria-pressed="false"><span class="theme-swatch frutiger-swatch"></span><strong>Frutiger Aero</strong><small>蓝天、水光与清透草绿</small></button>
+      <button type="button" class="theme-option" data-theme-choice="frutiger" aria-pressed="true"><span class="theme-swatch frutiger-swatch"></span><strong>Frutiger Aero</strong><small>蓝天、水光与清透草绿</small></button>
       <button type="button" class="theme-option" data-theme-choice="fluent" aria-pressed="false"><span class="theme-swatch fluent-swatch"></span><strong>Fluent Design</strong><small>现代柔和色块与轻透明</small></button>
       <button type="button" class="theme-option" data-theme-choice="aero" aria-pressed="false"><span class="theme-swatch aero-swatch"></span><strong>Aero Glass</strong><small>经典光泽玻璃与蓝色窗框</small></button>
     </div>
@@ -49,6 +48,6 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <dialog id="modal"><div id="modal-content"></div></dialog>
-  <script type="module" src="release-166/js/app.js?v=rovoice1"></script>
+  <script type="module" src="release-166/js/app.js?v=aero8"></script>
 </body>
 </html>

@@ -35,6 +35,20 @@ export const LANGUAGE_META = {
     "level": "A0 → A1",
     "detail": "发音与日常表达"
   },
+  "ko": {
+    "label": "韩语",
+    "native": "한국어",
+    "locale": "ko-KR",
+    "level": "A0 → A1",
+    "detail": "韩文字母、拼读与日常会话"
+  },
+  "he": {
+    "label": "希伯来语",
+    "native": "עברית",
+    "locale": "he-IL",
+    "level": "A0 → A1",
+    "detail": "现代希伯来语：从字母与问候开始"
+  },
   "math": {
     "label": "数学",
     "native": "Mathematics",

@@ -1,1 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#12543e"/><stop offset="1" stop-color="#0e2929"/></linearGradient></defs><rect width="512" height="512" rx="105" fill="url(#g)"/><circle cx="256" cy="245" r="157" fill="#e0f2e1" opacity=".1"/><text x="256" y="317" font-family="serif" font-size="230" font-weight="bold" text-anchor="middle" fill="#f5e1ac">語</text><path d="M170 380h175" stroke="#88cfac" stroke-width="16" stroke-linecap="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+ <title>LinguaDesk — Frutiger Aero</title>
+ <defs>
+  <linearGradient id="sky" x1="0" x2=".2" y1="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#0576d6"/><stop offset=".5" stop-color="#57d8ff"/><stop offset=".73" stop-color="#c9fafd"/><stop offset="1" stop-color="#2fbd87"/></linearGradient>
+  <radialGradient id="sun"><stop stop-color="white" stop-opacity=".96"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+  <linearGradient id="hill" x2="0" y2="1"><stop stop-color="#c4fb47"/><stop offset=".49" stop-color="#5eda26"/><stop offset="1" stop-color="#159b69"/></linearGradient>
+  <linearGradient id="water" x2="0" y2="1"><stop stop-color="#c3fff8"/><stop offset=".27" stop-color="#4be3e7"/><stop offset="1" stop-color="#0788b8"/></linearGradient>
+  <linearGradient id="seal" x2="0" y2="1"><stop stop-color="#e6ffff" stop-opacity=".82"/><stop offset=".43" stop-color="#35c8f4" stop-opacity=".74"/><stop offset=".48" stop-color="#268fcd" stop-opacity=".92"/><stop offset="1" stop-color="#03668c" stop-opacity=".98"/></linearGradient>
+  <linearGradient id="pages" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#c2f4ff"/></linearGradient>
+  <radialGradient id="edge"><stop offset=".7" stop-color="#094c84" stop-opacity="0"/><stop offset="1" stop-color="#004475" stop-opacity=".36"/></radialGradient>
+ </defs>
+ <path fill="url(#sky)" d="M0 0h512v512H0z"/>
+ <ellipse cx="334" cy="133" rx="169" ry="149" fill="url(#sun)"/>
+ <path fill="#fff" opacity=".57" d="M0 171q94-53 205-34Q77 151 0 199ZM354 128q83-51 158-28v18q-75-18-158 10Z"/>
+ <path fill="url(#hill)" d="M0 315q115-91 241 3 142-88 271-56v250H0Z"/>
+ <path fill="url(#water)" d="M0 388q117-64 255-37 145 25 257-35v196H0Z"/>
+ <path fill="none" stroke="#e0ffff" stroke-opacity=".72" stroke-width="4" d="M0 390q117-64 255-37 145 25 257-35M328 424q110 1 184-34"/>
+ <path fill="url(#edge)" d="M0 0h512v512H0z"/>
+ <circle cx="256" cy="258" r="149" fill="#076989" opacity=".20"/>
+ <circle cx="256" cy="248" r="146" fill="url(#seal)" stroke="#d8ffff" stroke-width="5"/>
+ <path fill="none" stroke="white" opacity=".83" stroke-linecap="round" stroke-width="6" d="M145 204a120 120 0 0 1 136-73"/>
+ <path fill="#044260" opacity=".36" d="M256 244c-31-25-64-29-92-19v81c34-5 65 3 92 24 27-21 58-29 92-24v-81c-28-10-61-6-92 19Z"/>
+ <path fill="url(#pages)" stroke="#fff" stroke-width="4" stroke-linejoin="round" d="M256 236c-31-25-64-29-92-19v81c34-5 65 3 92 24 27-21 58-29 92-24v-81c-28-10-61-6-92 19Z"/>
+ <path fill="none" stroke="#479fc5" stroke-width="5" stroke-linecap="round" d="M256 237v83m-71-82q27-3 48 10m-48 12q27-1 48 11m94-33q-27-3-48 10m48 12q-27-1-48 11"/>
+ <path fill="#fff" d="M321 144q3 21 23 25-20 4-23 25-4-21-24-25 20-4 24-25Z"/>
+ <circle cx="366" cy="202" r="7" fill="#d9ffff"/>
+</svg>
