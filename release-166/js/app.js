@@ -178,5 +178,5 @@ document.addEventListener('input',event=>{const t=event.target;if(t.id==='free-a
 window.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target?.dataset?.flip){cardRevealed=!cardRevealed;render()}})
 }
 // Avoid id collisions from import with bundled content; cloud import may introduce untrusted values rendered only after HTML escaping.
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js?v=166',{updateViaCache:'none'}).then(reg=>reg.update()).catch(err=>console.warn('LinguaDesk SW update:',err));
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js?v=166-queue1',{updateViaCache:'none'}).then(reg=>reg.update()).catch(err=>console.warn('LinguaDesk SW update:',err));
 bind();render();
