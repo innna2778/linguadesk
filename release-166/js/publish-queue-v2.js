@@ -1,4 +1,4 @@
-import {publishLesson} from './publication-v2.js?v=pub2';
+import {publishLesson} from './publication-v2.js?v=pub3';
 // Persistent, non-destructive lesson publishing queue for LinguaDesk.
 // Stored independently of learner state; failures cannot discard the source lesson.
 export const QUEUE_KEY='linguadesk_lesson_publish_queue_v1';
