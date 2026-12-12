@@ -7,12 +7,12 @@ const DATA_NAME='linguadesk-data.json';
 // The formerly separate chat-archive file was merged here in December 2026.
 export const CANONICAL_FILE_ID='1citlNOth7n0P8X1SafmAv7daEjUnEpXJ';
 const FOLDER_NAME='LinguaDesk · 语言学习档案';
-let accessToken=null;
+let accessToken=null,publicationReadGranted=false;
 
 function loadGIS(){return new Promise((resolve,reject)=>{if(window.google?.accounts?.oauth2) return resolve();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>resolve();s.onerror=()=>reject(new Error('Google 授权脚本未加载。请检查网络、拦截插件或 HTTPS 部署。'));document.head.appendChild(s)})}
-export async function authorize(clientId,{publicationRead=false}={}){if(!clientId||!/^\d+-[a-z0-9-]+\.apps\.googleusercontent\.com$/.test(clientId.trim()))throw Error('请先填写 Google Cloud 的 Web OAuth 客户端 ID。');if(!(location.protocol==='https:'||['localhost','127.0.0.1'].includes(location.hostname)))throw Error('Google OAuth 需要 HTTPS 域名或 localhost 环境，直接打开 HTML 文件无法授权。');await loadGIS();return await new Promise((resolve,reject)=>{const client=window.google.accounts.oauth2.initTokenClient({client_id:clientId.trim(),scope:SCOPE+(publicationRead?' https://www.googleapis.com/auth/drive.readonly':''),callback:response=>{if(response.error)reject(Error(response.error_description||response.error));else {accessToken=response.access_token;resolve(response)}}});client.requestAccessToken({prompt:'consent'});})}
+export async function authorize(clientId,{publicationRead=false}={}){if(!clientId||!/^\d+-[a-z0-9-]+\.apps\.googleusercontent\.com$/.test(clientId.trim()))throw Error('请先填写 Google Cloud 的 Web OAuth 客户端 ID。');if(!(location.protocol==='https:'||['localhost','127.0.0.1'].includes(location.hostname)))throw Error('Google OAuth 需要 HTTPS 域名或 localhost 环境，直接打开 HTML 文件无法授权。');await loadGIS();return await new Promise((resolve,reject)=>{const client=window.google.accounts.oauth2.initTokenClient({client_id:clientId.trim(),scope:SCOPE+(publicationRead?' https://www.googleapis.com/auth/drive.readonly':''),callback:response=>{if(response.error)reject(Error(response.error_description||response.error));else {accessToken=response.access_token;publicationReadGranted=String(response.scope||'').split(/\s+/).some(s=>s==='https://www.googleapis.com/auth/drive.readonly'||s==='https://www.googleapis.com/auth/drive');resolve(response)}}});client.requestAccessToken({prompt:'consent'});})}
 export function isAuthorized(){return !!accessToken}
-export function disconnect(){accessToken=null}
+export function disconnect(){accessToken=null;publicationReadGranted=false}
 async function api(path,options={}){if(!accessToken)throw Error('请先连接 Google Drive。');const resp=await fetch(path.startsWith('http')?path:BASE+path,{...options,headers:{Authorization:`Bearer ${accessToken}`,...(options.headers||{})}});if(!resp.ok){const body=await resp.text();if(resp.status===401)accessToken=null;throw Error(`Google Drive 请求失败 (${resp.status})：${body.slice(0,360)}`)}return resp.status===204?null:resp.json()}
 function escapeQuery(v){return v.replaceAll('\\','\\\\').replaceAll("'","\\'")}
 async function findByName(name,mime){const q=`name = '${escapeQuery(name)}' and trashed = false${mime?` and mimeType = '${mime}'`:''}`;const r=await api(`/files?q=${encodeURIComponent(q)}&fields=files(id,name,modifiedTime,mimeType),nextPageToken&pageSize=100&spaces=drive`);return r.files?.[0]||null}
@@ -50,7 +50,7 @@ export async function ensureV2JSON(name,doc){
  const main=await findData(),meta=await getMetadata(main.id);const parent=meta.parents?.[0];
  if(meta.parents?.length!==1||parent!=='19QGEkYqTqh960oJTRIkAc3YsP2sZzCmV')throw Error('旧主档的实际目录不符，停止创建分片');
  const query=`trashed = false and '${escapeQuery(parent)}' in parents and name = '${escapeQuery(name)}'`;
- let all=[],token='';do{const page=await api('/files?q='+encodeURIComponent(query)+'&fields=nextPageToken,incompleteSearch,files(id,name,mimeType,parents)&pageSize=100'+(token?'&pageToken='+encodeURIComponent(token):''));if(page.incompleteSearch)throw Error('分片搜索结果不完整');all.push(...(page.files||[]));token=page.nextPageToken||'';}while(token);
+ let all=[],token='';do{const page=await api('/files?q='+encodeURIComponent(query)+'&fields=nextPageToken,incompleteSearch,files(id,name,mimeType,parents,modifiedTime,md5Checksum,size)&pageSize=100'+(token?'&pageToken='+encodeURIComponent(token):''));if(page.incompleteSearch)throw Error('分片搜索结果不完整');all.push(...(page.files||[]));token=page.nextPageToken||'';}while(token);
  const {equal}=await import('./storage-v2.js');
  if(all.length>1)throw Error('云端同名分片重复，停止：'+name);
  if(all.length===1){const f=all[0];if(f.mimeType!=='application/json'||!f.parents?.includes(parent)||!equal(await readData(f.id),doc))throw Error('已有同名分片内容不符：'+name);return {id:f.id,created:false};}
@@ -60,6 +60,7 @@ export async function ensureV2JSON(name,doc){
 }
 
 export async function listV2Publications(){
+ if(!publicationReadGranted)throw Error('请在云端档案勾选跨应用只读权限并重新连接 Google Drive，确保能完整列出自动发布的新课。');
  const parent='19QGEkYqTqh960oJTRIkAc3YsP2sZzCmV';
  const query="trashed = false and '"+parent+"' in parents and name contains 'ld-v2-pub-'";
  let all=[],token='';do{const p=await api('/files?q='+encodeURIComponent(query)+'&fields=nextPageToken,incompleteSearch,files(id,name,mimeType,parents)&pageSize=100'+(token?'&pageToken='+encodeURIComponent(token):''));if(p.incompleteSearch)throw Error('增量文件搜索不完整');all.push(...(p.files||[]));token=p.nextPageToken||'';}while(token);return all;
