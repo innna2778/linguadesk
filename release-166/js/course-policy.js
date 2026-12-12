@@ -1,7 +1,7 @@
 // Display and export only identifiable archived chat lessons. Never promote examples
 // or reconstructed built-in courses into the official catalogue. Existing progress
 // is stored independently and is not deleted by this policy.
-export function isChatOriginal(l){return !!(l&&l.kind==='chat-original'&&typeof l.id==='string'&&typeof l.lang==='string'&&Number.isInteger(l.number)&&l.number>0&&[l.sourceContent,l.sourceRaw].some(s=>typeof s==='string'&&s.trim())&&(l.sourceChatId||l.sourceUrl));}
+export function isChatOriginal(l){return !!(l&&l.kind==='chat-original'&&typeof l.id==='string'&&typeof l.lang==='string'&&Number.isInteger(l.number)&&l.number>=0&&[l.sourceContent,l.sourceRaw].some(s=>typeof s==='string'&&s.trim())&&(l.sourceChatId||l.sourceUrl));}
 export function originalCatalog(state){
  const by=new Map();
  for(const l of state?.customLessons||[]){if(!isChatOriginal(l))continue; const k=`${l.lang}:${l.number}`; const prior=by.get(k);if(!prior||quality(l)>quality(prior))by.set(k,l);}
