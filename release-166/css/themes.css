@@ -133,3 +133,22 @@
 
 img.brandmark{display:block;object-fit:cover;flex:none;padding:0}
 [lang="he"][dir="rtl"]{text-align:start;unicode-bidi:isolate}
+
+/* Keep transient messages readable over cards and in each light/dark palette. */
+.toast {
+  color: var(--ink);
+  background: var(--subtle-bg);
+  border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--green);
+  border-radius: calc(var(--radius-theme) * .8);
+  box-shadow: var(--shadow), var(--card-glow);
+  max-inline-size: min(420px, calc(100vw - 32px));
+  overflow-wrap: anywhere;
+}
+@supports ((backdrop-filter: blur(1px)) and (background: color-mix(in srgb, black, transparent))) {
+  .toast {
+    background: color-mix(in srgb, var(--subtle-bg) 95%, transparent);
+    backdrop-filter: var(--backdrop-glass);
+  }
+}
+@media (max-width: 700px) { .toast { margin-inline: auto; } }

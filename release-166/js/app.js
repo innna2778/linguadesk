@@ -1,4 +1,4 @@
-import {playRomanian,cancelRomanian} from './ro-voice/player.js';
+import {playBundled,cancelBundled} from './ro-voice/player.js?v=de-toast1';
 import {renderGrammar} from './grammar-panel.js?v=grammar37';
 import {renderReading,renderArchive} from './reading-layout.js';
 import {LANGUAGE_META} from './lessons.js?v=aero8';
@@ -37,18 +37,22 @@ return `<section class="hero"><div><div class="eyebrow">YOUR LEARNING DESK · ${
 function library(){let filtered=lessons().filter(l=>selectedLanguage==='all'||l.lang===selectedLanguage);const q=String(window._search||'').trim().toLowerCase();if(q)filtered=filtered.filter(l=>`${l.title}${l.subtitle}${l.vocab.map(v=>v.term+' '+v.meaning).join(' ')}`.toLowerCase().includes(q));filtered.sort((a,b)=>allSubjects.indexOf(a.lang)-allSubjects.indexOf(b.lang)||(a.number||0)-(b.number||0));return `<div class="eyebrow">PERSONAL ARCHIVE</div><h1 class="title">课程档案</h1><p class="sub">只显示具有聊天来源和原课文字的正式课程。内置示例不再自动填补缺课。</p><div class="filters"><button class="filter ${selectedLanguage==='all'?'active':''}" data-filter="all">全部 (${lessons().length})</button>${Object.entries(LANGUAGE_META).filter(([k])=>k!=='math'||lessons().some(l=>l.lang==='math')).map(([k,m])=>`<button class="filter ${selectedLanguage===k?'active':''}" data-filter="${k}">${e(m.label)} (${lessons().filter(l=>l.lang===k).length})</button>`).join('')}</div><input class="search" id="search" placeholder="搜索语言、数学公式、概念或课程名…" value="${e(window._search||'')}" aria-label="搜索课程"><div class="gridlist" id="library-list">${filtered.map(l=>`<button class="shortcard" data-open="${e(l.id)}">${badge(l.lang,'聊天原课')}<strong>${e(l.title)}</strong><small>第 ${l.number||'–'} 课 · ${e(l.subtitle||'')} ${state.completed[l.id]?'· 已掌握':''}</small></button>`).join('')||`<div class="empty">${!q&&['ko','he'].includes(selectedLanguage)?e(langName(selectedLanguage))+'首课尚未收录。这里不会用示例课占位。':'没有找到课程。'}</div>`}</div>`}
 function speech(text,lang){
   const synth=window.speechSynthesis;
-  if(String(lang).toLowerCase().split(/[-_]/)[0]==='ro'){
+  const base=String(lang).toLowerCase().split(/[-_]/)[0];
+  const bundled=voice=>{
     synth?.cancel();
-    playRomanian(text,{onError:toast,onLoading:toast});
-    return;
-  }
-  cancelRomanian();
-  if(!synth){toast('此浏览器不提供 TTS，仍可参考发音提示。');return;}
-  const utter=new SpeechSynthesisUtterance(text);utter.lang=LANGUAGE_META[lang]?.locale||'ro-RO';utter.rate=lang==='ja'?0.92:0.85;
-  const voices=synth.getVoices();
+    playBundled(text,voice,{onError:toast,onLoading:toast});
+  };
+  if(base==='ro'){bundled('ro');return;}
+  const locale=LANGUAGE_META[lang]?.locale||'ro-RO';
   const voiceLang=code=>String(code).toLowerCase().split(/[-_]/)[0].replace(/^iw$/,'he');
-  const v=voices.find(v=>v.lang.toLowerCase()===utter.lang.toLowerCase())||voices.find(v=>voiceLang(v.lang)===lang);
-  if(v)utter.voice=v;else if(lang==='ko'||lang==='he'){synth.cancel();toast(`设备未提供 ${utter.lang} 音色；已停止朗读，请参考发音提示。`);return;}else toast(`系统未列出 ${utter.lang} 音色，尝试系统默认朗读；可能不准确。`);
+  const voices=synth?.getVoices()||[];
+  const v=voices.find(v=>v.lang.toLowerCase()===locale.toLowerCase())||voices.find(v=>voiceLang(v.lang)===base);
+  if(base==='de'&&(!synth||!v)){bundled('de');return;}
+  cancelBundled();
+  if(!synth){toast('此浏览器不提供 TTS，仍可参考发音提示。');return;}
+  if(!v&&(base==='ko'||base==='he')){synth.cancel();toast(`设备未提供 ${locale} 音色；已停止朗读，请参考发音提示。`);return;}
+  const utter=new SpeechSynthesisUtterance(text);utter.lang=locale;utter.rate=lang==='ja'?0.92:0.85;
+  if(v)utter.voice=v;else toast(`系统未列出 ${locale} 音色，尝试系统默认朗读；可能不准确。`);
   synth.cancel();synth.speak(utter);
 }
 // Keep the original IPA intact in source data; use a conservative display fallback
@@ -84,7 +88,7 @@ function lesson(){const l=getLesson(lessonId);if(!l)return `<div class="empty">�
 <h2 class="chapter">01 · 今日表达</h2><div class="vocabgrid">${vocabularyEntries(l).map(({v,i})=>`<article class="vocab"><div class="word" ${targetAttrs(l.lang)}>${e(v.term)}</div><p>${renderReading(v.meaning)}</p>${v.detail?`<small class="vocab-detail">${formatVocabDetail(v.detail)}</small>`:''}<div class="actions"><button class="iconbtn" data-speak="${encodeURIComponent(v.term)}" data-lang="${l.lang}" title="播放系统发音" aria-label="朗读 ${e(v.term)}">▶</button><button class="iconbtn ${isSaved(l.lang,v.term)?'saved':''}" data-addcard="${e(l.id)}:${i}" title="加入复习卡" aria-label="添加卡片">${isSaved(l.lang,v.term)?'✓':'＋'}</button></div></article>`).join('')}</div>
 <h2 class="chapter">02 · 语法要点 <small class="ld-render-version">新版 · v1.6.6</small></h2>${renderRichGrammar(l)}
 <h2 class="chapter">03 · 场景对话</h2>${l.dialogue.map(line=>`<div class="dialogline"><span class="circle">${e(line.speaker||'·')}</span><div style="flex:1"><strong ${targetAttrs(l.lang)}>${e(line.text)}</strong><div class="trans">${renderReading(line.translation)}</div></div><button class="iconbtn" data-speak="${encodeURIComponent(line.text)}" data-lang="${l.lang}" title="朗读这句" aria-label="朗读句子">▶</button></div>`).join('')}
-${l.pronounce?.length?`<h2 class="chapter">04 · 发音专项</h2>${l.pronounce.filter(p=>!(richSectionsFor(l).listen||[]).some(x=>x.text===p.text)).map(p=>`<div class="panel row wrap" style="margin-bottom:10px"><div><b ${targetAttrs(l.lang)}>${e(p.text)}</b><div class="small muted" style="margin-top:7px">${renderReading(p.ipa)}</div></div><button class="btn secondary" data-speak="${encodeURIComponent(p.text)}" data-lang="${l.lang}">▶ 点击朗读</button></div>`).join('')}<p class="small muted">罗马尼亚语使用内置罗语音色，初次载入需联网；其他语言使用设备语音。IPA 可作发音参考。</p>`:''}
+${l.pronounce?.length?`<h2 class="chapter">04 · 发音专项</h2>${l.pronounce.filter(p=>!(richSectionsFor(l).listen||[]).some(x=>x.text===p.text)).map(p=>`<div class="panel row wrap" style="margin-bottom:10px"><div><b ${targetAttrs(l.lang)}>${e(p.text)}</b><div class="small muted" style="margin-top:7px">${renderReading(p.ipa)}</div></div><button class="btn secondary" data-speak="${encodeURIComponent(p.text)}" data-lang="${l.lang}">▶ 点击朗读</button></div>`).join('')}<p class="small muted">罗马尼亚语使用内置音色，德语优先使用设备德语音色、找不到时使用内置音色。内置音色初次载入需联网。IPA 可作发音参考。</p>`:''}
 ${renderRichPronunciation(l)}${renderArchivedSource(l)}<h2 class="chapter">${l.pronounce?.length?'05':'04'} · 互动测验</h2>${renderQuizzes(l)}<div class="controlrow"><button class="btn secondary" data-page="library">返回课程库</button><button class="btn secondary" data-page="cards">复习卡片 →</button></div></div>`}
 function quizItems(l){return [l.quiz,...(Array.isArray(l.extraExercises)?l.extraExercises:[])];}
 function renderQuizzes(l){const items=quizItems(l);const i=Math.min(activeQuizIndex,items.length-1);const q=items[i];const result=questionResult;return `<div class="testcard"><div class="small muted" style="margin-bottom:8px">第 ${i+1}/${items.length} 题 · 已答对 ${Object.values(quizResults).filter(Boolean).length}/${items.length} 题</div><h3>${renderReading(q.prompt)}</h3>${q.choices?.length?q.choices.map(c=>`<label class="choice"><input type="radio" name="q" value="${e(c)}" ${quizInput===c?'checked':''}><span>${e(c)}</span></label>`).join(''):`<input class="answer" id="free-answer" placeholder="在这里作答" value="${e(quizInput)}">`}<div class="row wrap" style="margin-top:15px"><button class="btn" data-grade="${e(l.id)}" ${quizInput?'':'disabled'}>提交并批改</button><span class="small muted">所有题目答对后才记录「已掌握」</span></div>${result?`<div class="feedback ${result.correct?'good':'bad'}">${result.correct?'✓ 回答正确。':'还需巩固。'} ${renderReading(result.explanation)}</div>`:''}${result?.correct&&i+1<items.length?`<div class="controlrow"><button class="btn secondary" data-nextquiz="1">下一题 →</button></div>`:''}${Object.values(quizResults).filter(Boolean).length===items.length&&items.length>1?`<div class="feedback good">全部 ${items.length} 题已答对，本课已标记为掌握。</div>`:''}</div>`;}
