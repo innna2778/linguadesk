@@ -26,8 +26,64 @@ const langName=lang=>LANGUAGE_META[lang]?.label||lang;
 const targetAttrs=lang=>`lang="${e(lang)}" dir="${lang==='he'?'rtl':'auto'}"`;
 function updateBadge(){const due=dueCards(state.flashcards).length;$('due-pill').textContent=due?String(due):'';$('sync-indicator').textContent=(connected?'已连接 Google Drive':'离线保存')+(pendingCount()?' · 待同步 '+pendingCount()+' 课':'');}
 function badge(lang,other=''){return `<span class="tag">${e(langName(lang))}</span>${other?` <span class="tag gold">${e(other)}</span>`:''}`}
-function navigate(where){page=where;lessonId=null;questionResult=null;activeQuizIndex=0;quizResults={};quizInput='';window.scrollTo({top:0,behavior:'instant'});render()}
-function openLesson(id){lessonId=id;page='lesson';questionResult=null;activeQuizIndex=0;quizResults={};quizInput='';window.scrollTo({top:0,behavior:'instant'});render()}
+function createBackNavigation({history,standalone,apply,dismiss=()=>false,warn=()=>{}}){
+  const key='linguaDeskBack1';
+  const home={page:'home',lessonId:null};
+  const valid=r=>r&&['home','library','cards','data','lesson'].includes(r.page)&&(r.page!=='lesson'||typeof r.lessonId==='string');
+  const same=(a,b)=>a.page===b.page&&a.lessonId===b.lessonId;
+  let stack=[home],current=home;
+  const show=r=>{current=r;apply(r);};
+  function init(){
+    try{
+      if(standalone){
+        if(history.state?.[key]!=='guard'){
+          history.replaceState({[key]:'base'},'');
+          history.pushState({[key]:'guard'},'');
+        }
+      }else{
+        history.replaceState({[key]:'route',route:home},'');
+      }
+    }catch(error){warn(error);}
+  }
+  function go(route){
+    if(!valid(route)||same(current,route))return;
+    if(standalone){
+      if(route.page==='home')stack=[home];
+      else{
+        if(current.page==='lesson'&&route.page==='library')stack.pop();
+        if(!same(stack[stack.length-1]||home,route))stack.push(route);
+      }
+    }else{
+      try{history.pushState({[key]:'route',route},'');}catch(error){warn(error);}
+    }
+    show(route);
+  }
+  function onPop(event){
+    const entry=event.state;
+    if(!standalone){
+      if(entry?.[key]==='route'&&valid(entry.route)&&!same(current,entry.route))show(entry.route);
+      return;
+    }
+    if(entry?.[key]!=='base')return;
+    // Traverse the existing guard rather than inserting entries after Back.
+    // Chromium can mark freshly pushed entries skippable after a history traversal.
+    try{history.forward();}catch(error){warn(error);}
+    if(dismiss())return;
+    if(stack.length>1){stack.pop();show(stack[stack.length-1]);}
+    else if(!same(current,home))show(home);
+  }
+  return {init,go,onPop};
+}
+function showRoute(route){page=route.page;lessonId=route.lessonId;questionResult=null;activeQuizIndex=0;quizResults={};quizInput='';window.scrollTo({top:0,behavior:'instant'});render()}
+const backNavigation=createBackNavigation({
+  history:window.history,
+  standalone:window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,
+  apply:showRoute,
+  dismiss:()=>{const dialogs=document.querySelectorAll('dialog[open]');const dialog=dialogs[dialogs.length-1];if(!dialog)return false;dialog.close();return true;},
+  warn:err=>console.warn('LinguaDesk back navigation:',err)
+});
+function navigate(where){backNavigation.go({page:where,lessonId:null})}
+function openLesson(id){backNavigation.go({page:'lesson',lessonId:id})}
 function lessonCard(l,desc=''){return `<article class="lesson-card"><div class="row">${badge(l.lang,l.kind==='review'?'历史回顾':l.lang==='math'?'数学专题':'新课')}<span class="small muted">${l.minutes||8} 分钟</span></div><h3>${e(l.title)}</h3><p>${e(l.subtitle||'')}${desc?` · ${e(desc)}`:''}</p><div class="foot"><span class="small muted">${courseLabel(l)} ${state.completed[l.id]?'· 已完成':''}</span><button class="btn secondary" data-open="${e(l.id)}">开始学习 ↗</button></div></article>`}
 function home(){const rotating=rotationLanguage(state.settings),primary=nextLesson(lessons(),'ro',state.completed),secondary=nextLesson(lessons(),rotating,state.completed);
 const finished=Object.keys(state.completed).length,due=dueCards(state.flashcards).length;
@@ -178,5 +234,5 @@ document.addEventListener('input',event=>{const t=event.target;if(t.id==='free-a
 window.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target?.dataset?.flip){cardRevealed=!cardRevealed;render()}})
 }
 // Avoid id collisions from import with bundled content; cloud import may introduce untrusted values rendered only after HTML escaping.
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js?v=166-queue1',{updateViaCache:'none'}).then(reg=>reg.update()).catch(err=>console.warn('LinguaDesk SW update:',err));
-bind();render();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js?v=166-back1',{updateViaCache:'none'}).then(reg=>reg.update()).catch(err=>console.warn('LinguaDesk SW update:',err));
+bind();render();backNavigation.init();window.addEventListener('popstate',backNavigation.onPop);
