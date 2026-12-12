@@ -10,7 +10,7 @@ const FOLDER_NAME='LinguaDesk · 语言学习档案';
 let accessToken=null;
 
 function loadGIS(){return new Promise((resolve,reject)=>{if(window.google?.accounts?.oauth2) return resolve();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>resolve();s.onerror=()=>reject(new Error('Google 授权脚本未加载。请检查网络、拦截插件或 HTTPS 部署。'));document.head.appendChild(s)})}
-export async function authorize(clientId){if(!clientId||!/^\d+-[a-z0-9-]+\.apps\.googleusercontent\.com$/.test(clientId.trim()))throw Error('请先填写 Google Cloud 的 Web OAuth 客户端 ID。');if(!(location.protocol==='https:'||['localhost','127.0.0.1'].includes(location.hostname)))throw Error('Google OAuth 需要 HTTPS 域名或 localhost 环境，直接打开 HTML 文件无法授权。');await loadGIS();return await new Promise((resolve,reject)=>{const client=window.google.accounts.oauth2.initTokenClient({client_id:clientId.trim(),scope:SCOPE,callback:response=>{if(response.error)reject(Error(response.error_description||response.error));else {accessToken=response.access_token;resolve(response)}}});client.requestAccessToken({prompt:'consent'});})}
+export async function authorize(clientId,{publicationRead=false}={}){if(!clientId||!/^\d+-[a-z0-9-]+\.apps\.googleusercontent\.com$/.test(clientId.trim()))throw Error('请先填写 Google Cloud 的 Web OAuth 客户端 ID。');if(!(location.protocol==='https:'||['localhost','127.0.0.1'].includes(location.hostname)))throw Error('Google OAuth 需要 HTTPS 域名或 localhost 环境，直接打开 HTML 文件无法授权。');await loadGIS();return await new Promise((resolve,reject)=>{const client=window.google.accounts.oauth2.initTokenClient({client_id:clientId.trim(),scope:SCOPE+(publicationRead?' https://www.googleapis.com/auth/drive.readonly':''),callback:response=>{if(response.error)reject(Error(response.error_description||response.error));else {accessToken=response.access_token;resolve(response)}}});client.requestAccessToken({prompt:'consent'});})}
 export function isAuthorized(){return !!accessToken}
 export function disconnect(){accessToken=null}
 async function api(path,options={}){if(!accessToken)throw Error('请先连接 Google Drive。');const resp=await fetch(path.startsWith('http')?path:BASE+path,{...options,headers:{Authorization:`Bearer ${accessToken}`,...(options.headers||{})}});if(!resp.ok){const body=await resp.text();if(resp.status===401)accessToken=null;throw Error(`Google Drive 请求失败 (${resp.status})：${body.slice(0,360)}`)}return resp.status===204?null:resp.json()}
@@ -57,4 +57,10 @@ export async function ensureV2JSON(name,doc){
  const boundary='ldv2_'+crypto.randomUUID().replaceAll('-','');const body=new Blob(['--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n',JSON.stringify({name,mimeType:'application/json',parents:[parent]}),'\r\n--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n',JSON.stringify(doc),'\r\n--'+boundary+'--\r\n']);
  const result=await api(UPLOAD+'/files?uploadType=multipart&fields=id,name,mimeType,parents',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body});
  if(!result?.id||result.name!==name||!result.parents?.includes(parent)||!equal(await readData(result.id),doc))throw Error('新建分片回读验证失败：'+name);return {id:result.id,created:true};
+}
+
+export async function listV2Publications(){
+ const parent='19QGEkYqTqh960oJTRIkAc3YsP2sZzCmV';
+ const query="trashed = false and '"+parent+"' in parents and name contains 'ld-v2-pub-'";
+ let all=[],token='';do{const p=await api('/files?q='+encodeURIComponent(query)+'&fields=nextPageToken,incompleteSearch,files(id,name,mimeType,parents)&pageSize=100'+(token?'&pageToken='+encodeURIComponent(token):''));if(p.incompleteSearch)throw Error('增量文件搜索不完整');all.push(...(p.files||[]));token=p.nextPageToken||'';}while(token);return all;
 }
