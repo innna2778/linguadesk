@@ -34,4 +34,12 @@ export async function pushData(snapshot,existingId){
   await api(`${UPLOAD}/files/${encodeURIComponent(existingId)}?uploadType=media&fields=id,modifiedTime`,{method:'PATCH',headers:{'Content-Type':'application/json;charset=utf-8'},body:JSON.stringify(snapshot)});
   return existingId;
 }
-export async function getMetadata(id){return api(`/files/${encodeURIComponent(id)}?fields=id,name,modifiedTime,size`)}
+export async function getMetadata(id){return api('/files/'+encodeURIComponent(id)+'?fields=id,name,modifiedTime,size,mimeType,parents')}
+export async function copyDataBackup(id,name){
+ if(id!==CANONICAL_FILE_ID)throw Error('目标不是固定云端主档，禁止复制');
+ const m=await getMetadata(id);
+ if(m?.name!==DATA_NAME||!Array.isArray(m.parents)||m.parents.length!==1)throw Error('无法核对主档父目录，不执行备份');
+ const back=await api('/files/'+encodeURIComponent(id)+'/copy?fields=id,name,mimeType,parents',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,parents:m.parents})});
+ if(!back?.id||back.name!==name||!back.parents?.includes(m.parents[0]))throw Error('备份文件位置未验证');
+ return back;
+}
