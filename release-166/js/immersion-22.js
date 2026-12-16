@@ -3,7 +3,7 @@
 'use strict';
 const KEY='linguadesk-immersion-v1';
 const themes={
- 'ancient-forest':{name:'森林 · 风声与鸟鸣',motion:'萤火虫与飘叶',hues:['#d4ff9a','#ffe9a0','#8fd99d'],filter:950,tone:0},
+ 'ancient-forest':{name:'森林 · 风声与鸟鸣',motion:'缓缓飞舞的萤火虫',hues:['#d4ff9a','#ffe9a0','#8fd99d'],filter:950,tone:0},
  'volcanic-lava':{name:'熔岩 · 低沉风声与微弱噼啪',motion:'上升的火星',hues:['#ffda91','#ff9056','#ff603a'],filter:190,tone:0},
  'golden-autumn':{name:'秋日 · 风吹落叶',motion:'旋转落叶',hues:['#e4a038','#fbd17d','#c96c38'],filter:1050,tone:0},
  'lunar-surface':{name:'月面 · 模拟舱内低鸣',motion:'静谧月尘',hues:['#d9efff','#b9d0ee','#ffffff'],filter:220,tone:55},
@@ -54,7 +54,7 @@ async function toggleAudio(want){
  if(!themes[theme()]){status('请选择六套幻境主题之一');return}
  const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio){status('此浏览器不支持环境音');return}
  try{if(!ctx||ctx.state==='closed'){ctx=new Audio();master=ctx.createGain();master.gain.value=0;master.connect(ctx.destination)}
- await ctx.resume();if(gen!==audioGen)return;if(ctx.state!=='running')throw Error('audio blocked');activeAudio=true;startBed();updateControls();status('环境音已开启');
+ await ctx.resume();if(gen!==audioGen||!themes[theme()]){updateControls();return;}if(ctx.state!=='running')throw Error('audio blocked');activeAudio=true;startBed();updateControls();status('环境音已开启');
  }catch{if(gen!==audioGen)return;activeAudio=false;stopBed();updateControls();status('环境音无法播放，请再次点击或检查浏览器音频权限')}
 }
 function status(t){const node=$('immersion-status');if(node)node.textContent=t}
@@ -88,7 +88,7 @@ function draw(now){
  frame=requestAnimationFrame(draw)
 }
 function motionUpdate(){if(frame)cancelAnimationFrame(frame);frame=0;last=0;if(paint)paint.clearRect(0,0,w,h);const on=!!themes[theme()]&&settings.motion&&!reduce.matches&&!document.hidden;if(canvas)canvas.hidden=!on;if(on&&paint)frame=requestAnimationFrame(draw)}
-function themeChanged(){visualTheme='';motionUpdate();if(activeAudio){if(themes[theme()])startBed();else {audioGen++;activeAudio=false;gainUpdate();stopBed()}}updateControls()}
+function themeChanged(){if(visualTheme!==theme())visualTheme='';motionUpdate();if(activeAudio){if(themes[theme()]){if(audioTheme!==theme())startBed()}else {audioGen++;activeAudio=false;gainUpdate();stopBed()}}updateControls()}
 function bind(){
  canvas=$('immersion-canvas');paint=canvas?.getContext('2d');resize();
  $('immersion-focus')?.addEventListener('click',()=>setFocus(!focus));
