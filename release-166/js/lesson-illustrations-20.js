@@ -11,7 +11,7 @@ export function safeSvg(svg){
  return svg;
 }
 export function renderIllustrations(lesson,section){
- const supplied=Array.isArray(lesson.illustrations)?lesson.illustrations.filter(x=>x?.section===section&&safeSvg(x.svg)):[];
+ const supplied=Array.isArray(lesson.illustrations)?lesson.illustrations.filter(x=>(x?.section===section||(section==='pronunciation'&&['pronounce','phonetics'].includes(x?.section)))&&safeSvg(x.svg)):[];
  const rows=supplied.length?supplied:lesson.id==='ro-chat-16'&&lesson.lang==='ro'&&lesson.sourceDate==='2026-12-13'?restored.filter(x=>x.section===section):[];
  return rows.slice(0,12).map(x=>{const svg=safeSvg(x.svg);if(!svg)return '';return '<figure class="panel ld-lesson-illustration" style="margin:12px 0;padding:16px"><h3 style="margin:0 0 12px">'+esc(x.title)+'</h3><img loading="lazy" decoding="async" style="display:block;width:100%;max-width:520px;height:auto;margin:auto" alt="'+esc(x.title||'课程图示')+'" src="data:image/svg+xml;charset=utf-8,'+esc(encodeURIComponent(svg))+'"><figcaption class="small muted" style="margin-top:12px;line-height:1.6">'+esc(x.caption)+'</figcaption></figure>'}).join('');
 }
