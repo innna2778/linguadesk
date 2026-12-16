@@ -1,0 +1,42 @@
+/* Classic scene images are referenced from their original hosts, not redistributed.
+   Local artwork remains a complete offline fallback. */
+:root:is([data-theme="frutiger"],[data-theme="fluent"],[data-theme="aero"])[data-mode]{--classic-photo:var(--signature-art);--classic-position:center;--classic-wash:color-mix(in srgb,var(--paper) 43%,transparent);}
+:root:is([data-theme="frutiger"],[data-theme="fluent"],[data-theme="aero"])[data-mode][data-mode="dark"]{--classic-wash:color-mix(in srgb,var(--paper) 43%,transparent);}
+:root:is([data-theme="frutiger"],[data-theme="fluent"],[data-theme="aero"])[data-mode][data-classic-photo="ready"] body{
+ background-image:linear-gradient(115deg,var(--classic-wash) 0%,transparent 75%),var(--classic-photo),var(--signature-art);
+ background-size:cover,cover,cover;
+ background-position:center,var(--classic-position),center;
+ background-repeat:no-repeat;
+ background-attachment:fixed;
+}
+:root:is([data-theme="frutiger"],[data-theme="fluent"],[data-theme="aero"])[data-mode][data-classic-photo="ready"] .sidebar{
+ background-color:var(--signature-nav);
+ background-image:linear-gradient(180deg,var(--signature-nav) 0%,color-mix(in srgb,var(--signature-nav) 94%,transparent) 27%,color-mix(in srgb,var(--signature-nav) 55%,transparent) 48%,transparent 73%),var(--classic-photo),var(--signature-art);
+ background-size:100% 100%,auto 76%,auto 76%;
+ background-position:center,var(--classic-position),center bottom;
+ background-repeat:no-repeat;
+}
+:root:is([data-theme="frutiger"],[data-theme="fluent"],[data-theme="aero"])[data-mode][data-classic-photo="ready"] .sidebar{background-position:center,var(--classic-sidebar-x,50%) bottom,center bottom}
+:root:is([data-theme="frutiger"],[data-theme="fluent"],[data-theme="aero"])[data-mode][data-classic-photo="ready"] .hero{
+ background-image:linear-gradient(110deg,var(--signature-nav) 4%,color-mix(in srgb,var(--signature-nav) 88%,transparent) 58%,color-mix(in srgb,var(--signature-nav) 46%,transparent)),var(--classic-photo),var(--signature-art);
+ background-size:cover,cover,cover;
+ background-position:center,var(--classic-position),center;
+}
+:root:is([data-theme="frutiger"],[data-theme="fluent"],[data-theme="aero"])[data-mode][data-classic-photo="ready"] .sidebar .asidefoot{background:linear-gradient(90deg,#0009,#0005);border-radius:8px;padding:5px 8px;color:white;}
+#classic-photo-status{font-size:12px;line-height:1.5;color:var(--muted);margin:0 0 12px;}
+#classic-photo-status a{color:var(--green);overflow-wrap:anywhere;}
+#classic-photo-status[hidden]{display:none!important}
+@media(max-width:700px){:root:is([data-theme="frutiger"],[data-theme="fluent"],[data-theme="aero"])[data-mode][data-classic-photo="ready"] body{background-attachment:scroll;background-size:cover,cover,cover;}:root:is([data-theme="frutiger"],[data-theme="fluent"],[data-theme="aero"])[data-mode][data-classic-photo="ready"] .shell[data-rail="compact"] .sidebar{background-size:100% 100%,auto 66%,auto 66%;}}
+@media(prefers-reduced-transparency:reduce){:root:is([data-theme="frutiger"],[data-theme="fluent"],[data-theme="aero"])[data-mode][data-classic-photo="ready"] body{background:var(--paper);}}
+/* Remove native WebKit tap flash, not the actual pressed or selected state.
+   Keyboard and accessibility focus remains a rounded, inset outline. */
+:root{-webkit-tap-highlight-color:transparent}
+:root[data-theme][data-mode] :is(button,a,[role="button"],input[type="button"],input[type="submit"],input[type="reset"],summary,label){
+ -webkit-tap-highlight-color:transparent;
+}
+:root[data-theme][data-mode] :is(button,a,[role="button"],input[type="button"],input[type="submit"],input[type="reset"],summary,#theme-launcher,#immersion-exit,#theme-close):focus:not(:focus-visible){outline:none;}
+:root[data-theme][data-mode] :is(button,a,[role="button"],input[type="button"],input[type="submit"],input[type="reset"],summary,#theme-launcher,#immersion-exit,#theme-close):focus-visible{
+ outline:2px solid currentColor;outline-offset:-3px;
+}
+
+:root[data-theme][data-mode][data-ld-input="pointer"] :is(button,a,[role="button"],input[type="button"],input[type="submit"],input[type="reset"],summary,#theme-launcher,#immersion-exit,#theme-close):focus{outline:none;}
