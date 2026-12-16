@@ -1,7 +1,8 @@
+import {hasApprovedSource} from './approved-source.js';
 // Display and export only identifiable archived chat lessons. Never promote examples
 // or reconstructed built-in courses into the official catalogue. Existing progress
 // is stored independently and is not deleted by this policy.
-export function isChatOriginal(l){return !!(l&&l.kind==='chat-original'&&typeof l.id==='string'&&typeof l.lang==='string'&&Number.isInteger(l.number)&&l.number>=0&&[l.sourceContent,l.sourceRaw].some(s=>typeof s==='string'&&s.trim())&&(l.sourceChatId||l.sourceUrl));}
+export function isChatOriginal(l){return !!(l&&l.kind==='chat-original'&&typeof l.id==='string'&&typeof l.lang==='string'&&Number.isInteger(l.number)&&l.number>=0&&[l.sourceContent,l.sourceRaw].some(s=>typeof s==='string'&&s.trim())&&hasApprovedSource(l));}
 export function courseKey(l){return l.track==='extension'?`${l.lang}:extension:${l.series||l.id}:${l.extensionNumber??l.id}`:`${l.lang}:${l.number}`;}
 export function originalCatalog(state){
  const by=new Map();
