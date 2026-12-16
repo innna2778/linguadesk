@@ -307,4 +307,4 @@ window.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target?.dataset?.fli
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js?v=release233',{updateViaCache:'none'}).then(reg=>reg.update()).catch(err=>console.warn('LinguaDesk SW update:',err));
 try{store=await openLocalStore({emptyState:emptyState()});await initQueue(store);await reloadLocal();await initRecent();v2Report=localStorage.getItem('linguadesk_v2_manifest_id')?'上次分科快照索引：'+localStorage.getItem('linguadesk_v2_manifest_id'):null;bind();render();foreground.start();if(authConfig.clientId)warmGoogle();backNavigation.init();window.addEventListener('popstate',backNavigation.onPop);}catch(err){console.error(err);$('content').innerHTML='<div class="notice" role="alert"><strong>v2 迁移未完成</strong><p>'+e(err.message)+'</p><p>旧版数据未被删除或覆盖，请保留原 App 及备份。</p><a href="legacy-v166.html">打开旧版应急入口</a></div>';} 
 
-bindVoiceSettings();
+bindVoiceSettings(stopInteractiveAudio);
