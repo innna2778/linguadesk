@@ -14,9 +14,9 @@ function refresh(){
  const key=root.dataset.theme+'/'+root.dataset.mode,spec=refs[key];
  if(key===current){if(spec)show(spec,root.dataset.classicPhoto==='ready'?'场景图片已加载':root.dataset.classicPhoto==='fallback'?'原图不可用，当前使用本地背景':'正在加载场景图片');return}
  current=key;const token=++generation;pending=null;
- root.dataset.classicPhoto='fallback';root.style.removeProperty('--classic-photo');root.style.removeProperty('--classic-position');
+ root.dataset.classicPhoto='fallback';root.style.removeProperty('--classic-photo');root.style.removeProperty('--classic-position');root.style.removeProperty('--classic-sidebar-x');
  if(!spec){show(null,'');return}
- const apply=()=>{if(token!==generation)return;root.style.setProperty('--classic-photo','url("'+spec.url+'")');root.style.setProperty('--classic-position',spec.position);root.dataset.classicPhoto='ready';show(spec,'场景图片已加载')};
+ const apply=()=>{if(token!==generation)return;root.style.setProperty('--classic-photo','url("'+spec.url+'")');root.style.setProperty('--classic-position',spec.position);root.style.setProperty('--classic-sidebar-x',spec.position.split(' ')[0]);root.dataset.classicPhoto='ready';show(spec,'场景图片已加载')};
  if(loaded.has(key)){apply();return}
  root.dataset.classicPhoto='loading';show(spec,'正在加载场景图片');
  const image=new Image();pending=image;
