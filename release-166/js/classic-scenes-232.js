@@ -19,12 +19,15 @@ function refresh(){
  const apply=()=>{if(token!==generation)return;root.style.setProperty('--classic-photo','url("'+spec.url+'")');root.style.setProperty('--classic-position',spec.position);root.dataset.classicPhoto='ready';show(spec,'场景图片已加载')};
  if(loaded.has(key)){apply();return}
  root.dataset.classicPhoto='loading';show(spec,'正在加载场景图片');
- const image=new Image();pending=image;image.referrerPolicy='no-referrer';
+ const image=new Image();pending=image;
  image.onload=()=>{loaded.add(key);if(token===generation){pending=null;apply()}};
  image.onerror=()=>{if(token===generation){pending=null;root.dataset.classicPhoto='fallback';show(spec,'原图不可用，当前使用本地背景')}};
  image.src=spec.url;
 }
 function retry(){if(root.dataset.classicPhoto==='fallback'&&refs[current]){current='';refresh()}}
-function bind(){refresh();new MutationObserver(refresh).observe(root,{attributes:true,attributeFilter:['data-theme','data-mode']});window.addEventListener('online',retry)}
+function bind(){
+ document.addEventListener('pointerdown',()=>{root.dataset.ldInput='pointer'},{capture:true,passive:true});
+ document.addEventListener('keydown',e=>{if(!['Shift','Control','Alt','Meta'].includes(e.key))root.dataset.ldInput='keyboard'},{capture:true});
+ refresh();new MutationObserver(refresh).observe(root,{attributes:true,attributeFilter:['data-theme','data-mode']});window.addEventListener('online',retry)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind);else bind();
 })();
