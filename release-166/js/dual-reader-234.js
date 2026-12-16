@@ -11,6 +11,21 @@ function read(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fa
 function write(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch{}}
 function el(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n}
 function button(cls,txt,fn){const b=el('button',cls,txt);b.type='button';b.addEventListener('click',fn);return b}
+// The settings header may wrap on narrow screens, so measure its real height.
+function observeTopbar(){
+ const bar=document.querySelector('.shell > main > .topbar');
+ if(!bar)return;
+ const root=document.documentElement;
+ const update=()=>root.style.setProperty('--ld-topbar-height',bar.offsetHeight+'px');
+ update();
+ if(typeof ResizeObserver!=='undefined')new ResizeObserver(update).observe(bar);
+ window.addEventListener('resize',update,{passive:true});
+ new MutationObserver(update).observe(root,{attributes:true,attributeFilter:['data-immersion-focus']});
+}
+if(typeof document!=='undefined'){
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',observeTopbar,{once:true});
+ else observeTopbar();
+}
 let cleanup=null;
 export function disposeReader(){if(cleanup){cleanup();cleanup=null}}
 export function mountReader(view,id){
@@ -66,11 +81,12 @@ export function mountReader(view,id){
  function paintTheme(){const [main,left,right]=themes[document.documentElement.dataset.theme]||themes.frutiger;thumb.textContent=main;prev.textContent=left+' 上一页';next.textContent='下一页 '+right;for(const [i,b] of tabButtons.entries())b.firstElementChild.textContent=[main,left,right][i%3]}
  const themeObserver=new MutationObserver(paintTheme);themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});paintTheme();
  function topOf(p){return p.getBoundingClientRect().top+window.scrollY}
- function bounds(){const start=Math.max(0,topOf(host)-12), end=Math.max(start,topOf(host)+host.getBoundingClientRect().height-window.innerHeight+24);return {start,end}}
+ function readOffset(){return (document.querySelector('.shell > main > .topbar')?.offsetHeight||0)+toolbar.offsetHeight+24}
+ function bounds(){const start=Math.max(0,topOf(host)-readOffset()), end=Math.max(start,topOf(host)+host.getBoundingClientRect().height-window.innerHeight+24);return {start,end}}
  function capture(){
-  if(mode==='paged'){const p=pages[index];fraction=clamp((window.scrollY-topOf(p)+12)/Math.max(1,p.offsetHeight),0,1);return}
+  if(mode==='paged'){const p=pages[index];fraction=clamp((window.scrollY-topOf(p)+readOffset())/Math.max(1,p.offsetHeight),0,1);return}
   const {start,end}=bounds();progress=end>start?clamp((window.scrollY-start)/(end-start),0,1):0;
-  const y=window.scrollY+Math.min(110,window.innerHeight*.18);
+  const y=window.scrollY+readOffset();
   index=0;for(let i=0;i<pages.length;i++){if(topOf(pages[i])<=y)index=i;else break}
   if(end>start&&progress>=.999)index=pages.length-1;
   fraction=clamp((y-topOf(pages[index]))/Math.max(1,pages[index].offsetHeight),0,1);
@@ -85,18 +101,20 @@ export function mountReader(view,id){
   percent.textContent=pct+'%';label.textContent=pages[index].dataset.title;
   range.value=String(Math.round(progress*1000));range.setAttribute('aria-valuetext',pct+'% · '+pages[index].dataset.title);
   track.style.setProperty('--ldr-progress',(progress*100)+'%');
-  if(mode==='vertical'){const {start,end}=bounds();for(const {b,pageIndex} of markerButtons)b.style.top=(end>start?clamp((topOf(pages[pageIndex])-start)/(end-start),0,1)*100:0)+'%'}
+  if(mode==='vertical'){const {start,end}=bounds();for(const {b,pageIndex} of markerButtons)b.style.top=(end>start?clamp((topOf(pages[pageIndex])-readOffset()-start)/(end-start),0,1)*100:0)+'%'}
   count.textContent='第 '+(index+1)+' / '+pages.length+' 页';
   prev.disabled=index===0;next.disabled=index===pages.length-1;
   tabButtons.forEach((b,i)=>{b.setAttribute('aria-current',i===index?'page':'false');b.classList.toggle('is-current',i===index)});
  }
  function saveSoon(){clearTimeout(timer);timer=setTimeout(persist,180)}
+ const footerObserver=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>{if(!footer.hidden)document.documentElement.style.setProperty('--ld-reader-footer-height',footer.offsetHeight+'px')}):null;
+ footerObserver?.observe(footer);
  function onScroll(){if(!ready||dragging)return;cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{capture();paint();saveSoon()})}
- function restore(){const p=pages[index];if(!p)return;const target=topOf(p)+fraction*p.offsetHeight-(mode==='vertical'?Math.min(110,innerHeight*.18):12);window.scrollTo(0,Math.max(0,target))}
+ function restore(){const p=pages[index];if(!p)return;const target=topOf(p)+fraction*p.offsetHeight-readOffset();window.scrollTo(0,Math.max(0,target))}
  function apply(){view.dataset.readerMode=mode;vertical.setAttribute('aria-pressed',String(mode==='vertical'));horizontal.setAttribute('aria-pressed',String(mode==='paged'));rail.hidden=mode!=='vertical';footer.hidden=mode!=='paged';pages.forEach((p,i)=>p.hidden=mode==='paged'&&i!==index);paint()}
  function showTab(){const b=tabButtons[index];if(mode==='paged'&&b){const left=b.offsetLeft-tabs.offsetLeft;tabs.scrollLeft=left-tabs.clientWidth/2+b.offsetWidth/2}}
  function setMode(nextMode){if(mode===nextMode)return;capture();persist();mode=nextMode;write(MODE,mode);apply();restore();capture();paint();showTab();persist()}
- function go(i){i=clamp(i,0,pages.length-1);index=i;fraction=0;apply();window.scrollTo(0,Math.max(0,topOf(pages[i])-12));capture();paint();showTab();persist()}
+ function go(i){i=clamp(i,0,pages.length-1);index=i;fraction=0;apply();window.scrollTo(0,Math.max(0,topOf(pages[i])-readOffset()));capture();paint();showTab();persist()}
  function scrub(v){if(mode!=='vertical')return;const {start,end}=bounds();window.scrollTo(0,start+(end-start)*v);capture();paint();saveSoon()}
  range.addEventListener('input',()=>scrub(Number(range.value)/1000));
  range.addEventListener('pointerdown',e=>{if(e.button!==0)return;dragging=true;range.focus({preventScroll:true});range.setPointerCapture?.(e.pointerId);e.preventDefault();const r=track.getBoundingClientRect();scrub(clamp((e.clientY-r.top)/r.height,0,1))});
@@ -113,5 +131,5 @@ export function mountReader(view,id){
  window.addEventListener('keydown',keys);window.addEventListener('scroll',onScroll,{passive:true});window.addEventListener('resize',onScroll);window.addEventListener('pagehide',persist);
  if(initial.key){const found=pages.findIndex(p=>p.dataset.key===initial.key);if(found>=0)index=found}
  apply();frame=requestAnimationFrame(()=>{if(initial.key||initial.index||initial.fraction)restore();else window.scrollTo(0,0);ready=true;capture();paint();showTab()});
- cleanup=()=>{if(ready){capture();persist()}clearTimeout(timer);cancelAnimationFrame(frame);themeObserver.disconnect();window.removeEventListener('pointerup',endDrag);window.removeEventListener('pointercancel',endDrag);window.removeEventListener('keydown',keys);window.removeEventListener('scroll',onScroll);window.removeEventListener('resize',onScroll);window.removeEventListener('pagehide',persist)};
+ cleanup=()=>{if(ready){capture();persist()}clearTimeout(timer);cancelAnimationFrame(frame);themeObserver.disconnect();footerObserver?.disconnect();document.documentElement.style.removeProperty('--ld-reader-footer-height');window.removeEventListener('pointerup',endDrag);window.removeEventListener('pointercancel',endDrag);window.removeEventListener('keydown',keys);window.removeEventListener('scroll',onScroll);window.removeEventListener('resize',onScroll);window.removeEventListener('pagehide',persist)};
 }

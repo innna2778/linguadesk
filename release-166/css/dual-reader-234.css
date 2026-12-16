@@ -40,3 +40,16 @@
 .ldr-marker{font-size:0;padding:0}
 .ldr-marker::after{margin-right:1px}
 @media(min-width:1200px){.ldr-rail{width:120px;align-items:flex-start;padding-left:9px}.ldr-percent,.ldr-label{align-self:center}.ldr-track{margin-left:0}.ldr-marker{left:34px;right:auto;width:65px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left;font-size:10px;color:var(--ldr-ink)}.ldr-marker::after{display:none}.ldr-marker::before{content:'· ';color:var(--ldr-accent)}.ldr-active[data-reader-mode=vertical]{padding-right:95px}}
+
+/* Keep settings accessible while reading; only explicit immersion hides them. */
+:root{--ld-topbar-height:70px;scroll-padding-top:calc(var(--ld-topbar-height) + 12px)}
+.shell > main > .topbar{position:sticky;top:0;z-index:9}
+:root[data-immersion-focus=on] .shell > main > .topbar{display:none!important}
+:root[data-immersion-focus=on]{--ld-topbar-height:0px;scroll-padding-top:12px}
+.ldr-toolbar{top:calc(var(--ld-topbar-height) + 8px)}
+.ldr-rail{top:max(calc(var(--ld-topbar-height) + 18px),clamp(84px,17vh,160px))}
+:root[data-immersion-focus=on] .ldr-toolbar{top:8px}
+:root[data-immersion-focus=on] .ldr-rail{top:clamp(74px,15vh,140px)}
+:root[data-immersion-focus=on] .ldr-footer{bottom:0;left:50%;right:auto;transform:translateX(-50%);width:min(850px,calc(100vw - 12px))}
+:root[data-immersion-focus=on]:has(.ldr-active[data-reader-mode=paged]) #immersion-exit{bottom:calc(var(--ld-reader-footer-height,145px) + 12px + env(safe-area-inset-bottom,0px))}
+@media(max-width:700px){:root{--ld-topbar-height:60px}}
