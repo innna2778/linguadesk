@@ -13,7 +13,7 @@ function resetWorker(){
   loadedVoices.clear();
 }
 
-export function playBundled(text,voice,{onError=()=>{},onLoading=()=>{}}={}){
+export function playBundled(text,voice,{onError=()=>{},onLoading=()=>{},onEnd=()=>{},rate=1}={}){
   cancelBundled();
   const language={ro:"罗语",de:"德语"}[voice];
   if(!language)return;
@@ -29,7 +29,7 @@ export function playBundled(text,voice,{onError=()=>{},onLoading=()=>{}}={}){
     const resumed=context.state==='running'?Promise.resolve():context.resume();
     resumed.catch(()=>{});
     if(!worker){
-      worker=new Worker(new URL('./worker.js?v=de-toast1',import.meta.url),{type:'module'});
+      worker=new Worker(new URL('./worker.js?v=ld21',import.meta.url),{type:'module'});
       worker.onerror=()=>{
         const job=pending; resetWorker();
         if(job){clearTimeout(job.timer);pending=null;job.fail(`内置${job.language}音色未能加载，请联网后再试。`);}
@@ -49,17 +49,17 @@ export function playBundled(text,voice,{onError=()=>{},onLoading=()=>{}}={}){
           for(let i=0;i<samples.length;i++)channel[i]=samples[i]/32768;
           const next=context.createBufferSource();
           next.buffer=buffer;next.connect(context.destination);
-          next.onended=()=>{next.disconnect();if(source===next)source=null;};
+          next.onended=()=>{next.disconnect();if(source===next){source=null;if(request===job.id)job.onEnd();}};
           source=next; next.start();
         }catch{job.fail('浏览器暂停了音频。请再点一次 ▶。');}
       };
     }
     if(!ready)onLoading(`正在载入内置${language}音色…`);
-    pending={id,voice,language,fail,resumed,timer:setTimeout(()=>{
+    pending={id,voice,language,fail,resumed,onEnd,timer:setTimeout(()=>{
       if(request!==id)return;
       pending=null; resetWorker();
       fail(`载入${language}音色超时，请检查网络后再试。`);
     },12000)};
-    worker.postMessage({id,text,voice});
+    worker.postMessage({id,text,voice,rate});
   }catch{fail(`内置${language}音色暂不可用，本次不会用其他语言替读。`);}
 }
