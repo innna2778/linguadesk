@@ -1,0 +1,64 @@
+/* Shared language-specific playback policy. Preferences are device-local. */
+import {playBundled,cancelBundled} from './ro-voice/player.js?v=ld21';
+export const locales={en:'en-GB',ja:'ja-JP',de:'de-DE',fr:'fr-FR',ro:'ro-RO',ko:'ko-KR',he:'he-IL'};
+const names={en:'英语',ja:'日语',de:'德语',fr:'法语',ro:'罗马尼亚语',ko:'韩语',he:'希伯来语'};
+const examples={en:'Good morning. It is a lovely day to learn something new.',ja:'おはようございます。今日は新しいことを学びましょう。',de:'Guten Morgen! Heute lernen wir etwas Neues.',fr:'Bonjour ! Aujourd’hui, nous allons apprendre quelque chose de nouveau.',ro:'Bună dimineața! Îmi place să învăț limba română. Ce mai faci?',ko:'안녕하세요. 오늘도 새로운 것을 배워 봅시다.',he:'בוקר טוב! היום נלמד משהו חדש.'};
+const KEY='linguadesk-voice-settings-v1',clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+export const langBase=x=>String(x||'').toLowerCase().split(/[-_]/)[0].replace(/^iw$/,'he');
+const hasFallback=l=>l==='ro'||l==='de';
+let stored={};try{const v=JSON.parse(localStorage.getItem(KEY)||'{}');if(v&&typeof v==='object'&&!Array.isArray(v))stored=v}catch{}
+export function getVoiceSettings(lang){
+ const l=langBase(lang),p=stored[l]||{};const allowed=['auto','system',...(hasFallback(l)?['bundled']:[]),...(l==='ro'?['piper']:[])];
+ return {engine:allowed.includes(p.engine)?p.engine:'auto',voice:typeof p.voice==='string'?p.voice:'',rate:Number.isFinite(p.rate)?clamp(p.rate,.5,1.25):l==='ja'?.92:l==='ro'?1:.85,pitch:Number.isFinite(p.pitch)?clamp(p.pitch,.7,1.3):1}
+}
+export function saveVoiceSettings(lang,patch){const l=langBase(lang);if(!Object.hasOwn(locales,l))return;stored[l]={...getVoiceSettings(l),...patch};stored[l]=getVoiceSettings(l);try{localStorage.setItem(KEY,JSON.stringify(stored))}catch{};window.dispatchEvent(new CustomEvent('ld-voice-settings',{detail:{lang:l}}))}
+export function matchingVoices(lang){const l=langBase(lang);return (globalThis.speechSynthesis?.getVoices?.()||[]).filter(v=>langBase(v.lang)===l).sort((a,b)=>Number(b.lang.toLowerCase()===locales[l]?.toLowerCase())-Number(a.lang.toLowerCase()===locales[l]?.toLowerCase())||Number(b.default)-Number(a.default))}
+const voiceId=v=>v.voiceURI||v.name+'|'+v.lang;
+export function voiceOptions(lang){const l=langBase(lang);return matchingVoices(l).map(v=>({id:voiceId(v),name:v.name+' · '+v.lang}))}
+export function resolveVoice(lang,p=getVoiceSettings(lang),voices=matchingVoices(lang)){
+ const l=langBase(lang),v=voices.find(x=>voiceId(x)===p.voice)||voices[0];
+ if(p.engine==='piper'&&l==='ro')return {engine:'piper'};
+ if(p.engine==='bundled'&&hasFallback(l))return {engine:'bundled'};
+ if(v)return {engine:'system',voice:v};
+ if(p.engine==='system')return {engine:'unavailable'};
+ if(l==='ro')return {engine:'piper'};
+ return {engine:hasFallback(l)?'bundled':'unavailable'}
+}
+let token=0,release=null,source=null,audioContext=null,worker=null,timeout=0;
+function clearTimer(){clearTimeout(timeout);timeout=0}
+export function stopVoice(){token++;clearTimer();if(worker){worker.terminate();worker=null}if(source){try{source.stop()}catch{}try{source.disconnect()}catch{}source=null}try{globalThis.speechSynthesis?.cancel()}catch{}cancelBundled();release?.();release=null;window.LinguaImmersion?.endSpeech()}
+function getAudio(){const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)throw Error('此浏览器不支持 Web Audio');if(!audioContext||audioContext.state==='closed')audioContext=new Audio();return audioContext}
+export function speakVoice(text,lang,{rate,pitch,onEnd=()=>{},onError=()=>{},onStatus=()=>{}}={}){
+ stopVoice();const id=token,l=langBase(lang),p=getVoiceSettings(l);
+ if(!Object.hasOwn(locales,l)||typeof text!=='string'||!text.trim()||text.length>4000){onError('没有可朗读的文字或语言');return}
+ const speed=Number.isFinite(rate)?clamp(rate,.5,1.25):p.rate,hi=Number.isFinite(pitch)?clamp(pitch,.7,1.3):p.pitch;
+ const chosen=resolveVoice(l,p);release=window.LinguaImmersion?.beginSpeech()||(()=>{});
+ const active=()=>id===token;
+ const finish=(error)=>{if(!active())return;clearTimer();release?.();release=null;if(error)onError(String(error));else onEnd()};
+ const fallback=(message)=>{if(!active())return;if(p.engine==='auto'&&hasFallback(l)){onStatus(message+'；正在使用 eSpeak 应急音色（机械音）');playBundled(text,l,{rate:speed,onLoading:onStatus,onEnd:()=>finish(),onError:finish})}else finish(message)};
+ function neural(){
+  let ctx,resume;try{ctx=getAudio();resume=ctx.state==='running'?Promise.resolve():ctx.resume();resume.catch(()=>{});worker=new Worker(new URL('./piper-worker-233.js',import.meta.url),{type:'module'})}catch(e){fallback('Piper 无法启动：'+e.message);return}
+  onStatus('Piper Mihai：首次需联网下载约 60–70 MB 模型与运行库');
+  const w=worker;const fail=m=>{if(!active())return;clearTimer();w.terminate();if(worker===w)worker=null;fallback(m)};
+  timeout=setTimeout(()=>fail('Piper 下载或合成超时'),180000);
+  w.onerror=()=>fail('Piper 运行库无法加载');
+  w.onmessage=async({data})=>{if(!active()||data.id!==id)return;if(data.status){onStatus(data.status);return}if(data.error){fail(data.error);return}if(!data.wav){fail('Piper 未返回音频');return}clearTimer();w.terminate();if(worker===w)worker=null;try{await resume;const buffer=await ctx.decodeAudioData(data.wav);if(!active())return;const n=ctx.createBufferSource();n.buffer=buffer;n.playbackRate.value=speed;n.connect(ctx.destination);source=n;n.onended=()=>{try{n.disconnect()}catch{}if(source===n)source=null;finish()};onStatus('正在朗读 · Piper Mihai');n.start()}catch(e){fallback('Piper 音频无法播放：'+e.message)}};
+  w.postMessage({id,text:text.normalize('NFC')});
+ }
+ if(chosen.engine==='piper'){neural();return}
+ if(chosen.engine==='bundled'){onStatus('正在朗读 · eSpeak 应急音色');playBundled(text,l,{rate:speed,onLoading:onStatus,onEnd:()=>finish(),onError:finish});return}
+ if(chosen.engine==='unavailable'){finish('浏览器未提供 '+locales[l]+' 音色。请检查系统语音包或选择其他引擎。');return}
+ try{const v=chosen.voice,u=new SpeechSynthesisUtterance(text.normalize('NFC'));u.voice=v;u.lang=v.lang;u.rate=speed;u.pitch=hi;u.onend=()=>finish();u.onerror=e=>{if(!active())return;if(e.error==='canceled'||e.error==='interrupted')finish('朗读已停止');else if(p.engine==='auto'&&l==='ro'){onStatus('系统语音失败，尝试 Piper');neural()}else fallback('系统语音播放失败：'+e.error)};onStatus('正在朗读 · '+v.name);globalThis.speechSynthesis.speak(u)}catch(e){if(p.engine==='auto'&&l==='ro')neural();else fallback('系统语音无法启动')}
+}
+export function bindVoiceSettings(){
+ const $=id=>document.getElementById(id),modal=$('voice-dialog'),launcher=$('voice-launcher');if(!modal||!launcher)return;
+ const lang=$('voice-lang'),eng=$('voice-engine'),voice=$('voice-voice'),rate=$('voice-rate'),pitch=$('voice-pitch'),status=$('voice-status'),sample=$('voice-sample');
+ const add=(el,v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;el.append(o)};
+ for(const [k,v] of Object.entries(names))add(lang,k,v);lang.value='ro';
+ const write=(text)=>{status.textContent=text};
+ function render(){const l=lang.value,p=getVoiceSettings(l);eng.replaceChildren();add(eng,'auto','自动 · 系统优先');add(eng,'system','仅系统语音');if(l==='ro')add(eng,'piper','Piper Mihai · 实验性神经网络');if(hasFallback(l))add(eng,'bundled','eSpeak · 应急机械音');eng.value=p.engine;voice.replaceChildren();add(voice,'','自动匹配');const options=voiceOptions(l);for(const v of options)add(voice,v.id,v.name);voice.value=options.some(v=>v.id===p.voice)?p.voice:'';voice.disabled=!options.length||['piper','bundled'].includes(p.engine);rate.value=p.rate;pitch.value=p.pitch;$('voice-rate-value').textContent=p.rate.toFixed(2)+'×';$('voice-pitch-value').textContent=p.pitch.toFixed(2);pitch.disabled=['piper','bundled'].includes(p.engine)||resolveVoice(l,p).engine!=='system';sample.textContent=examples[l];const resolved=resolveVoice(l,p);write('检测到 '+options.length+' 个同语言系统音色 · 当前：'+(resolved.engine==='system'?resolved.voice.name:resolved.engine==='piper'?'Piper Mihai（实验性，首次联网）':resolved.engine==='bundled'?'eSpeak 应急音色':'暂无可用音色'))}
+ function update(patch){stopVoice();saveVoiceSettings(lang.value,patch);render()}
+ launcher.addEventListener('click',()=>{stopVoice();render();modal.showModal()});$('voice-close').addEventListener('click',()=>modal.close());modal.addEventListener('close',stopVoice);
+ lang.addEventListener('change',()=>{stopVoice();render()});eng.addEventListener('change',()=>update({engine:eng.value}));voice.addEventListener('change',()=>update({voice:voice.value}));rate.addEventListener('input',()=>update({rate:Number(rate.value)}));pitch.addEventListener('input',()=>update({pitch:Number(pitch.value)}));
+ $('voice-preview').addEventListener('click',()=>speakVoice(examples[lang.value],lang.value,{onStatus:write,onEnd:()=>write('试听完成'),onError:write}));$('voice-stop').addEventListener('click',()=>{stopVoice();write('已停止')});$('voice-reset').addEventListener('click',()=>{stopVoice();delete stored[lang.value];saveVoiceSettings(lang.value,{});render()});globalThis.speechSynthesis?.addEventListener('voiceschanged',()=>{if(modal.open)render()});render()
+}
