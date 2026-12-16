@@ -52,7 +52,7 @@ async function toggleAudio(want){
  const gen=++audioGen;
  if(!want){activeAudio=false;gainUpdate();stopBed();updateControls();return}
  if(!themes[theme()]){status('请选择六套幻境主题之一');return}
- const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio){status('此浏览器不支持环境音');return}
+ const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio){updateControls();status('此浏览器不支持环境音');return}
  try{if(!ctx||ctx.state==='closed'){ctx=new Audio();master=ctx.createGain();master.gain.value=0;master.connect(ctx.destination)}
  await ctx.resume();if(gen!==audioGen||!themes[theme()]){updateControls();return;}if(ctx.state!=='running')throw Error('audio blocked');activeAudio=true;startBed();updateControls();status('环境音已开启');
  }catch{if(gen!==audioGen)return;activeAudio=false;stopBed();updateControls();status('环境音无法播放，请再次点击或检查浏览器音频权限')}
@@ -66,6 +66,8 @@ function edgeX(){return Math.random()<.7?Math.random()*Math.min(w*.23,250):w*(.8
 function seed(id){const count=Math.min(w<700?26:48,Math.round(w/24)+12);particles=Array.from({length:count},()=>({x:edgeX(),y:Math.random()*h,r:.7+Math.random()*2.4,v:7+Math.random()*16,phase:Math.random()*Math.PI*2,spin:Math.random()*2-1}));visualTheme=id;meteor=null;nextMeteor=performance.now()+5000+Math.random()*5000}
 function draw(now){
  frame=0;const id=theme(),spec=themes[id];if(!paint||!spec||!settings.motion||reduce.matches||document.hidden)return;
+ // Cap drawing to about 30fps; idle while the tab is hidden.
+ if(last&&now-last<31){frame=requestAnimationFrame(draw);return;}
  if(visualTheme!==id||!particles.length)seed(id);const dt=last?Math.min(.05,(now-last)/1000):.016;last=now;paint.clearRect(0,0,w,h);const dark=root.dataset.mode==='dark';
  particles.forEach((p,i)=>{
   const flicker=.55+.45*Math.sin(now*.0018+p.phase);paint.save();paint.fillStyle=spec.hues[i%3];paint.strokeStyle=spec.hues[i%3];
@@ -87,7 +89,7 @@ function draw(now){
  }
  frame=requestAnimationFrame(draw)
 }
-function motionUpdate(){if(frame)cancelAnimationFrame(frame);frame=0;last=0;if(paint)paint.clearRect(0,0,w,h);const on=!!themes[theme()]&&settings.motion&&!reduce.matches&&!document.hidden;if(canvas)canvas.hidden=!on;if(on&&paint)frame=requestAnimationFrame(draw)}
+function motionUpdate(){if(frame)cancelAnimationFrame(frame);frame=0;last=0;if(paint)paint.clearRect(0,0,w,h);const on=!!paint&&!!themes[theme()]&&settings.motion&&!reduce.matches&&!document.hidden;if(canvas)canvas.hidden=!on;if(on&&paint)frame=requestAnimationFrame(draw)}
 function themeChanged(){if(visualTheme!==theme())visualTheme='';motionUpdate();if(activeAudio){if(themes[theme()]){if(audioTheme!==theme())startBed()}else {audioGen++;activeAudio=false;gainUpdate();stopBed()}}updateControls()}
 function bind(){
  canvas=$('immersion-canvas');paint=canvas?.getContext('2d');resize();
