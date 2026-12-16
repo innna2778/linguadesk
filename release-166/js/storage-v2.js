@@ -1,3 +1,4 @@
+import {hasApprovedSource} from './approved-source.js';
 // LinguaDesk 2.0: non-destructive, indexed local storage and reversible cloud partitioning.
 export const LEGACY_KEY='linguadesk_state_v1', LEGACY_QUEUE='linguadesk_lesson_publish_queue_v1';
 export const DB_NAME='LinguaDesk-v2', SHARD_SIZE=50;
@@ -7,7 +8,7 @@ export const equal=(a,b)=>stable(a)===stable(b);
 export const hash=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(typeof x==='string'?x:stable(x))))).map(n=>n.toString(16).padStart(2,'0')).join('');
 const clone=x=>structuredClone(x);
 const check=(ok,msg)=>{if(!ok)throw new Error(msg)};
-const isOriginal=l=>!!(l&&l.kind==='chat-original'&&typeof l.id==='string'&&typeof l.lang==='string'&&Number.isInteger(l.number)&&l.number>=0&&[l.sourceContent,l.sourceRaw].some(s=>typeof s==='string'&&s.trim())&&(l.sourceChatId||l.sourceUrl));
+const isOriginal=l=>!!(l&&l.kind==='chat-original'&&typeof l.id==='string'&&typeof l.lang==='string'&&Number.isInteger(l.number)&&l.number>=0&&[l.sourceContent,l.sourceRaw].some(s=>typeof s==='string'&&s.trim())&&hasApprovedSource(l));
 const courseKey=l=>l.track==='extension'?`${l.lang}:extension:${l.series||l.id}:${l.extensionNumber??l.id}`:`${l.lang}:${l.number}`;
 const quality=l=>(l.sourceCapture==='user-pasted-original'?4:0)+(l.sourceRaw?2:0)+(l.richSections?1:0);
 export function summary(l,position){const {id,lang,number,title,subtitle,minutes,kind,track,series,extensionNumber}=l;return {id,lang,number,title,subtitle,minutes,kind,track,series,extensionNumber,position,original:isOriginal(l),quality:quality(l),vocab:(l.vocab||[]).map(({term,meaning})=>({term,meaning}))};}

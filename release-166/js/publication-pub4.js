@@ -1,3 +1,4 @@
+import {hasApprovedSource} from './approved-source.js';
 // Immutable subject delta protocol. Historical snapshot remains intact.
 import {hash,equal,SUBJECTS} from './storage-v2.js';
 export const BASE_MANIFEST_ID='1_YovbEVe1uOuErKOWx6LBSheYKo2NIAd';
@@ -6,7 +7,7 @@ export const PROBE_NAME='ld-v2-pub-math-math-chat-01-13e14c9bf07142907b825fe6724
 const verifiedFiles=new Map();
 const pattern=/^ld-v2-pub-(en|ja|de|fr|ro|ko|he|math)-([a-zA-Z0-9_-]+)-([a-f0-9]{64})\.json$/;
 const formal=l=>l.kind==='chat-original'&&l.track!=='extension'&&Number.isInteger(l.number)&&l.number>0;
-export function checkLesson(l){if(!l||!SUBJECTS.includes(l.lang)||typeof l.id!=='string'||!new RegExp('^'+l.lang+'-chat-[0-9]+$').test(l.id)||!formal(l)||!l.sourceChatId||![l.sourceRaw,l.sourceContent].some(t=>typeof t==='string'&&t.trim())||!Array.isArray(l.vocab)||!Array.isArray(l.dialogue)||!Array.isArray(l.quiz?.choices)||!Array.isArray(l.pronounce))throw Error('[pub4] 增量课格式错误：'+l?.id);}
+export function checkLesson(l){if(!l||!SUBJECTS.includes(l.lang)||typeof l.id!=='string'||!new RegExp('^'+l.lang+'-chat-[0-9]+$').test(l.id)||!formal(l)||!hasApprovedSource(l)||![l.sourceRaw,l.sourceContent].some(t=>typeof t==='string'&&t.trim())||!Array.isArray(l.vocab)||!Array.isArray(l.dialogue)||!Array.isArray(l.quiz?.choices)||!Array.isArray(l.pronounce))throw Error('[pub4] 增量课格式错误：'+l?.id);}
 export function checkConflict(rows,l){for(const r of rows){if(r.id===l.id&&!equal(r,l))throw Error('同 ID 原课内容冲突：'+l.id);if(r.id!==l.id&&formal(r)&&formal(l)&&r.lang===l.lang&&r.number===l.number)throw Error('同科同编号冲突：'+l.id);}}
 export async function readPublished(drive,{lang=null,local=[]}={}){
  const files=await drive.listV2Publications();
