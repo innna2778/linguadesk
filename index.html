@@ -18,11 +18,15 @@
   <link rel="stylesheet" href="release-166/css/interactive-21.css">
   <link rel="stylesheet" href="release-166/css/world-themes-211.css">
   <link rel="stylesheet" href="release-166/css/concept-art-212.css">
-  <script src="release-166/js/themes-211.js"></script>
+  <link rel="stylesheet" href="release-166/css/immersion-22.css">
+  <script src="release-166/js/themes-220.js"></script>
+  <script defer src="release-166/js/immersion-22.js"></script>
   <script defer src="release-166/js/nav-rail.js"></script>
-  <title>LinguaDesk · v2.1.2</title>
+  <title>LinguaDesk · v2.2.0</title>
 </head>
 <body>
+  <canvas id="immersion-canvas" aria-hidden="true" hidden></canvas>
+  <button id="immersion-exit" type="button" hidden>↙ 退出沉浸模式</button>
   <div class="shell">
     <aside class="sidebar" id="learning-sidebar">
       <button id="sidebar-toggle" class="sidebar-toggle" type="button" aria-controls="nav" aria-expanded="true" aria-label="收起导航栏" title="收起导航栏" hidden>
@@ -35,12 +39,12 @@
         <button type="button" data-page="cards" class="navitem" aria-label="复习卡片" title="复习卡片"><span class="navicon" aria-hidden="true">◇</span><span class="nav-label">复习卡片</span> <span id="due-pill" aria-hidden="true"></span></button>
         <button type="button" data-page="data" class="navitem" aria-label="数据与同步" title="数据与同步"><span class="navicon" aria-hidden="true">⇄</span><span class="nav-label">数据与同步</span></button>
       </nav>
-      <div class="asidefoot">独立存档 · 离线可用 · v2.1.2 正式版<br><span id="asidestatus">本机保存中</span></div>
+      <div class="asidefoot">独立存档 · 离线可用 · v2.2.0 正式版<br><span id="asidestatus">本机保存中</span></div>
     </aside>
     <div class="sidebar-scrim" id="sidebar-scrim" aria-hidden="true" hidden></div>
     <main>
-      <header class="topbar"><div class="mobilebrand"><img class="brandmark" src="icons/icon.svg?v=aero8" alt=""><b>LinguaDesk</b></div><div class="top-controls"><span class="sync-label"><span class="dot"></span><span id="sync-indicator">本机模式</span></span><button id="theme-launcher" type="button" aria-label="外观和主题设置" title="外观和主题">◐ <span class="theme-launcher-text">外观</span></button></div></header>
-      <div class="content" id="content"><p>正在加载 LinguaDesk v2.1.2 正式版…</p><p><a href="legacy-v166.html">如果无法加载，请使用旧版应急入口</a></p></div>
+      <header class="topbar"><div class="mobilebrand"><img class="brandmark" src="icons/icon.svg?v=aero8" alt=""><b>LinguaDesk</b></div><div class="top-controls"><span class="sync-label"><span class="dot"></span><span id="sync-indicator">本机模式</span></span><button id="immersion-quick-audio" class="immersion-tool" type="button" aria-pressed="false" aria-label="开启环境音" title="开启环境音">♪</button><button id="immersion-focus" class="immersion-tool" type="button" aria-pressed="false" aria-label="进入沉浸模式" title="进入沉浸模式">◈ <span>沉浸</span></button><button id="theme-launcher" type="button" aria-label="外观和主题设置" title="外观和主题">◐ <span class="theme-launcher-text">外观</span></button></div></header>
+      <div class="content" id="content"><p>正在加载 LinguaDesk v2.2.0 正式版…</p><p><a href="legacy-v166.html">如果无法加载，请使用旧版应急入口</a></p></div>
     </main>
   </div>
   <nav class="bottomnav" aria-label="手机版导航"><button data-page="home">⌂<small>今日</small></button><button data-page="library">▦<small>课程</small></button><button data-page="cards">◇<small>复习</small></button><button data-page="data">⇄<small>同步</small></button></nav>
@@ -58,11 +62,21 @@
       <button type="button" class="theme-option" data-theme-choice="starry-universe" aria-pressed="false"><span class="theme-swatch starry-universe-swatch" aria-hidden="true"></span><strong>繁星宇宙</strong><small>星云星环 · 深空银河</small></button>
     </div>
     <fieldset class="theme-mode-select"><legend>显示模式</legend><label><input type="radio" name="theme-mode" value="light" checked> 日间</label><label><input type="radio" name="theme-mode" value="dark"> 夜间</label><label><input type="radio" name="theme-mode" value="system"> 跟随系统</label></fieldset>
-    <label class="theme-click-sound"><input type="checkbox" id="theme-click-sound"> <span><strong>空灵点击音</strong><small>安静的玻璃轻铃。开启时试听；不影响课程朗读。</small></span></label>
+    <label class="theme-click-sound"><input type="checkbox" id="theme-click-sound"> <span><strong>主题点击音</strong><small>每个幻境拥有专属的轻柔音色；课程朗读时自动避让。</small></span></label>
+    <fieldset class="immersion-settings">
+      <legend>沉浸学习 · Sanctuary of Knowledge</legend>
+      <p id="immersion-description">按主题切换环境动效和合成音景。</p>
+      <label><input type="checkbox" id="immersion-motion" checked> 环境动效</label>
+      <label><input type="checkbox" id="immersion-audio"> 环境音（主动开启，不自动播放）</label>
+      <label for="immersion-volume">环境音音量 <input type="range" id="immersion-volume" min="0" max="100" step="5" value="35"></label>
+      <label><input type="checkbox" id="immersion-focus-setting"> 沉浸学习模式 · 隐藏导航栏</label>
+      <p>朗读时降低音量；切至后台时暂停。环境音为本机实时合成，不使用麦克风。</p>
+      <p id="immersion-status" role="status" aria-live="polite"></p>
+    </fieldset>
     <div class="theme-modal-footer"><span id="theme-current-label" role="status" aria-live="polite"></span><button type="button" class="btn" id="theme-done">完成</button></div>
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <dialog id="modal"><div id="modal-content"></div></dialog>
-  <script type="module" src="release-166/js/app-release212.js"></script>
+  <script type="module" src="release-166/js/app-release220.js"></script>
 </body>
 </html>
