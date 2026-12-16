@@ -38,3 +38,5 @@
 :root[data-theme][data-mode] :is(button,a,[role="button"],input[type="button"],input[type="submit"],input[type="reset"],summary,#theme-launcher,#immersion-exit,#theme-close):focus-visible{
  outline:2px solid currentColor;outline-offset:-3px;
 }
+
+:root[data-theme][data-mode][data-ld-input="pointer"] :is(button,a,[role="button"],input[type="button"],input[type="submit"],input[type="reset"],summary,#theme-launcher,#immersion-exit,#theme-close):focus{outline:none;}
