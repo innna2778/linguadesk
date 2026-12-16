@@ -24,7 +24,7 @@ export function mountReader(view,id){
  }
  const pages=[], host=el('div','ldr-pages'), toolbar=el('div','ldr-toolbar');
  const splitSelectors='.vocabgrid,.ld-grammar,.math-steps';
- const budget=()=>clamp(Math.floor(window.innerHeight*1.15),450,1050);
+ const budget=()=>760; // stable page keys across orientation and device size
  // Split only known, non-interactive collection wrappers; move original elements,
  // never clone controls or regenerate lesson HTML.
  function units(ch){
@@ -62,7 +62,7 @@ export function mountReader(view,id){
  const saved=read(POS,{}), initial=saved[id]||{};
  let mode=read(MODE,'vertical')==='paged'?'paged':'vertical', index=clamp(Number(initial.index)||0,0,pages.length-1), fraction=clamp(Number(initial.fraction)||0,0,1), progress=0, ready=false, frame=0, timer=0, dragging=false;
  const tabButtons=pages.map((p,i)=>{const b=button('ldr-tab','',()=>go(i));const ico=el('span','ldr-tab-icon'), t=el('strong','',String(i+1)), title=el('small','',p.dataset.title);b.append(ico,t,title);b.title=p.dataset.title;b.setAttribute('aria-label','第 '+(i+1)+' 页 '+p.dataset.title);tabs.append(b);return b});
- const markerButtons=chapters.map((ch,ci)=>{const pageIndex=pages.findIndex(p=>p.dataset.key===ci+':0');const b=button('ldr-marker','',()=>go(pageIndex));b.title=ch.title;b.setAttribute('aria-label','跳转至 '+ch.title);markers.append(b);return {b,pageIndex}});
+ const markerButtons=chapters.map((ch,ci)=>{const pageIndex=pages.findIndex(p=>p.dataset.key===ci+':0');const b=button('ldr-marker',ch.title,()=>go(pageIndex));b.title=ch.title;b.setAttribute('aria-label','跳转至 '+ch.title);markers.append(b);return {b,pageIndex}});
  function paintTheme(){const [main,left,right]=themes[document.documentElement.dataset.theme]||themes.frutiger;thumb.textContent=main;prev.textContent=left+' 上一页';next.textContent='下一页 '+right;for(const [i,b] of tabButtons.entries())b.firstElementChild.textContent=[main,left,right][i%3]}
  const themeObserver=new MutationObserver(paintTheme);themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});paintTheme();
  function topOf(p){return p.getBoundingClientRect().top+window.scrollY}
@@ -76,7 +76,7 @@ export function mountReader(view,id){
   fraction=clamp((y-topOf(pages[index]))/Math.max(1,pages[index].offsetHeight),0,1);
  }
  function persist(){
-  const all=read(POS,{});all[id]={index,fraction,key:pages[index].dataset.key};
+  const all=read(POS,{});delete all[id];all[id]={index,fraction,key:pages[index].dataset.key};
   const keys=Object.keys(all);if(keys.length>250)for(const k of keys.slice(0,keys.length-250))delete all[k];write(POS,all);
  }
  function paint(){
@@ -99,7 +99,8 @@ export function mountReader(view,id){
  function go(i){i=clamp(i,0,pages.length-1);index=i;fraction=0;apply();window.scrollTo(0,Math.max(0,topOf(pages[i])-12));capture();paint();showTab();persist()}
  function scrub(v){if(mode!=='vertical')return;const {start,end}=bounds();window.scrollTo(0,start+(end-start)*v);capture();paint();saveSoon()}
  range.addEventListener('input',()=>scrub(Number(range.value)/1000));
- range.addEventListener('pointerdown',()=>{dragging=true});
+ range.addEventListener('pointerdown',e=>{if(e.button!==0)return;dragging=true;range.focus({preventScroll:true});range.setPointerCapture?.(e.pointerId);e.preventDefault();const r=track.getBoundingClientRect();scrub(clamp((e.clientY-r.top)/r.height,0,1))});
+ range.addEventListener('pointermove',e=>{if(!dragging)return;const r=track.getBoundingClientRect();scrub(clamp((e.clientY-r.top)/r.height,0,1))});
  function endDrag(){if(!dragging)return;dragging=false;capture();paint();persist()}
  window.addEventListener('pointerup',endDrag);window.addEventListener('pointercancel',endDrag);
  let gesture=null;
@@ -111,6 +112,6 @@ export function mountReader(view,id){
  function keys(e){if(mode!=='paged'||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.target.closest?.(interactive)||document.querySelector('dialog[open]'))return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();go(index+(e.key==='ArrowRight'?1:-1))}}
  window.addEventListener('keydown',keys);window.addEventListener('scroll',onScroll,{passive:true});window.addEventListener('resize',onScroll);window.addEventListener('pagehide',persist);
  if(initial.key){const found=pages.findIndex(p=>p.dataset.key===initial.key);if(found>=0)index=found}
- apply();frame=requestAnimationFrame(()=>{restore();ready=true;capture();paint();showTab()});
- cleanup=()=>{clearTimeout(timer);cancelAnimationFrame(frame);themeObserver.disconnect();window.removeEventListener('pointerup',endDrag);window.removeEventListener('pointercancel',endDrag);window.removeEventListener('keydown',keys);window.removeEventListener('scroll',onScroll);window.removeEventListener('resize',onScroll);window.removeEventListener('pagehide',persist)};
+ apply();frame=requestAnimationFrame(()=>{if(initial.key||initial.index||initial.fraction)restore();else window.scrollTo(0,0);ready=true;capture();paint();showTab()});
+ cleanup=()=>{if(ready){capture();persist()}clearTimeout(timer);cancelAnimationFrame(frame);themeObserver.disconnect();window.removeEventListener('pointerup',endDrag);window.removeEventListener('pointercancel',endDrag);window.removeEventListener('keydown',keys);window.removeEventListener('scroll',onScroll);window.removeEventListener('resize',onScroll);window.removeEventListener('pagehide',persist)};
 }
