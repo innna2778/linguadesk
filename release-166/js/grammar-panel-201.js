@@ -1,3 +1,4 @@
+import {protectMathLines,renderMathText,renderFormulaField} from './math-typeset-12.js';
 import {htmlSafe as e} from './engine.js';
 import {grammarExamples} from './grammar-examples.js';
 import {grammarCatalog} from './grammar-catalog.js';
@@ -88,9 +89,10 @@ const targetLine=s=>s&&/^\p{Script=Latin}[\p{Script=Latin}\p{M}\s.,’'!?-]*[.!?
 // Capture imported rich-chat fragments: a one-hash foreign lead followed by
 // a short continuation and translation. The source remains available verbatim.
 function renderGrammarBody(lines){
+ lines=protectMathLines(lines.join('\n')).split('\n');
  const nodes=[]; let para=[];
  function flush(){
-  if(para.length)nodes.push(`<p class="ld-grammar-prose" dir="auto">${para.map(fmt).join('<br>')}</p>`);
+  if(para.length)nodes.push(`<p class="ld-grammar-prose" dir="auto">${para.map(s=>renderMathText(s,fmt)).join('<br>')}</p>`);
   para=[];
  }
  function nextNonblank(start){while(start<lines.length&&!lines[start].trim())start++;return start;}
@@ -103,7 +105,7 @@ function renderGrammarBody(lines){
     flush();i+=2;
     while(i<lines.length&&markdownRow(lines[i])&&!dividerRow(lines[i])&&cells(lines[i]).length===h.length){rows.push(cells(lines[i]));i++;}
     i--;
-    nodes.push(`<div class="ld-grammar-table-wrap" tabindex="0" role="region" aria-label="语法表格"><table class="ld-grammar-table"><thead><tr>${h.map(c=>`<th scope="col" dir="auto">${fmt(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(c=>`<td dir="auto">${fmt(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+    nodes.push(`<div class="ld-grammar-table-wrap" tabindex="0" role="region" aria-label="语法表格"><table class="ld-grammar-table"><thead><tr>${h.map(c=>`<th scope="col" dir="auto">${renderMathText(c,fmt)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(c=>`<td dir="auto">${renderMathText(c,fmt)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
     continue;
    }
   }
@@ -134,16 +136,16 @@ export function renderGrammar(lesson, richHtml='', options={}){
   const rtl=/^(he|iw|ar|fa|ur)(-|$)/i.test(string(lesson?.lang));
   const foreign=`dir="${rtl?'rtl':'auto'}" lang="${e(string(lesson?.lang))}"`;
   const chapter=options.math?'核心知识':'语法要点';
-  const source=original.trim()?`<details class="ld-grammar-source"${incomplete?' open':''}><summary>查看原始${options.math?'核心知识':'语法'}文本</summary><p class="ld-grammar-original" dir="auto">${e(original)}</p></details>`:'';
+  const source=original.trim()?`<details class="ld-grammar-source"${incomplete?' open':''}><summary>查看原始${options.math?'核心知识':'语法'}文本</summary><p class="ld-grammar-original" dir="auto">${renderMathText(protectMathLines(original))}</p></details>`:'';
   const cards=blocks.map((b,i)=>{
     const title=string(b.title);
     const rows=list(b.rows).filter(Array.isArray),headers=list(b.headers);
-    const table=rows.length?`<div class="ld-grammar-table-wrap" tabindex="0" role="region" aria-label="${e(title||'语法表格')}"><table class="ld-grammar-table">${headers.length?`<thead><tr>${headers.map(h=>`<th scope="col">${e(h)}</th>`).join('')}</tr></thead>`:''}<tbody>${rows.map(row=>`<tr>${row.map((v,j)=>`<td dir="auto"${j===1?' class="ld-grammar-accent"':''}>${e(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'';
+    const table=rows.length?`<div class="ld-grammar-table-wrap" tabindex="0" role="region" aria-label="${e(title||'语法表格')}"><table class="ld-grammar-table">${headers.length?`<thead><tr>${headers.map(h=>`<th scope="col">${renderMathText(h)}</th>`).join('')}</tr></thead>`:''}<tbody>${rows.map(row=>`<tr>${row.map((v,j)=>`<td dir="auto"${j===1?' class="ld-grammar-accent"':''}>${renderMathText(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'';
     const examples=list(b.examples).filter(x=>x&&typeof x==='object').map(x=>`<div class="ld-grammar-example">${string(x.text)?`<div class="ld-grammar-foreign" ${foreign}>${e(x.text)}</div>`:''}${string(x.en)?`<div class="ld-grammar-gloss" dir="auto">${e(x.en)}</div>`:''}${string(x.zh)?`<div class="ld-grammar-translation">${e(x.zh)}</div>`:''}</div>`).join('');
     const tokens=list(b.tokens).filter(t=>t&&typeof t==='object');
     const tokenHtml=tokens.length?`<dl class="ld-grammar-tokens">${tokens.map(t=>`<dt><strong class="ld-grammar-accent" ${foreign}>${e(t.term)}</strong>${string(t.gloss)?`<span class="ld-grammar-gloss" dir="auto">${e(t.gloss)}</span>`:''}</dt><dd dir="auto">${renderReading(t.note)}</dd>`).join('')}</dl>`:'';
     const tip=string(b.tip)?`<aside class="ld-grammar-tip"><strong>记忆要点</strong><p dir="auto">${renderReading(b.tip)}</p></aside>`:'';
-    const formulas=list(b.formulas).filter(x=>string(x).trim()).map(f=>`<div class="ld-grammar-formula" dir="ltr">${e(f)}</div>`).join('');
+    const formulas=list(b.formulas).filter(x=>string(x).trim()).map(f=>`<div class="ld-grammar-formula" dir="ltr">${renderFormulaField(f)}</div>`).join('');
     const card=`<section class="ld-grammar-card"><div class="ld-grammar-eyebrow">${options.math?'KNOWLEDGE':'GRAMMAR'} ${String(i+1).padStart(2,'0')} · ${e(string(b.label)||kinds[b.type]||'语法知识')}</div>${title?`<h3 class="ld-grammar-title" dir="auto">${e(title)}</h3>`:''}${list(b.paragraphs).filter(p=>string(p).trim()).map(p=>`<p class="ld-grammar-paragraph" dir="auto">${renderReading(p)}</p>`).join('')}${Array.isArray(b.body)?renderGrammarBody(b.body):''}${formulas}${table}${examples}${tokenHtml}${tip}</section>`;
     return b.collapsed===true?`<details class="ld-grammar-fold"><summary>展开 ${e(title||'语法知识点')}</summary>${card}</details>`:card;
   }).join('');
