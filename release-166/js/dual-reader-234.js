@@ -122,7 +122,7 @@ export function mountReader(view,id){
  function endDrag(){if(!dragging)return;dragging=false;capture();paint();persist()}
  window.addEventListener('pointerup',endDrag);window.addEventListener('pointercancel',endDrag);
  let gesture=null;
- const interactive='button,input,textarea,select,a,summary,details,table,[role="button"],[contenteditable],.ld-grammar-table-wrap';
+ const interactive='button,input,textarea,select,a,summary,details,table,[role="button"],[contenteditable],.ld-grammar-table-wrap,.ld-tex';
  function touchStart(e){if(mode!=='paged'||e.touches.length!==1||e.target.closest(interactive)){gesture=null;return}const t=e.touches[0];gesture={x:t.clientX,y:t.clientY}}
  function touchEnd(e){if(!gesture)return;const t=e.changedTouches[0],dx=t.clientX-gesture.x,dy=t.clientY-gesture.y;gesture=null;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.6)go(index+(dx<0?1:-1))}
  function touchCancel(){gesture=null}
