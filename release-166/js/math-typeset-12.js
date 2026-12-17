@@ -62,3 +62,32 @@ export function mountFormulaTypesetting(root){
  return engine().then(mj=>{let failed=0;for(const n of list){if(!n.isConnected)continue;try{const tex=checkTex(n.dataset.ldTex);const node=mj.tex2svg(tex,{display:n.dataset.ldDisplay==='1'});if(node.querySelector('merror,[data-mml-node="merror"]')||!node.querySelector('svg'))throw Error('公式转换失败');n.replaceChildren(node);n.dataset.ldRendered='1';n.classList.remove('ld-tex-error');}catch(e){failed++;n.classList.add('ld-tex-error');n.title='公式未能转换，原始表达式已保留';console.warn('LinguaDesk formula render:',e.message);}}
  return {total:list.length,failed};}).catch(e=>{for(const n of list){n.classList.add('ld-tex-error');n.title='公式引擎暂不可用，已保留原文';}console.warn('LinguaDesk formula engine:',e.message);return {total:list.length,failed:list.length};});
 }
+
+
+// Shared publishing preflight: extract original and visible math separately.
+export function auditLessonFormulas(lesson,{strict=true}={}){
+ const issues=[],all=[],visible=[],raw=[];
+ const skip=/^(?:id|lang|kind|track|series|sourceUrl|sourceChatId|sourceRawSha256|sourceDate|svg|html|sourceRunId)$/;
+ function visit(v,path,dst,typed=false){
+  if(typeof v==='string'){
+   const parts=splitMath(v);
+   for(const p of parts){if(p.type==='math'){try{checkTex(p.tex);dst.push({path,tex:p.tex,display:p.display});}catch(e){issues.push(path+': '+e.message);}}
+    else if(strict&&/\\[\[\]()]/.test(p.value.replace(/\x60{3}[\s\S]*?\x60{3}|\x60[^\x60]*\x60/g,'')))issues.push(path+': 未配对的公式分隔符');
+   }
+   if(typed&&!parts.some(p=>p.type==='math')&&v.trim()){
+    const tex=legacyTex(v);if(tex){try{checkTex(tex);dst.push({path,tex,display:true});}catch(e){issues.push(path+': '+e.message);}}
+    if(strict)issues.push(path+': 新公式字段必须使用明确的 LaTeX 分隔符');
+   }
+  }else if(Array.isArray(v))v.forEach((x,i)=>visit(x,path+'['+i+']',dst,typed));
+  else if(v&&typeof v==='object')for(const [k,x] of Object.entries(v))if(!skip.test(k))visit(x,path+'.'+k,dst,k==='formulas'||k==='formula');
+ }
+ for(const key of ['vocab','grammar','grammarBlocks','derivation','dialogue','quiz','extraExercises','richSections','pronounce'])visit(lesson[key],key,visible);
+ visit(lesson.sourceRaw||lesson.sourceContent||'','sourceRaw',raw);
+ if(lesson.sourceContent&&lesson.sourceRaw&&lesson.sourceContent!==lesson.sourceRaw)visit(lesson.sourceContent,'sourceContent',all);
+ const norm=s=>s.replace(/\s+/g,'');
+ const vis=new Set(visible.map(p=>norm(p.tex)));
+ if(strict){for(const p of raw)if(!vis.has(norm(p.tex)))issues.push('原课公式未进入可见结构：'+p.tex.slice(0,180));
+ if(lesson.lang==='math'&&!raw.length&&!visible.length)issues.push('数学课未声明任何可排版公式');}
+ const formulas=[...visible,...raw,...all].filter((p,i,a)=>a.findIndex(q=>q.tex===p.tex&&q.display===p.display)===i);
+ return {id:lesson.id,formulas,issues,rawCount:raw.length,visibleCount:visible.length};
+}
