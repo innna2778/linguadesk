@@ -1,3 +1,4 @@
+import {splitMath,protectMathLines,renderMathText} from './math-typeset-12.js';
 import {htmlSafe as e} from './engine.js';
 // Keep every character; split only at sentence/line boundaries, or at a natural
 // top-level clause when a sentence is long. Never split inside IPA/quoted text.
@@ -26,12 +27,12 @@ export function readingParts(value, limit=65){
 const inline=s=>e(s).replace(/\*\*([^*\n]+)\*\*/gu,'<strong>$1</strong>');
 export function renderReading(value,tag='p'){
  const allowed=['p','span','div'].includes(tag)?tag:'p';
- return `<span class="ld-reading">${readingParts(value).filter(x=>x.trim()).map(s=>`<${allowed==='p'?'span':allowed} class="ld-reading-part" dir="auto">${inline(s)}</${allowed==='p'?'span':allowed}>`).join('')}</span>`;
+ return '<span class="ld-reading">'+splitMath(value).map(p=>p.type==='math'?renderMathText(p.raw):readingParts(p.value).filter(x=>x.trim()).map(s=>'<'+(allowed==='p'?'span':allowed)+' class="ld-reading-part" dir="auto">'+inline(s)+'</'+(allowed==='p'?'span':allowed)+'>').join('')).join('')+'</span>';
 }
 // A separate reading view for archived text. The original text remains available
 // in an adjacent collapsed source view; this is presentation only.
 export function archiveSections(value){
- const text=String(value??'');const sections=[];let current={title:'课程信息',lines:[]};
+ const text=protectMathLines(value);const sections=[];let current={title:'课程信息',lines:[]};
  for(const line of text.split('\n')){
   const heading=line.match(/^\s*(?:#{1,6}\s+|[一二三四五六七八九十]+[、．.]\s*|\d{1,2}\\?[.、．]\s+|[①②③④⑤⑥⑦⑧⑨⑩]\s*)(\S[\s\S]*)/u);
   if(heading){
@@ -55,7 +56,7 @@ function archiveLines(lines){
    const cells=s=>s.trim().slice(1,-1).split('|').map(c=>c.trim());
    const head=cells(line);const rows=[];i+=2;
    while(i<lines.length&&/^\s*\|.*\|\s*$/u.test(lines[i])){rows.push(cells(lines[i]));i++}i--;
-   html+=`<div class="ld-grammar-table-wrap" tabindex="0" role="region" aria-label="存档表格"><table class="ld-grammar-table"><thead><tr>${head.map(c=>`<th scope="col">${inline(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(c=>`<td dir="auto">${renderReading(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+   html+=`<div class="ld-grammar-table-wrap" tabindex="0" role="region" aria-label="存档表格"><table class="ld-grammar-table"><thead><tr>${head.map(c=>`<th scope="col">${renderMathText(c,inline)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(c=>`<td dir="auto">${renderReading(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   }else html+=`<div class="ld-archive-line">${renderReading(line,'span')}</div>`;
  }
  return html;
