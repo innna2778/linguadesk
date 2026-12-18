@@ -25,7 +25,7 @@
   <link rel="stylesheet" href="release-166/css/voice-settings-233.css">
   <script defer src="release-166/js/classic-scenes-232.js"></script>
   <script src="release-166/js/themes-231.js"></script>
-  <script defer src="release-166/js/immersion-fullscreen-234.js"></script>
+  <script defer src="release-166/js/immersion-global-fullscreen-238.js"></script>
   <script defer src="release-166/js/nav-rail.js"></script>
   <title>LinguaDesk · v2.3.8</title>
   <link rel="stylesheet" href="release-166/css/dual-reader-234.css">
@@ -70,7 +70,7 @@
       <button type="button" class="theme-option" data-theme-choice="starry-universe" aria-pressed="false"><span class="theme-swatch starry-universe-swatch" aria-hidden="true"></span><strong>繁星宇宙</strong><small>星云星环 · 深空银河</small></button>
     </div>
     <p id="classic-photo-status" role="status" aria-live="polite" hidden></p>
-    <fieldset class="theme-mode-select"><legend>显示模式</legend><label><input type="radio" name="theme-mode" value="light" checked> 日间</label><label><input type="radio" name="theme-mode" value="dark"> 夜间</label><label><input type="radio" name="theme-mode" value="system"> 跟随系统</label></fieldset>
+    <fieldset class="theme-mode-select"><legend>显示模式</legend><label><input type="radio" name="theme-mode" value="light" checked> 日间</label><label><input type="radio" name="theme-mode" value="dark"> 夜间</label><label><input type="radio" name="theme-mode" value="system"> 跟随系统</label><button class="btn secondary" id="system-fullscreen" type="button">进入系统全屏</button></fieldset>
     <label class="theme-click-sound"><input type="checkbox" id="theme-click-sound"> <span><strong>主题点击音</strong><small>每个幻境拥有专属的轻柔音色；课程朗读时自动避让。</small></span></label>
     <fieldset class="immersion-settings">
       <legend>沉浸学习 · Sanctuary of Knowledge</legend>
@@ -78,7 +78,7 @@
       <label><input type="checkbox" id="immersion-motion" checked> 环境动效</label>
       <label><input type="checkbox" id="immersion-audio"> 主题音乐（主动开启，不自动播放）</label>
       <label for="immersion-volume">主题音乐音量 <input type="range" id="immersion-volume" min="0" max="100" step="5" value="35"></label>
-      <label><input type="checkbox" id="immersion-focus-setting"> 沉浸学习模式 · 隐藏导航栏与系统状态栏（设备支持时）</label>
+      <label><input type="checkbox" id="immersion-focus-setting"> 沉浸学习模式 · 隐藏学习台导航栏和顶部设置栏</label>
       <p>朗读时降低音量；切至后台时暂停。主题音乐为本机实时合成，不使用麦克风。</p>
       <p id="immersion-status" role="status" aria-live="polite"></p>
     </fieldset>
