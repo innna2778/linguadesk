@@ -10,3 +10,18 @@
 .chemistry .ld-lesson-illustration img{object-fit:contain}
 .chemistry details{overflow-wrap:anywhere}
 .chemistry .testcard .choice{min-width:0;overflow-wrap:anywhere}
+
+/* MathJax's assistive MathML is available to screen readers but never a second
+   visible formula. tex2svg can omit the document-level assistive stylesheet. */
+.ld-tex mjx-assistive-mml{position:absolute!important;display:block!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important}
+.chemistry .ld-grammar-paragraph .ld-reading-part{display:inline;margin:0}
+.chemistry .ld-chem-comparison{margin:0 0 10px;min-width:0}
+.chemistry .ld-chem-molecule-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.chemistry .ld-chem-molecule{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}
+.chemistry .ld-chem-molecule img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;background:#f8f8f8;border-radius:12px}
+.chemistry .ld-chem-molecule strong{font-size:1.04em}
+.chemistry .ld-chem-formula{font:1.3em/1.3 Georgia,serif;white-space:nowrap;direction:ltr;letter-spacing:.02em}
+.chemistry .ld-chem-formula sub{font-size:.68em;vertical-align:sub}
+.chemistry .ld-chem-comparison figcaption{margin-top:12px;line-height:1.6}
+.chemistry .ld-chem-molecule small{font-size:.78em;overflow-wrap:anywhere}
+@media(max-width:360px){.chemistry .ld-chem-molecule-grid{gap:8px}.chemistry .ld-chem-formula{font-size:1.1em}}

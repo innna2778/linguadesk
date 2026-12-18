@@ -38,11 +38,25 @@ export function gradeChemistry(q,input){
  const notes=selected.map(x=>q.optionFeedback[x]).filter(Boolean).join(' ');
  return {correct,explanation:notes+(correct?'':(' 建议答案：'+key.join('、')+'。'+q.explanation))};
 }
+// CH01-01's original chat included a pair of 3D images that were not present
+// in the immutable published payload. Restore the comparison at its exact heading.
+// Locally rendered from PubChem 3D conformers, not copied from the chat screenshot.
+const FIRST_COMPARISON=String.raw`葡萄糖 Glucose：\(\mathrm{C_6H_{12}O_6}\)；果糖 Fructose：\(\mathrm{C_6H_{12}O_6}\)。`;
+function restoreComparison(l,b){
+ if(l.id!=='chem-chat-01'||l.series!=='ch01'||l.seriesLesson!==1||b.section!=='structure'||!b.paragraphs[0]?.startsWith(FIRST_COMPARISON))return null;
+ const specs=[['葡萄糖','Glucose','β-D-吡喃葡萄糖','glucose',64689],['果糖','Fructose','β-D-呋喃果糖','fructose',439709]];
+ const html='<figure class="ld-chem-comparison"><div class="ld-chem-molecule-grid">'+specs.map(([zh,en,form,asset,cid])=>{
+  const src=new URL('../assets/chemistry/'+asset+'-ball-stick.webp',import.meta.url).href;
+  return '<div class="ld-chem-molecule"><img src="'+e(src)+'" width="512" height="512" alt="'+e(form+'的三维球棍模型')+'"><strong>'+zh+'</strong><span class="small muted">'+en+'</span><span class="ld-chem-formula" aria-label="C 6 H 12 O 6">C<sub>6</sub>H<sub>12</sub>O<sub>6</sub></span><small class="muted">'+form+' · <a href="https://pubchem.ncbi.nlm.nih.gov/compound/'+cid+'" target="_blank" rel="noopener noreferrer">PubChem</a></small></div>';
+ }).join('')+'</div><figcaption class="small muted">黑色：C（碳）；白色：H（氢）；红色：O（氧）。两种环状构型示例，均含 24 个原子；并非溶液中唯一存在的结构。后文另附开链 Fischer 投影。</figcaption></figure>';
+ return {html,paragraphs:[b.paragraphs[0].slice(FIRST_COMPARISON.length),...b.paragraphs.slice(1)]};
+}
 export function chemistryBody(l,{badge,courseLabel,renderQuizzes,renderArchivedSource,isSaved}){
  const blocks=l.grammarBlocks.map(b=>{
+  const comparison=restoreComparison(l,b);
   const table=arr(b.rows).length?'<div class="ld-grammar-table-wrap" tabindex="0" role="region" aria-label="'+e(b.title)+'"><table class="ld-grammar-table"><thead><tr>'+arr(b.headers).map(h=>'<th scope="col">'+renderMathText(h)+'</th>').join('')+'</tr></thead><tbody>'+b.rows.map(row=>'<tr>'+row.map(c=>'<td>'+renderReading(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'';
   const terms=b.section==='concept'?'<div class="vocabgrid">'+l.vocab.map((v,i)=>'<article class="vocab math-vocab"><div class="word">'+renderMathText(v.term)+'</div><p>'+renderReading(v.meaning)+'</p>'+(v.detail?'<small>'+renderReading(v.detail)+'</small>':'')+'<div class="actions"><button class="iconbtn '+(isSaved(l.lang,v.term)?'saved':'')+'" data-addcard="'+e(l.id)+':'+i+'" aria-label="加入概念复习卡">'+(isSaved(l.lang,v.term)?'✓':'＋')+'</button></div></article>').join('')+'</div>':'';
-  return '<h2 class="chapter">'+e(b.title)+'</h2><section class="ld-grammar-card">'+arr(b.paragraphs).map(x=>'<p class="ld-grammar-paragraph">'+renderReading(x)+'</p>').join('')+arr(b.formulas).map(f=>'<div class="ld-grammar-formula">'+renderFormulaField(f)+'</div>').join('')+table+'</section>'+renderChemIllustrations(l,b.section)+terms;
+  return '<h2 class="chapter">'+e(b.title)+'</h2><section class="ld-grammar-card">'+(comparison?.html||'')+arr(comparison?.paragraphs||b.paragraphs).map(x=>'<p class="ld-grammar-paragraph">'+renderReading(x)+'</p>').join('')+arr(b.formulas).map(f=>'<div class="ld-grammar-formula">'+renderFormulaField(f)+'</div>').join('')+table+'</section>'+renderChemIllustrations(l,b.section)+terms;
  }).join('');
  const info=l.chemistry||{};
  const sources=arr(info.sources).map(s=>'<li>'+e(s.label)+' · <span class="small">'+e(s.url)+'</span></li>').join('');

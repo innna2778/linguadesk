@@ -3,15 +3,15 @@
 'use strict';
 const KEY='linguadesk-immersion-v1';
 const themes={
- 'frutiger':{name:'绿洲 · 合成水流与晨风',motion:'上浮气泡与水面波纹',hues:['#e6ffff','#a6fff0','#b7edff'],filter:1450,tone:0},
- 'fluent':{name:'极光 · 柔和合成氛围音',motion:'流动极光与微光薄雾',hues:['#a7fce7','#c6b5ff','#b1d9ff'],filter:420,tone:98},
- 'aero':{name:'海岸 · 合成海浪与海风',motion:'海面波光与漂移云雾',hues:['#e6faff','#c1edff','#8bddff'],filter:1100,tone:0},
- 'ancient-forest':{name:'森林 · 风声与鸟鸣',motion:'缓缓飞舞的萤火虫',hues:['#d4ff9a','#ffe9a0','#8fd99d'],filter:950,tone:0},
- 'volcanic-lava':{name:'熔岩 · 低沉风声与微弱噼啪',motion:'上升的火星',hues:['#ffda91','#ff9056','#ff603a'],filter:190,tone:0},
- 'golden-autumn':{name:'秋日 · 风吹落叶',motion:'旋转落叶',hues:['#e4a038','#fbd17d','#c96c38'],filter:1050,tone:0},
- 'lunar-surface':{name:'月面 · 模拟舱内低鸣',motion:'静谧月尘',hues:['#d9efff','#b9d0ee','#ffffff'],filter:220,tone:55},
- 'christmas-eve':{name:'平安夜 · 壁炉与轻铃',motion:'缓缓飘雪',hues:['#ffffff','#d7efff','#fff0c9'],filter:620,tone:0},
- 'starry-universe':{name:'宇宙 · 合成深空氛围',motion:'闪烁星光与流星',hues:['#e1e6ff','#b8baff','#9bdcff'],filter:340,tone:65.41}
+ 'frutiger':{name:'绿洲晨露 · 清透水晶键乐',motion:'上浮气泡与水面波纹',hues:['#e6ffff','#a6fff0','#b7edff'],filter:1450,tone:0},
+ 'fluent':{name:'极光浮梦 · 极慢柔光合成器',motion:'流动极光与微光薄雾',hues:['#a7fce7','#c6b5ff','#b1d9ff'],filter:420,tone:98},
+ 'aero':{name:'晴空海岸 · 明亮电子钢琴',motion:'海面波光与漂移云雾',hues:['#e6faff','#c1edff','#8bddff'],filter:1100,tone:0},
+ 'ancient-forest':{name:'森林秘境 · 木笛与拨弦',motion:'缓缓飞舞的萤火虫',hues:['#d4ff9a','#ffe9a0','#8fd99d'],filter:950,tone:0},
+ 'volcanic-lava':{name:'余烬之歌 · 低音氛围和声',motion:'上升的火星',hues:['#ffda91','#ff9056','#ff603a'],filter:190,tone:0},
+ 'golden-autumn':{name:'秋日暖阳 · 柔和钢琴',motion:'旋转落叶',hues:['#e4a038','#fbd17d','#c96c38'],filter:1050,tone:0},
+ 'lunar-surface':{name:'月面静默 · 稀疏太空长音',motion:'静谧月尘',hues:['#d9efff','#b9d0ee','#ffffff'],filter:220,tone:55},
+ 'christmas-eve':{name:'雪夜星愿 · 八音盒铃音',motion:'缓缓飘雪',hues:['#ffffff','#d7efff','#fff0c9'],filter:620,tone:0},
+ 'starry-universe':{name:'星海巡游 · 梦幻琶音',motion:'闪烁星光与流星',hues:['#e1e6ff','#b8baff','#9bdcff'],filter:340,tone:65.41}
 };
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 function normalize(o){return {motion:o?.motion!==false,volume:Number.isFinite(o?.volume)?clamp(o.volume,0,1):.35}}
@@ -25,44 +25,97 @@ function level(){if(!activeAudio||document.hidden)return 0;return settings.volum
 function gainUpdate(){if(master&&ctx&&ctx.state!=='closed'){const g=master.gain,t=ctx.currentTime;g.cancelScheduledValues(t);g.setTargetAtTime(level(),t,.12)}}
 function beginSpeech(){const token=++speechGeneration;speaking=true;gainUpdate();return ()=>{if(token===speechGeneration){speaking=false;gainUpdate()}}}
 function endSpeech(){speechGeneration++;speaking=false;gainUpdate()}
-function stopBed(){clearInterval(timer);timer=0;if(bed){for(const n of bed){try{n.stop?.()}catch{}try{n.disconnect()}catch{}}bed=null}audioTheme=''}
-function tone(hz,length,amp,type='sine',endHz=hz){
- if(!ctx||!master||ctx.state!=='running'||document.hidden||speaking||!activeAudio)return;
- const t=ctx.currentTime+.015,o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(hz,t);o.frequency.exponentialRampToValueAtTime(Math.max(1,endHz),t+length);
- g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,amp),t+Math.min(.08,length*.25));g.gain.exponentialRampToValueAtTime(.0001,t+length);o.connect(g);g.connect(master);o.onended=()=>{o.disconnect();g.disconnect()};o.start(t);o.stop(t+length+.02)
+// Original, locally synthesized instrumental scores; no recordings, network,
+// borrowed melodies, or external playback service. Each theme has a distinct
+// tempo, harmony, motif and timbre. Pitches are MIDI notes; beats are quarter notes.
+const scores={
+ frutiger:{bpm:76,voice:'glass',pad:'warm',chords:[[62,66,69,73],[59,62,66,69],[55,59,62,66],[57,61,64,69]],motif:[[0,1,12,1.2],[.75,2,12,.8],[1.5,3,12,1.1],[2.75,2,12,.9]],texture:.045},
+ fluent:{bpm:57,voice:'halo',pad:'halo',chords:[[52,55,59,66],[48,52,55,62],[55,59,62,69],[50,54,57,64]],motif:[[.5,3,12,2.6],[2.75,1,12,1.5]],texture:.012},
+ aero:{bpm:88,voice:'keys',pad:'warm',chords:[[60,64,67,71],[65,69,72,76],[57,60,64,67],[55,59,62,69]],motif:[[0,2,12,.85],[1,1,12,.9],[1.75,0,12,.9],[2.5,3,0,.85],[3.25,2,12,.7]],texture:.065},
+ 'ancient-forest':{bpm:66,voice:'flute',pad:'warm',chords:[[50,53,57,60],[55,58,62,65],[53,57,60,64],[48,52,55,62]],motif:[[.25,0,24,1.4],[1.75,2,12,.95],[3,1,24,1]],texture:.025,pluck:true},
+ 'volcanic-lava':{bpm:51,voice:'ember',pad:'ember',chords:[[45,52,60,64],[41,48,57,60],[43,50,58,62],[40,47,55,59]],motif:[[0,1,12,2.25],[2.5,2,12,1.5]],texture:.025},
+ 'golden-autumn':{bpm:72,voice:'felt',pad:'warm',chords:[[53,57,60,64],[50,53,57,60],[55,58,62,65],[48,52,55,62]],motif:[[0,2,12,1.3],[1,3,12,.8],[2,1,12,1.2],[3.25,0,12,.7]],texture:.012,pluck:true},
+ 'lunar-surface':{bpm:45,voice:'halo',pad:'lunar',chords:[[47,54,61,66],[43,50,57,62],[45,52,59,64],[42,49,56,61]],motif:[[0,3,12,3.8],[3,1,12,2.2]],texture:.006},
+ 'christmas-eve':{bpm:80,voice:'bell',pad:'warm',chords:[[55,59,62,66],[52,55,59,62],[48,52,55,59],[50,54,57,62]],motif:[[0,1,24,1.1],[.75,0,24,.75],[1.5,2,24,1.05],[2.5,3,12,1.2],[3.5,1,12,.65]],texture:.018},
+ 'starry-universe':{bpm:60,voice:'star',pad:'halo',chords:[[49,56,64,68],[45,52,61,64],[52,59,68,71],[47,54,63,66]],motif:[[0,0,12,1.6],[.5,1,12,1.3],[1,2,12,1.6],[1.75,3,12,1.4],[2.5,2,12,1.5],[3.25,1,12,1.4]],texture:.009}
+};
+const instruments={
+ warm:{attack:.85,release:1.2,parts:[[1,'sine',1],[2,'sine',.16],[1.003,'triangle',.12]]},
+ halo:{attack:1.05,release:1.9,parts:[[1,'sine',1],[1.006,'sine',.35],[2,'sine',.13]]},
+ lunar:{attack:1.2,release:2.4,parts:[[1,'sine',1],[1.5,'sine',.16],[2.004,'sine',.12]]},
+ glass:{attack:.018,release:.85,parts:[[1,'sine',1],[2,'sine',.24],[3.01,'sine',.09]]},
+ keys:{attack:.025,release:.6,parts:[[1,'triangle',.8],[2,'sine',.23],[3,'sine',.07]]},
+ flute:{attack:.20,release:.66,parts:[[1,'sine',1],[2,'sine',.15],[3,'sine',.07]]},
+ ember:{attack:.45,release:1.4,parts:[[1,'sine',1],[2,'triangle',.21],[3,'sine',.08]]},
+ felt:{attack:.025,release:.9,parts:[[1,'sine',1],[2,'sine',.29],[3,'sine',.12],[4.02,'sine',.035]]},
+ bell:{attack:.012,release:1.5,parts:[[1,'sine',1],[2,'sine',.20],[2.76,'sine',.07],[4.1,'sine',.035]]},
+ star:{attack:.09,release:1.55,parts:[[1,'sine',1],[2,'sine',.20],[3.005,'sine',.065]]}
+};
+const midi=n=>440*Math.pow(2,(n-69)/12);
+function disposeMusic(session){
+ if(!session||session.disposed)return;session.disposed=true;
+ for(const n of session.oscs){try{n.stop()}catch{}try{n.disconnect()}catch{}}
+ for(const n of session.nodes){try{n.disconnect()}catch{}}
+ session.oscs.clear();session.nodes.clear();
 }
-function crackle(){
- if(!ctx||!master||ctx.state!=='running'||document.hidden||speaking||!activeAudio)return;
- const t=ctx.currentTime,len=.07+Math.random()*.09,n=ctx.createBufferSource(),b=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*len),ctx.sampleRate),data=b.getChannelData(0);
- for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.exp(-i/data.length*7);
- n.buffer=b;const f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=900+Math.random()*1800;f.Q.value=.65;const g=ctx.createGain();g.gain.value=.09;n.connect(f);f.connect(g);g.connect(master);n.onended=()=>{n.disconnect();f.disconnect();g.disconnect()};n.start(t)
+function stopBed(fade=false){
+ clearInterval(timer);timer=0;const old=bed;bed=null;audioTheme='';
+ if(!old)return;
+ if(fade&&ctx?.state==='running'&&!document.hidden){
+  const t=ctx.currentTime;old.gain.gain.cancelScheduledValues(t);old.gain.gain.setTargetAtTime(0,t,.065);
+  setTimeout(()=>disposeMusic(old),330);
+ }else disposeMusic(old);
+}
+function note(session,pitch,start,duration,amp,voice,pan=0){
+ const instrument=instruments[voice],len=Math.max(.10,duration),attack=Math.min(instrument.attack,len*.5),release=instrument.release,end=start+len+release;
+ const env=ctx.createGain();env.gain.setValueAtTime(.0001,start);env.gain.exponentialRampToValueAtTime(amp,start+attack);env.gain.exponentialRampToValueAtTime(amp*.43,start+len);env.gain.exponentialRampToValueAtTime(.0001,end);
+ const output=ctx.createStereoPanner?ctx.createStereoPanner():ctx.createGain();if(output.pan)output.pan.value=pan;
+ env.connect(output);output.connect(session.gain);session.nodes.add(env);session.nodes.add(output);
+ let remaining=instrument.parts.length;
+ for(const [ratio,type,weight] of instrument.parts){
+  const osc=ctx.createOscillator(),mix=ctx.createGain();osc.type=type;osc.frequency.value=midi(pitch)*ratio;mix.gain.value=weight;osc.connect(mix);mix.connect(env);
+  session.oscs.add(osc);session.nodes.add(mix);osc.onended=()=>{try{osc.disconnect();mix.disconnect()}catch{}session.oscs.delete(osc);session.nodes.delete(mix);if(--remaining===0){try{env.disconnect();output.disconnect()}catch{}session.nodes.delete(env);session.nodes.delete(output)}};
+  osc.start(start);osc.stop(end+.015);
+ }
 }
 function startBed(){
- stopBed();const id=theme(),spec=themes[id];if(!ctx||!master||!spec||!activeAudio||document.hidden||ctx.state!=='running')return;
- audioTheme=id+'/'+root.dataset.mode;const dark=root.dataset.mode==='dark';const length=ctx.sampleRate*6,buf=ctx.createBuffer(1,length,ctx.sampleRate),arr=buf.getChannelData(0);let brown=0;
- for(let i=0;i<length;i++){const white=Math.random()*2-1;brown=(brown+.025*white)/1.025;const edge=Math.min(1,i/600,(length-1-i)/600);arr[i]=(brown*3+white*.07)*edge}
- const noise=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),g=ctx.createGain();noise.buffer=buf;noise.loop=true;filter.type='lowpass';filter.frequency.value=spec.filter*(dark&&['aero','frutiger','fluent'].includes(id)?.73:1);filter.Q.value=.3;g.gain.value=id==='aero'?.40:id==='frutiger'?.27:id==='volcanic-lava'?.30:id==='christmas-eve'?.22:.18;noise.connect(filter);filter.connect(g);g.connect(master);noise.start();bed=[noise,filter,g];
- const lfo=ctx.createOscillator(),depth=ctx.createGain();lfo.frequency.value=id==='aero'?.115:id==='frutiger'?.21:id==='fluent'?.075:.12;depth.gain.value=g.gain.value*(id==='aero'?.78:id==='frutiger'?.47:.24);lfo.connect(depth);depth.connect(g.gain);lfo.start();bed.push(lfo,depth);
- if(spec.tone){for(const mult of [1,1.503,2.01]){const o=ctx.createOscillator(),v=ctx.createGain();o.frequency.value=spec.tone*mult;v.gain.value=.026/mult;o.connect(v);v.connect(master);o.start();bed.push(o,v)}}
- timer=setInterval(()=>{if(document.hidden||speaking||!activeAudio)return;const r=Math.random();
- if(id==='frutiger'&&r<.25){tone(520+r*700,.17,.023,'sine',800+r*900);if(!dark&&r<.055)tone(1800,.19,.014,'sine',2350)}
- else if(id==='aero'&&!dark&&r<.045){tone(920,.32,.022,'sine',1500);tone(1370,.24,.012,'sine',950)}
- else if(id==='fluent'&&r<.14)tone(196+r*200,2.6,.018,'sine',220+r*180);
- else if(id==='ancient-forest'&&r<.35){tone(1350+r*600,.22,.045,'sine',2050+r*500);tone(2300,.13,.013,'sine',1600)}
- else if((id==='volcanic-lava'||id==='christmas-eve')&&r<.65)crackle();
- else if(id==='golden-autumn'&&r<.27)tone(420+r*120,.45,.008,'sine',280);
- else if(id==='starry-universe'&&r<.22)tone(330+r*220,2.2,.014,'sine',280+r*150);
- else if(id==='christmas-eve'&&r>.92)tone(1046,1.3,.018);
- },850);gainUpdate()
+ stopBed(true);const id=theme(),spec=themes[id],score=scores[id];if(!ctx||!master||!spec||!score||!activeAudio||document.hidden||ctx.state!=='running')return;
+ audioTheme=id;const t=ctx.currentTime,gain=ctx.createGain();gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(1,t+.7);gain.connect(master);
+ const session={gain,oscs:new Set(),nodes:new Set([gain]),disposed:false};bed=session;
+ // Very quiet texture under the distinct musical score, not the same noise bed
+ // presented as music. Generate locally without fetching any assets.
+ if(score.texture>0){
+  const size=ctx.sampleRate*4,buf=ctx.createBuffer(1,size,ctx.sampleRate),data=buf.getChannelData(0);let brown=0;
+  for(let i=0;i<size;i++){const white=Math.random()*2-1;brown=(brown+.025*white)/1.025;data[i]=(brown*3+white*.05)*Math.min(1,i/1000,(size-1-i)/1000)}
+  const noise=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),ng=ctx.createGain();noise.buffer=buf;noise.loop=true;filter.type='lowpass';filter.frequency.value=spec.filter;ng.gain.value=score.texture;
+  noise.connect(filter);filter.connect(ng);ng.connect(gain);noise.start();session.oscs.add(noise);session.nodes.add(filter);session.nodes.add(ng);
+ }
+ const beat=60/score.bpm,barLength=beat*4;let bar=0,next=t+.04;
+ function schedule(){
+  if(bed!==session||session.disposed||ctx.state!=='running'||document.hidden||!activeAudio)return;
+  // Avoid a burst of late notes if the browser throttles a timer.
+  if(next<ctx.currentTime-.25){next=ctx.currentTime+.04}
+  while(next<ctx.currentTime+.50){
+   const chord=score.chords[bar%score.chords.length],variation=Math.floor(bar/score.chords.length)%2;
+   chord.forEach((pitch,i)=>note(session,pitch,next+i*beat*.035,barLength*.91,i===0?.043:.031,score.pad,(i-1.5)*.22));
+   if(score.pluck)for(let i=0;i<4;i++)note(session,chord[i%3],next+beat*(i+.12),beat*.72,.035,'felt',-.28);
+   for(const [offset,index,oct,duration] of score.motif){
+    const degree=variation&&offset>=2?(index+1)%chord.length:index;
+    note(session,chord[degree]+oct,next+offset*beat,duration*beat,.071,score.voice,(index-1.5)*.18);
+   }
+   next+=barLength;bar++;
+  }
+ }
+ schedule();timer=setInterval(schedule,125);gainUpdate();
 }
 async function toggleAudio(want){
  const gen=++audioGen;
  if(!want){activeAudio=false;gainUpdate();stopBed();updateControls();return}
- if(!themes[theme()]){status('请选择支持环境音的主题');return}
- const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio){updateControls();status('此浏览器不支持环境音');return}
+ if(!themes[theme()]){status('请选择支持主题音乐的主题');return}
+ const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio){updateControls();status('此浏览器不支持主题音乐');return}
  try{if(!ctx||ctx.state==='closed'){ctx=new Audio();master=ctx.createGain();master.gain.value=0;master.connect(ctx.destination)}
- await ctx.resume();if(gen!==audioGen||!themes[theme()]){updateControls();return;}if(ctx.state!=='running')throw Error('audio blocked');activeAudio=true;startBed();updateControls();status('环境音已开启');
- }catch{if(gen!==audioGen)return;activeAudio=false;stopBed();updateControls();status('环境音无法播放，请再次点击或检查浏览器音频权限')}
+ await ctx.resume();if(gen!==audioGen||!themes[theme()]){updateControls();return;}if(ctx.state!=='running')throw Error('audio blocked');activeAudio=true;startBed();updateControls();status('主题音乐已开启');
+ }catch{if(gen!==audioGen)return;activeAudio=false;stopBed();updateControls();status('主题音乐无法播放，请再次点击或检查浏览器音频权限')}
 }
 function status(t){const node=$('immersion-status');if(node)node.textContent=t}
 // System fullscreen belongs to immersion only when we requested it ourselves.
@@ -107,7 +160,7 @@ function systemFullscreenChanged(){
  }
 }
 function setFocus(on,requestFullscreen=false){focus=!!on;root.dataset.immersionFocus=focus?'on':'off';const b=$('immersion-focus');if(b){b.setAttribute('aria-pressed',String(focus));b.title=focus?'退出沉浸模式 (Esc)':'进入沉浸模式';b.setAttribute('aria-label',b.title);b.querySelector('span').textContent=focus?'退出沉浸':'沉浸';}const exit=$('immersion-exit');if(exit)exit.hidden=!focus;const scrim=$('sidebar-scrim');if(focus&&scrim&&!scrim.hidden){scrim.click()}updateControls();if(focus&&requestFullscreen)enterSystemFullscreen();else if(!focus)exitSystemFullscreen()}
-function updateControls(){const spec=themes[theme()],m=$('immersion-motion'),a=$('immersion-audio'),v=$('immersion-volume'),desc=$('immersion-description'),q=$('immersion-quick-audio');if(m){m.checked=settings.motion&&!reduce.matches;m.disabled=!spec||reduce.matches}if(a){a.checked=activeAudio;a.disabled=!spec}if(v){v.value=String(Math.round(settings.volume*100));v.disabled=!spec}const f=$('immersion-focus-setting');if(f)f.checked=focus;if(desc)desc.textContent=spec?spec.motion+' · '+spec.name+(reduce.matches?' · 系统已减少动态效果':''):'九套主题均支持环境动效与音效。';if(q){q.disabled=!spec;q.setAttribute('aria-pressed',String(activeAudio));q.setAttribute('aria-label',activeAudio?'关闭环境音':'开启环境音');q.title=activeAudio?'关闭环境音':'开启环境音';q.textContent=activeAudio?'♫':'♪'}}
+function updateControls(){const spec=themes[theme()],m=$('immersion-motion'),a=$('immersion-audio'),v=$('immersion-volume'),desc=$('immersion-description'),q=$('immersion-quick-audio');if(m){m.checked=settings.motion&&!reduce.matches;m.disabled=!spec||reduce.matches}if(a){a.checked=activeAudio;a.disabled=!spec}if(v){v.value=String(Math.round(settings.volume*100));v.disabled=!spec}const f=$('immersion-focus-setting');if(f)f.checked=focus;if(desc)desc.textContent=spec?spec.motion+' · '+spec.name+(reduce.matches?' · 系统已减少动态效果':''):'九套主题均支持环境动效与独立主题音乐。';if(q){q.disabled=!spec;q.setAttribute('aria-pressed',String(activeAudio));q.setAttribute('aria-label',activeAudio?'关闭主题音乐':'开启主题音乐');q.title=activeAudio?'关闭主题音乐':'开启主题音乐';q.textContent=activeAudio?'♫':'♪'}}
 let canvas,paint,w=0,h=0,particles=[],frame=0,last=0,nextMeteor=0,meteor=null,visualTheme='';
 function resize(){if(!canvas||!paint)return;w=window.innerWidth;h=window.innerHeight;const d=Math.min(devicePixelRatio||1,1.5);canvas.width=Math.max(1,Math.round(w*d));canvas.height=Math.max(1,Math.round(h*d));paint.setTransform(d,0,0,d,0,0);particles=[]}
 function edgeX(){return Math.random()<.7?Math.random()*Math.min(w*.23,250):w*(.88+Math.random()*.12)}
@@ -153,7 +206,7 @@ function draw(now){
  frame=requestAnimationFrame(draw)
 }
 function motionUpdate(){if(frame)cancelAnimationFrame(frame);frame=0;last=0;if(paint)paint.clearRect(0,0,w,h);const on=!!paint&&!!themes[theme()]&&settings.motion&&!reduce.matches&&!document.hidden;if(canvas)canvas.hidden=!on;if(on&&paint)frame=requestAnimationFrame(draw)}
-function themeChanged(){if(visualTheme!==theme())visualTheme='';motionUpdate();if(activeAudio){if(themes[theme()]){if(audioTheme!==theme()+'/'+root.dataset.mode)startBed()}else {audioGen++;activeAudio=false;gainUpdate();stopBed()}}updateControls()}
+function themeChanged(){if(visualTheme!==theme())visualTheme='';motionUpdate();if(activeAudio){if(themes[theme()]){if(audioTheme!==theme())startBed()}else {audioGen++;activeAudio=false;gainUpdate();stopBed()}}updateControls()}
 function bind(){
  canvas=$('immersion-canvas');paint=canvas?.getContext('2d');resize();
  $('immersion-focus')?.addEventListener('click',()=>setFocus(!focus,true));
