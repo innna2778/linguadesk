@@ -1,0 +1,33 @@
+// Chemistry course display. Only typed JSON and escaped text are rendered.
+import {htmlSafe as e,gradeAnswer} from './engine.js';
+import {renderReading} from './reading-layout.js';
+import {renderMathText,renderFormulaField} from './math-typeset-12.js';
+import {renderIllustrations,safeSvg} from './lesson-illustrations-20.js';
+const arr=x=>Array.isArray(x)?x:[];
+export function checkChemistry(l){
+ if(l?.lang!=='chem'||l.track==='extension'||l.id!=='chem-chat-'+String(l.number).padStart(2,'0')||!Number.isSafeInteger(l.number)||l.number<1||typeof l.series!=='string'||!/^ch[0-9]{2,}$/.test(l.series)||!Number.isSafeInteger(l.seriesLesson)||l.seriesLesson<1||!arr(l.grammarBlocks).length||!arr(l.vocab).length)throw Error('化学课标识或结构错误：'+l?.id);
+ const sections=new Set(['preview',...l.grammarBlocks.map(b=>b.section)]);
+ if(l.grammarBlocks.some(b=>!b.section||!b.title||!arr(b.paragraphs).length)||arr(l.illustrations).some(im=>!sections.has(im.section)||!safeSvg(im.svg)||!im.title||!im.caption))throw Error('化学图示或正文格式错误：'+l.id);
+ for(const q of [l.quiz,...arr(l.extraExercises)]){if(!q?.prompt||!Array.isArray(q.choices)||!q.choices.length||!Array.isArray(q.correctChoices)||!q.correctChoices.length||new Set(q.choices).size!==q.choices.length||new Set(q.correctChoices).size!==q.correctChoices.length||q.correctChoices.some(c=>!q.choices.includes(c))||!['single','multi','true_false'].includes(q.type)||q.type!=='multi'&&q.correctChoices.length!==1||q.type==='multi'&&q.correctChoices.length<2||q.choices.some(c=>typeof q.optionFeedback?.[c]!=='string')||!q.hint)throw Error('化学测验不完整：'+l.id);}
+}
+export function selectedChem(q,input){
+ if(q?.type!=='multi')return input?[input]:[];
+ try{const parsed=JSON.parse(input||'[]');return Array.isArray(parsed)?parsed.filter(x=>q.choices.includes(x)):[];}catch{return [];}
+}
+export function gradeChemistry(q,input){
+ const selected=selectedChem(q,input),key=q.correctChoices;
+ if(!selected.length)return {correct:false,explanation:'请先作答。'};
+ const correct=selected.length===key.length&&key.every(x=>selected.includes(x));
+ const notes=selected.map(x=>q.optionFeedback[x]).filter(Boolean).join(' ');
+ return {correct,explanation:notes+(correct?'':(' 建议答案：'+key.join('、')+'。'+q.explanation))};
+}
+export function chemistryBody(l,{badge,courseLabel,renderQuizzes,renderArchivedSource,isSaved}){
+ const blocks=l.grammarBlocks.map(b=>{
+  const table=arr(b.rows).length?'<div class="ld-grammar-table-wrap" tabindex="0" role="region" aria-label="'+e(b.title)+'"><table class="ld-grammar-table"><thead><tr>'+arr(b.headers).map(h=>'<th scope="col">'+renderMathText(h)+'</th>').join('')+'</tr></thead><tbody>'+b.rows.map(row=>'<tr>'+row.map(c=>'<td>'+renderReading(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'';
+  const terms=b.section==='concept'?'<div class="vocabgrid">'+l.vocab.map((v,i)=>'<article class="vocab math-vocab"><div class="word">'+renderMathText(v.term)+'</div><p>'+renderReading(v.meaning)+'</p>'+(v.detail?'<small>'+renderReading(v.detail)+'</small>':'')+'<div class="actions"><button class="iconbtn '+(isSaved(l.lang,v.term)?'saved':'')+'" data-addcard="'+e(l.id)+':'+i+'" aria-label="加入概念复习卡">'+(isSaved(l.lang,v.term)?'✓':'＋')+'</button></div></article>').join('')+'</div>':'';
+  return '<h2 class="chapter">'+e(b.title)+'</h2><section class="ld-grammar-card">'+arr(b.paragraphs).map(x=>'<p class="ld-grammar-paragraph">'+renderReading(x)+'</p>').join('')+arr(b.formulas).map(f=>'<div class="ld-grammar-formula">'+renderFormulaField(f)+'</div>').join('')+table+'</section>'+renderIllustrations(l,b.section)+terms;
+ }).join('');
+ const info=l.chemistry||{};
+ const sources=arr(info.sources).map(s=>'<li>'+e(s.label)+' · <span class="small">'+e(s.url)+'</span></li>').join('');
+ return '<div class="lessonview mathematics chemistry"><button class="back" data-page="library">← 返回课程库</button><div class="row wrap">'+badge('chem','化学专题')+'<span class="small muted">'+e(courseLabel(l))+' · 约 '+e(l.minutes||15)+' 分钟</span></div><h1 class="title">'+e(l.title)+'</h1><p class="sub">'+e(l.subtitle)+'</p>'+blocks+'<h2 class="chapter">07 · 随堂测试</h2>'+renderQuizzes(l)+'<h2 class="chapter">明日预告</h2><div class="panel"><p>'+renderReading(info.next||'')+'</p><strong>'+renderReading(info.conclusion||'')+'</strong></div>'+renderIllustrations(l,'preview')+(sources?'<details class="panel"><summary>参考资料与图示说明</summary><ul>'+sources+'</ul><p>'+e(l.sourceCaptureNote||'')+'</p></details>':'')+renderArchivedSource(l)+'<div class="controlrow"><button class="btn secondary" data-page="library">返回课程库</button><button class="btn secondary" data-page="cards">复习概念卡 →</button></div></div>';
+}

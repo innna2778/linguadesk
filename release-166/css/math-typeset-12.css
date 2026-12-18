@@ -1,2 +1,12 @@
 /* Formula rendering, scoped to the reading surface. */
 .ld-tex{color:inherit;direction:ltr;unicode-bidi:isolate;line-height:1.5;white-space:normal;overflow-wrap:normal;max-width:100%}.ld-tex-inline{display:inline-block;vertical-align:middle;max-width:100%;overflow-x:auto;overflow-y:hidden}.ld-tex-display{display:block;margin:.85em 0;padding:.3em 0;overflow-x:auto;overflow-y:hidden;text-align:center;overscroll-behavior-x:contain}.ld-tex mjx-container[jax="SVG"]{color:inherit!important;max-width:none;margin:0!important;white-space:nowrap}.ld-tex mjx-container svg{max-width:none;min-width:0;vertical-align:middle}.ld-tex-error{outline:1px dashed currentColor;border-radius:.4em;padding:.25em;overflow-wrap:anywhere}.ld-grammar-formula,.math-formula{min-width:0;max-width:100%}.ld-tex-display::-webkit-scrollbar{height:4px}
+
+/* Chemistry: keep long reactions scrollable inside their own cards on phones. */
+.chemistry,.chemistry .ld-grammar-card,.chemistry .ld-grammar-paragraph,.chemistry .ld-reading,.chemistry .ld-tex,.chemistry .ld-grammar-table-wrap,.chemistry .ld-lesson-illustration,.chemistry .vocabgrid{min-width:0;max-width:100%}
+.chemistry .ld-grammar-card{grid-template-columns:minmax(0,1fr)}
+.chemistry .ld-grammar-card>*{min-width:0;max-width:100%}
+.chemistry .ld-tex-display{width:100%;overflow-x:auto;overscroll-behavior-x:contain;text-align:left}
+.chemistry .ld-lesson-illustration{margin-inline:0!important}
+.chemistry .ld-lesson-illustration img{object-fit:contain}
+.chemistry details{overflow-wrap:anywhere}
+.chemistry .testcard .choice{min-width:0;overflow-wrap:anywhere}
