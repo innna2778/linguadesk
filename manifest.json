@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "images": {
+    "aero/light": {
+      "sha256": "3ad0127a4982192b0c4bc91c9be65505bbf02588542f4eb245e87dc7f0ec5b52",
+      "bytes": 201174
+    }
+  }
+}
