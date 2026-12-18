@@ -40,7 +40,7 @@ jobs:
       # The owner must register a permanent public certificate hash and upload
       # the encrypted repository secrets. No signing credentials in Git.
       - name: Build fixed-signed release candidate
-        if: github.ref == 'refs/heads/android/release-candidate' && vars.LINGUADESK_SIGNER_SHA256 != ''
+        if: github.ref == 'refs/heads/android/release-candidate'
         env:
           KEYSTORE_B64: ${{ secrets.LINGUADESK_KEYSTORE_B64 }}
           LINGUADESK_KEYSTORE_PASSWORD: ${{ secrets.LINGUADESK_KEYSTORE_PASSWORD }}
@@ -59,11 +59,19 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/ld-cert.txt"
           actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/ld-cert.txt" | tr -d ':' | tr '[:upper:]' '[:lower:]')
           expected=$(printf '%s' "$EXPECTED_SIGNER" | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
-          test "${#expected}" = 64 && test "$actual" = "$expected"
+          # Permanently pin the owner's public signing identity, independently of the repository variable.
+          pinned_sha256=4bf9def91299a4bb9fa3c7685f3d9c3453f1d5e7d09b91336831b8d55c805681
+          pinned_sha1=071b2cb778368c7399a144e401b364979fa5cbd9
+          actual_sha1=$(sed -n 's/^Signer #1 certificate SHA-1 digest: //p' "$RUNNER_TEMP/ld-cert.txt" | tr -d ':' | tr '[:upper:]' '[:lower:]')
+          test "${#expected}" = 64 && test "$expected" = "$pinned_sha256" && test "$actual" = "$pinned_sha256"
+          test "$actual_sha1" = "$pinned_sha1"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" > "$RUNNER_TEMP/ld-package.txt"
+          grep -q "^package: name='com.linguadesk' " "$RUNNER_TEMP/ld-package.txt"
+          printf 'Verified release package com.linguadesk and matching SHA-256: %s\n' "$actual"
           cp "$APK" "$RUNNER_TEMP/LinguaDesk-Android-1.0.0-rc.1.apk"
           (cd "$RUNNER_TEMP"; sha256sum LinguaDesk-Android-1.0.0-rc.1.apk > LinguaDesk-Android-1.0.0-rc.1.apk.sha256)
       - name: Upload verified signed candidate
-        if: github.ref == 'refs/heads/android/release-candidate' && vars.LINGUADESK_SIGNER_SHA256 != ''
+        if: github.ref == 'refs/heads/android/release-candidate'
         uses: actions/upload-artifact@v4
         with:
           name: linguadesk-android-fixed-signed-rc
