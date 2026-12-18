@@ -39,3 +39,29 @@ Google Play services AuthorizationClient 请求 `drive.readonly`，不使用嵌�
 4. 三星 Android 16：返回、背景/前台、最近任务、键盘、方向变化和上下边缘滑动。
 5. 长按桌面添加两个小组件；完成建议课程、刷新、跨日、点击具体课程；无数据时不展示虚构进度。
 6. 导出 JSON 后重新导入预览包，验证完整性；原有 PWA 不受影响。
+
+
+## 1.0.0 RC1 — 正式版候选（独立分支，未发布）
+
+- 正式 release 包名 `com.linguadesk`，debug 保持 `com.linguadesk.preview`。Android 不允许普通 debug 签名直接覆盖固定签名应用；首版正式包并存安装，先在旧包导出兼容 JSON，导入新包并逐项核对，旧包保留直到验收。
+- Android WebView 音乐默认开，手动关闭持久保存，后台暂停，回到前台恢复；只变更 Android 生成副本。
+- 两个小组件改为九主题配色、主题图标、玻璃渐变、进度环及紧凑课程卡；本地原始壁纸（极光日景、水岸夜景）存在时使用缩略底纹，其余使用主题色，无后台远程图片请求。
+- **测试双向同步**默认关闭。用户显式授权 `drive.appdata` 后，只在 Drive 隐藏的应用数据区创建带内容指纹的不可变学习进度快照（完成时间、答题、复习卡），回读校验，跨设备按最新时间合并。正式主档仍由 NativeDrive 只读，课程发布分片保持现有只读入口。测试同步不上传课程正文，不删除历史快照。完成状态为单调合并；删除/反向撤销不支持跨设备传播，等验收后再设计墓碑语义。每约 30 分钟 WorkManager 联网尝试；失去授权暂停，需在前台续连。后台主要同步测试进度，课程更新仍由现有前台只读流程处理。
+- 原生通知默认关闭：数据与同步 → Google Drive → 每日学习提醒，选时间并允许系统通知。15 分钟周期检查、时间窗口 3 小时，只提醒一次，不使用精确闹钟，不保证准点。当天清单为空或过日时仅提示查看课程。
+- 所有写入仅为用户明确开启的独立 appData 测试快照，本地学习数据和生产 Drive 文件不应被替换或删除。实际跨设备、错误账号、授权撤销、断网重连、WorkManager/通知、签名与小组件必须在三星真机及隔离测试账号验收。
+
+### 固定签名（仓库所有者一次性操作）
+
+1. 在自己的电脑生成 PKCS12 永久密钥，保存到仓库之外。不要在对话、代码/commit、截图、日志中分享密钥或密码。使用 JDK 17 `keytool`，按提示输入自设强密码并将该密码保存在密码管理器：
+   ```powershell
+   keytool -genkeypair -keystore linguadesk-release.p12 -storetype PKCS12 -alias linguadesk -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=LinguaDesk"
+   keytool -list -v -keystore linguadesk-release.p12 -alias linguadesk
+   ```
+   请至少保留两份加密离线备份；不要再生新钥匙用于更新。
+2. 在 GitHub Settings → Secrets and variables → Actions 中添加 repository secrets：
+   - `LINGUADESK_KEYSTORE_B64`：上述 p12 的 Base64（PowerShell：`[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path .\linguadesk-release.p12))) | Set-Clipboard`；只粘贴到 Secret，完成后清空剪贴板）。
+   - `LINGUADESK_KEYSTORE_PASSWORD`：PKCS12 密码。
+   - Variables → `LINGUADESK_SIGNER_SHA256`：keytool 输出公开 SHA-256 证书指纹（可含冒号；不是密码）。
+3. GitHub Actions 在 RC 分支 push 时签名、lint、apksigner 校验、比对证书 SHA-256，只有匹配才上传 release candidate APK 和 APK SHA-256。没有指纹变量时只构建 debug 测试包，不发布正式产物。
+4. 在原 Google Cloud 项目增加 Android OAuth 客户端（包名 `com.linguadesk`，SHA-1 为上述 **永久证书**指纹）。保留网页版和预览 OAuth，增加 `https://www.googleapis.com/auth/drive.appdata` 测试授权范围。
+5. 正式签名 RC APK 需要真机验收和明确批准才作为稳定版分发，不部署网页、不修改生产云同步。后续每版递增 versionCode，持续使用同一 p12 和固定证书指纹。

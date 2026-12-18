@@ -29,13 +29,18 @@ def prepare(repo, output):
     csp="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' data: blob: https:; worker-src 'self' blob:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'"
     index=replace_once(index,'<meta charset="utf-8">','<meta charset="utf-8">\n  <meta http-equiv="Content-Security-Policy" content="'+csp+'">')
     index=re.sub(r'<link rel="manifest"[^>]*>','',index)
-    index=index.replace('LinguaDesk · v2.3.8','LinguaDesk Android · 0.1.1 预览')
+    index=index.replace('LinguaDesk · v2.3.8','LinguaDesk Android · 1.0.0 RC')
     index=index.replace('>进入系统全屏</button>',' disabled>Android 原生全屏</button>')
     (out/"index.html").write_text(index,encoding="utf-8")
     # Keep latest ambience and focus features, hand native full screen to Activity.
     file=js/"immersion-global-fullscreen-238.js"
     t=file.read_text(encoding="utf-8")
     t=region(t,"function fullscreenAvailable(){","function fullscreenFailed(){","function fullscreenAvailable(){return false;}\nfunction updateFullscreenControl(){const b=$('system-fullscreen');if(b){b.disabled=true;b.textContent='Android 原生全屏';}}\n")
+    # Android-only: default-on music with persisted user choice. Do not change the web edition.
+    t=replace_once(t,"return {motion:o?.motion!==false,volume:","return {audio:o?.audio!==false,motion:o?.motion!==false,volume:")
+    t=replace_once(t,"const gen=++audioGen;","settings.audio=!!want;save();const gen=++audioGen;")
+    t=replace_once(t,"setFocus(false);updateControls();updateFullscreenControl();motionUpdate();","setFocus(false);updateControls();updateFullscreenControl();motionUpdate();if(settings.audio&&!document.hidden)void toggleAudio(true);document.addEventListener('pointerdown',()=>{if(settings.audio&&!activeAudio&&!document.hidden)void toggleAudio(true)},{once:true,passive:true});")
+    t=replace_once(t,"else if(activeAudio&&ctx){ctx.resume()","else if(settings.audio&&!activeAudio){void toggleAudio(true)}else if(activeAudio&&ctx){ctx.resume()")
     file.write_text(t,encoding="utf-8")
     # Retain existing Drive public APIs/IDs but issue only native GET requests.
     file=js/"drive-v2-204.js"
@@ -59,11 +64,11 @@ async function api(path,options={}){
     t=file.read_text(encoding="utf-8")
     t="import {nativeRpc} from './native-bridge.js';\nimport {publishWidget} from './widget-bridge.js';\nlet nativeWidgetReady=false;\n"+t
     t=replace_once(t,"let authConfig=JSON.parse(localStorage.getItem(DRIVE_CONFIG_KEY)||'{}');","let authConfig={clientId:'android-native',publicationRead:true};")
-    t=replace_once(t,"function updateBadge(){","function updateBadge(){if(nativeWidgetReady)publishNativeWidget();")
+    t=replace_once(t,"function updateBadge(){","function updateBadge(){if(nativeWidgetReady){publishNativeWidget();void offerSandboxProgress().catch(()=>{});}")
     t=replace_once(t,"function badge(lang,other=''){",'''function publishNativeWidget(){publishWidget({date:dateLocal(),rows:lessons(),completed:state.completed,rotation:rotationLanguage(state.settings),theme:document.documentElement.dataset.theme,mode:document.documentElement.dataset.mode,languageName:langName});}
 function badge(lang,other=''){''')
-    t=region(t,"<div class=\"notice small\">只有在你部署到 HTTPS 网页","<hr class=\"divide\"><div class=\"controlrow\"",'''<div class="notice small">Android 预览版使用 Google 系统授权窗口，只读拉取固定的课程和学习进度主档。本机练习正常保存但不会上传；可导出兼容 JSON 备份。</div>''')
-    t=t.replace("默认使用 drive.file 最小文件权限；跨应用新课读取可选择额外只读权限。多设备冲突时先选择保留哪一版，不会静默覆盖。","本预览版云端只读；冲突时停止合并，不会覆盖云端。")
+    t=region(t,"<div class=\"notice small\">只有在你部署到 HTTPS 网页","<hr class=\"divide\"><div class=\"controlrow\"",'''<div class="notice small">Android 正式版候选使用 Google 系统授权窗口，只读拉取固定课程及生产学习主档。可独立启用下方安全测试进度同步，或导出兼容 JSON。</div>''')
+    t=t.replace("默认使用 drive.file 最小文件权限；跨应用新课读取可选择额外只读权限。多设备冲突时先选择保留哪一版，不会静默覆盖。","生产主档只读；冲突时停止合并，不会覆盖云端。")
     t=region(t,"function currentSettings(){","function canAutoSync","function currentSettings(){return {clientId:'android-native',publicationRead:true};}\n")
     t=region(t,"async function performSync(){","function mergeStates",'''async function performSync(){
  if(!connected)throw Error('请先授权');
@@ -86,8 +91,11 @@ function badge(lang,other=''){''')
     t=t.replace("单课 JSON 优先保存在本机同步队列，自动尝试写入对应科目的独立增量分片。失败保留、可重试，成功必须经过云端回读验证。","单课 JSON 保存在本机，预览版不会上传云端。")
     t=t.replace("手动同步会优先重试待处理课；队列独立保存，不会因云端学习记录刷新而被删除。","待提交课程可导出 JSON；预览版不上传，队列独立保存。")
     t=region(t,"function saveLocalFile(text,name,type='application/json'){","async function importLessons","function saveLocalFile(text,name,type='application/json'){void nativeRpc('export',{text,name}).then(()=>toast('JSON 备份已保存')).catch(err=>toast(err.message));}\n")
+    t=replace_once(t,"生产主档只读；冲突时停止合并，不会覆盖云端。</div></section>","生产主档只读；冲突时停止合并，不会覆盖云端。</div></section>${androidExtrasHtml()}")
+    t=replace_once(t,"function bind(){document.addEventListener('click',async event=>{const t=event.target.closest('button,[data-flip]');if(!t)return;","function bind(){document.addEventListener('click',async event=>{const t=event.target.closest('button,[data-flip]');if(!t)return;if(t.dataset.androidAction){await androidAction(t);return;}")
     t=replace_once(t,"if('serviceWorker' in navigator&&location.protocol==='https:')","if(false&&'serviceWorker' in navigator&&location.protocol==='https:')")
     t=replace_once(t,"bind();render();foreground.start();","bind();nativeWidgetReady=true;render();foreground.start();installAndroidBridge();")
+    t=(root/"android/web/extras-inline.js").read_text(encoding="utf-8")+"\n"+t
     t+="""
 function installAndroidBridge(){
  window.LinguaAndroidOpen=id=>{if(!id){navigate('home');return}if(lessons().some(l=>l.id===id))openLesson(id);else{navigate('library');toast('课程尚未同步，请先同步或导入。')}};
@@ -95,7 +103,9 @@ function installAndroidBridge(){
  new MutationObserver(()=>publishNativeWidget()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-mode']});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')publishNativeWidget()});
  setInterval(publishNativeWidget,60000);
- void nativeRpc('ready').catch(()=>{});
+ void nativeRpc('ready').then(()=>refreshAndroidExtras()).catch(()=>{});
+ setInterval(refreshAndroidExtras,60000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refreshAndroidExtras()});
 }
 """
     file.write_text(t,encoding="utf-8")

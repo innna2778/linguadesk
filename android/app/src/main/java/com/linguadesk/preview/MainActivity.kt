@@ -1,6 +1,8 @@
 package com.linguadesk.preview
 
 import android.app.Activity
+import android.Manifest
+import android.os.Build
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -38,6 +40,8 @@ class MainActivity : ComponentActivity() {
     private var ready=false
     private var pendingLesson: String?=null
     private var pendingAuth: ((Boolean,String)->Unit)?=null
+    private var sandboxAuth=false
+    private var pendingReminder: Pair<String,(Boolean)->Unit>?=null
     private var fileCallback: ValueCallback<Array<Uri>>?=null
     private var pendingExport: Pair<String,(Boolean,String)->Unit>?=null
     private var destroyed=false
@@ -46,6 +50,14 @@ class MainActivity : ComponentActivity() {
         if(result.resultCode!=Activity.RESULT_OK) finishAuth(false,"Google 授权已取消")
         else try { finishAuthorization(Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(result.data)) }
         catch(_: Exception){ finishAuth(false,"Google 授权失败；请检查 Android OAuth 配置") }
+    }
+    private val notificationPermission=registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val job=pendingReminder;pendingReminder=null
+        if(job!=null){
+            if(granted)try{StudyReminder.configure(this,true,job.first);job.second(true)}catch(_:Exception){job.second(false)}
+            else job.second(false)
+        }
+        hideBars()
     }
     private val chooseFile=registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         fileCallback?.onReceiveValue(uri?.let { arrayOf(it) });fileCallback=null; hideBars()
@@ -78,7 +90,7 @@ class MainActivity : ComponentActivity() {
             allowUniversalAccessFromFileURLs=false
             mixedContentMode=WebSettings.MIXED_CONTENT_NEVER_ALLOW
             javaScriptCanOpenWindowsAutomatically=false;setSupportMultipleWindows(false)
-            mediaPlaybackRequiresUserGesture=true
+            mediaPlaybackRequiresUserGesture=false // Only trusted bundled app; persistent user audio toggle.
         }
         // No unsafe addJavascriptInterface fallback. Only bundled main-frame origin can call native.
         if(WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)){
@@ -141,16 +153,28 @@ class MainActivity : ComponentActivity() {
     override fun onResume(){super.onResume();if(::web.isInitialized){web.onResume();hideBars()}}
     override fun onPause(){if(::web.isInitialized)web.onPause();super.onPause()}
     override fun onWindowFocusChanged(hasFocus:Boolean){super.onWindowFocusChanged(hasFocus);if(hasFocus)hideBars()}
-    private fun finishAuth(ok:Boolean,message:String){val callback=pendingAuth;pendingAuth=null;callback?.invoke(ok,message);hideBars()}
+    private fun finishAuth(ok:Boolean,message:String){val callback=pendingAuth;pendingAuth=null;sandboxAuth=false;callback?.invoke(ok,message);hideBars()}
     private fun finishAuthorization(result:AuthorizationResult){
         val token=result.accessToken
+        if(sandboxAuth){
+            @Suppress("DEPRECATION")
+            val account=result.toGoogleSignInAccount()?.account?.name
+            if(token.isNullOrBlank()||account.isNullOrBlank()||!result.grantedScopes.contains(SandboxSync.SCOPE)){
+                finishAuth(false,"测试同步授权未完成");return
+            }
+            try{SandboxSync.enable(this,account);finishAuth(true,"已启用隔离测试同步")}
+            catch(_:Exception){finishAuth(false,"测试同步未启用，请关闭后重试")}
+            return
+        }
         if(token.isNullOrBlank()||!result.grantedScopes.contains(NativeDrive.READ_SCOPE)){finishAuth(false,"未授予 Google Drive 只读权限");return}
         drive.connect(token);finishAuth(true,"已授权只读同步")
     }
-    private fun authorize(callback:(Boolean,String)->Unit){
+    private fun authorize(sandbox:Boolean=false,callback:(Boolean,String)->Unit){
         if(pendingAuth!=null){callback(false,"授权正在进行");return}
-        pendingAuth=callback
-        val req=AuthorizationRequest.builder().setRequestedScopes(listOf(Scope(NativeDrive.READ_SCOPE))).build()
+        pendingAuth=callback;sandboxAuth=sandbox
+        val builder=AuthorizationRequest.builder().setRequestedScopes(listOf(Scope(if(sandbox)SandboxSync.SCOPE else NativeDrive.READ_SCOPE)))
+        if(sandbox)SandboxSync.account(this)?.let{builder.setAccount(android.accounts.Account(it,"com.google"))}
+        val req=builder.build()
         Identity.getAuthorizationClient(this).authorize(req).addOnSuccessListener { result ->
             try{if(result.hasResolution()){
                 val intent=result.pendingIntent ?: error("授权窗口不可用")
@@ -172,6 +196,31 @@ class MainActivity : ComponentActivity() {
             "widget" -> try{WidgetStore.save(this,args.getString("snapshot"));respond(true,true)}catch(_:Exception){respond(false,error="小组件数据格式错误")}
             "authorize" -> authorize { ok,msg -> if(ok)respond(true,true)else respond(false,error=msg) }
             "disconnect" -> {drive.disconnect();respond(true,true)}
+            "sandboxStatus" -> respond(true,SandboxSync.status(this))
+            "sandboxEnable" -> authorize(true){ok,msg->if(ok)respond(true,SandboxSync.status(this))else respond(false,error=msg)}
+            "sandboxDisable" -> {SandboxSync.disable(this);respond(true,SandboxSync.status(this))}
+            "sandboxRead" -> io.execute{
+                try{val p=SandboxSync.progress(this);runOnUiThread{respond(true,p)}}catch(_:Exception){runOnUiThread{respond(false,error="测试进度读取失败，本机未更改")}}
+            }
+            "sandboxOffer" -> {
+                val raw=args.optString("progress")
+                io.execute{try{SandboxSync.offer(this,raw);runOnUiThread{respond(true,true)}}catch(_:Exception){runOnUiThread{respond(false,error="测试进度保存失败，本机未更改")}}}
+            }
+            "sandboxNow" -> {SandboxSync.now(this);respond(true,SandboxSync.status(this))}
+            "reminderStatus" -> respond(true,StudyReminder.status(this))
+            "reminderConfigure" -> {
+                val enable=args.optBoolean("enabled");val time=args.optString("time","15:00")
+                try{
+                    require(time.matches(Regex("[0-9]{2}:[0-9]{2}")));java.time.LocalTime.parse(time)
+                    if(enable&&Build.VERSION.SDK_INT>=33&&!StudyReminder.permitted(this)){
+                        if(pendingReminder!=null){respond(false,error="通知授权正在进行");return}
+                        pendingReminder=time to { ok->if(ok)respond(true,StudyReminder.status(this))else respond(false,error="未授予通知权限") }
+                        notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }else{
+                        StudyReminder.configure(this,enable,time);respond(true,StudyReminder.status(this))
+                    }
+                }catch(_:Exception){respond(false,error="提醒设置未保存，请检查时间与通知权限")}
+            }
             "driveGet" -> {
                 val path=args.optString("path")
                 io.execute { try{val data=drive.get(path);runOnUiThread{respond(true,data)}}catch(e:Exception){runOnUiThread{respond(false,error=e.message?.take(180) ?: "Drive 读取失败")}} }

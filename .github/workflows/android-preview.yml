@@ -1,7 +1,7 @@
 name: LinguaDesk Android preview
 on:
   push:
-    branches: [ "feature/android-native-preview" ]
+    branches: [ "feature/android-native-preview", "android/release-candidate" ]
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,6 +23,7 @@ jobs:
           python3 android/tools/prepare_web.py --repo . --output /tmp/ld-android-assets
           python3 android/tools/verify_bundle.py /tmp/ld-android-assets
           node android/tests/widget-plan.test.mjs
+          node android/tests/sandbox-merge.test.mjs
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools'
@@ -34,4 +35,39 @@ jobs:
         with:
           name: linguadesk-android-preview-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      # The owner must register a permanent public certificate hash and upload
+      # the encrypted repository secrets. No signing credentials in Git.
+      - name: Build fixed-signed release candidate
+        if: github.ref == 'refs/heads/android/release-candidate' && vars.LINGUADESK_SIGNER_SHA256 != ''
+        env:
+          KEYSTORE_B64: ${{ secrets.LINGUADESK_KEYSTORE_B64 }}
+          LINGUADESK_KEYSTORE_PASSWORD: ${{ secrets.LINGUADESK_KEYSTORE_PASSWORD }}
+          EXPECTED_SIGNER: ${{ vars.LINGUADESK_SIGNER_SHA256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$KEYSTORE_B64" && test -n "$LINGUADESK_KEYSTORE_PASSWORD"
+          export LINGUADESK_KEYSTORE_PATH="$RUNNER_TEMP/linguadesk-release.p12"
+          trap 'rm -f "$LINGUADESK_KEYSTORE_PATH"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$LINGUADESK_KEYSTORE_PATH"
+          unset KEYSTORE_B64
+          gradle -p android :app:assembleRelease :app:lintRelease --stacktrace
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/ld-cert.txt"
+          actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/ld-cert.txt" | tr -d ':' | tr '[:upper:]' '[:lower:]')
+          expected=$(printf '%s' "$EXPECTED_SIGNER" | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
+          test "${#expected}" = 64 && test "$actual" = "$expected"
+          cp "$APK" "$RUNNER_TEMP/LinguaDesk-Android-1.0.0-rc.1.apk"
+          (cd "$RUNNER_TEMP"; sha256sum LinguaDesk-Android-1.0.0-rc.1.apk > LinguaDesk-Android-1.0.0-rc.1.apk.sha256)
+      - name: Upload verified signed candidate
+        if: github.ref == 'refs/heads/android/release-candidate' && vars.LINGUADESK_SIGNER_SHA256 != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: linguadesk-android-fixed-signed-rc
+          path: |
+            ${{ runner.temp }}/LinguaDesk-Android-1.0.0-rc.1.apk
+            ${{ runner.temp }}/LinguaDesk-Android-1.0.0-rc.1.apk.sha256
           if-no-files-found: error

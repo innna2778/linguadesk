@@ -33,3 +33,9 @@ assert ':root[data-theme="fluent"][data-mode="light"]{--classic-photo:url("../as
 fixed=(p/"release-166/css/fixed-wallpaper-234.css").read_text()
 assert "position: fixed;" in fixed
 print("PASS: local Aurora day portrait is bundled; theme and mode scope verified")
+
+music=(js/"immersion-global-fullscreen-238.js").read_text()
+assert "audio:o?.audio!==false" in music and "settings.audio=!!want;save()" in music
+assert "if(settings.audio&&!document.hidden)void toggleAudio(true)" in music
+assert "mergeSandboxProgress" in app and "sandboxOffer" in app and "reminderConfigure" in app
+print("PASS: Android-only persisted music and isolated progress/reminder bridge")
