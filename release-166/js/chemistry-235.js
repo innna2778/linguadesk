@@ -2,12 +2,29 @@
 import {htmlSafe as e,gradeAnswer} from './engine.js';
 import {renderReading} from './reading-layout.js';
 import {renderMathText,renderFormulaField} from './math-typeset-12.js';
-import {renderIllustrations,safeSvg} from './lesson-illustrations-20.js';
+import {safeSvg} from './lesson-illustrations-20.js';
 const arr=x=>Array.isArray(x)?x:[];
+// Inert, self-contained images. No remote URLs or course-supplied markup.
+// Scientific SVG is filtered by the established renderer; raster types require
+// an explicit MIME and matching magic bytes, with a bounded encoded length.
+export function chemistryImage(im){
+ if(im?.svg&&!im.raster){const svg=safeSvg(im.svg);return svg?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg):'';}
+ if(!im?.svg&&im?.raster){const {mime,base64}=im.raster;
+  if(!['image/png','image/jpeg','image/webp'].includes(mime)||typeof base64!=='string'||base64.length>2000000||! /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(base64)||base64.length<16)return '';
+  let sample;try{sample=atob(base64.slice(0,24));}catch{return '';}
+  const bytes=[...sample].map(x=>x.charCodeAt(0));
+  const valid=mime==='image/png'?[137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v):mime==='image/jpeg'?bytes[0]===255&&bytes[1]===216&&bytes[2]===255:sample.slice(0,4)==='RIFF'&&sample.slice(8,12)==='WEBP';
+  return valid?'data:'+mime+';base64,'+base64:'';
+ }
+ return '';
+}
+function renderChemIllustrations(l,section){
+ return arr(l.illustrations).filter(x=>x.section===section).map(x=>{const src=chemistryImage(x);return src?'<figure class="panel ld-lesson-illustration" style="margin:12px 0;padding:16px"><h3 style="margin:0 0 12px">'+e(x.title)+'</h3><img loading="lazy" decoding="async" style="display:block;width:100%;max-width:520px;height:auto;margin:auto" alt="'+e(x.title)+'" src="'+e(src)+'"><figcaption class="small muted" style="margin-top:12px;line-height:1.6">'+e(x.caption)+'</figcaption></figure>':'';}).join('');
+}
 export function checkChemistry(l){
  if(l?.lang!=='chem'||l.track==='extension'||l.id!=='chem-chat-'+String(l.number).padStart(2,'0')||!Number.isSafeInteger(l.number)||l.number<1||typeof l.series!=='string'||!/^ch[0-9]{2,}$/.test(l.series)||!Number.isSafeInteger(l.seriesLesson)||l.seriesLesson<1||!arr(l.grammarBlocks).length||!arr(l.vocab).length)throw Error('化学课标识或结构错误：'+l?.id);
  const sections=new Set(['preview',...l.grammarBlocks.map(b=>b.section)]);
- if(l.grammarBlocks.some(b=>!b.section||!b.title||!arr(b.paragraphs).length)||arr(l.illustrations).some(im=>!sections.has(im.section)||!safeSvg(im.svg)||!im.title||!im.caption))throw Error('化学图示或正文格式错误：'+l.id);
+ if(l.grammarBlocks.some(b=>!b.section||!b.title||!arr(b.paragraphs).length)||arr(l.illustrations).some(im=>!sections.has(im.section)||!chemistryImage(im)||!im.title||!im.caption))throw Error('化学图示或正文格式错误：'+l.id);
  for(const q of [l.quiz,...arr(l.extraExercises)]){if(!q?.prompt||!Array.isArray(q.choices)||!q.choices.length||!Array.isArray(q.correctChoices)||!q.correctChoices.length||new Set(q.choices).size!==q.choices.length||new Set(q.correctChoices).size!==q.correctChoices.length||q.correctChoices.some(c=>!q.choices.includes(c))||!['single','multi','true_false'].includes(q.type)||q.type!=='multi'&&q.correctChoices.length!==1||q.type==='multi'&&q.correctChoices.length<2||q.choices.some(c=>typeof q.optionFeedback?.[c]!=='string')||!q.hint)throw Error('化学测验不完整：'+l.id);}
 }
 export function selectedChem(q,input){
@@ -25,9 +42,9 @@ export function chemistryBody(l,{badge,courseLabel,renderQuizzes,renderArchivedS
  const blocks=l.grammarBlocks.map(b=>{
   const table=arr(b.rows).length?'<div class="ld-grammar-table-wrap" tabindex="0" role="region" aria-label="'+e(b.title)+'"><table class="ld-grammar-table"><thead><tr>'+arr(b.headers).map(h=>'<th scope="col">'+renderMathText(h)+'</th>').join('')+'</tr></thead><tbody>'+b.rows.map(row=>'<tr>'+row.map(c=>'<td>'+renderReading(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'';
   const terms=b.section==='concept'?'<div class="vocabgrid">'+l.vocab.map((v,i)=>'<article class="vocab math-vocab"><div class="word">'+renderMathText(v.term)+'</div><p>'+renderReading(v.meaning)+'</p>'+(v.detail?'<small>'+renderReading(v.detail)+'</small>':'')+'<div class="actions"><button class="iconbtn '+(isSaved(l.lang,v.term)?'saved':'')+'" data-addcard="'+e(l.id)+':'+i+'" aria-label="加入概念复习卡">'+(isSaved(l.lang,v.term)?'✓':'＋')+'</button></div></article>').join('')+'</div>':'';
-  return '<h2 class="chapter">'+e(b.title)+'</h2><section class="ld-grammar-card">'+arr(b.paragraphs).map(x=>'<p class="ld-grammar-paragraph">'+renderReading(x)+'</p>').join('')+arr(b.formulas).map(f=>'<div class="ld-grammar-formula">'+renderFormulaField(f)+'</div>').join('')+table+'</section>'+renderIllustrations(l,b.section)+terms;
+  return '<h2 class="chapter">'+e(b.title)+'</h2><section class="ld-grammar-card">'+arr(b.paragraphs).map(x=>'<p class="ld-grammar-paragraph">'+renderReading(x)+'</p>').join('')+arr(b.formulas).map(f=>'<div class="ld-grammar-formula">'+renderFormulaField(f)+'</div>').join('')+table+'</section>'+renderChemIllustrations(l,b.section)+terms;
  }).join('');
  const info=l.chemistry||{};
  const sources=arr(info.sources).map(s=>'<li>'+e(s.label)+' · <span class="small">'+e(s.url)+'</span></li>').join('');
- return '<div class="lessonview mathematics chemistry"><button class="back" data-page="library">← 返回课程库</button><div class="row wrap">'+badge('chem','化学专题')+'<span class="small muted">'+e(courseLabel(l))+' · 约 '+e(l.minutes||15)+' 分钟</span></div><h1 class="title">'+e(l.title)+'</h1><p class="sub">'+e(l.subtitle)+'</p>'+blocks+'<h2 class="chapter">07 · 随堂测试</h2>'+renderQuizzes(l)+'<h2 class="chapter">明日预告</h2><div class="panel"><p>'+renderReading(info.next||'')+'</p><strong>'+renderReading(info.conclusion||'')+'</strong></div>'+renderIllustrations(l,'preview')+(sources?'<details class="panel"><summary>参考资料与图示说明</summary><ul>'+sources+'</ul><p>'+e(l.sourceCaptureNote||'')+'</p></details>':'')+renderArchivedSource(l)+'<div class="controlrow"><button class="btn secondary" data-page="library">返回课程库</button><button class="btn secondary" data-page="cards">复习概念卡 →</button></div></div>';
+ return '<div class="lessonview mathematics chemistry"><button class="back" data-page="library">← 返回课程库</button><div class="row wrap">'+badge('chem','化学专题')+'<span class="small muted">'+e(courseLabel(l))+' · 约 '+e(l.minutes||15)+' 分钟</span></div><h1 class="title">'+e(l.title)+'</h1><p class="sub">'+e(l.subtitle)+'</p>'+blocks+'<h2 class="chapter">07 · 随堂测试</h2>'+renderQuizzes(l)+'<h2 class="chapter">明日预告</h2><div class="panel"><p>'+renderReading(info.next||'')+'</p><strong>'+renderReading(info.conclusion||'')+'</strong></div>'+renderChemIllustrations(l,'preview')+(sources?'<details class="panel"><summary>参考资料与图示说明</summary><ul>'+sources+'</ul><p>'+e(l.sourceCaptureNote||'')+'</p></details>':'')+renderArchivedSource(l)+'<div class="controlrow"><button class="btn secondary" data-page="library">返回课程库</button><button class="btn secondary" data-page="cards">复习概念卡 →</button></div></div>';
 }
