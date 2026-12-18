@@ -56,3 +56,46 @@
     background: var(--ld-rail-tint) !important;
   }
 }
+
+/* Only typography laid directly over scenery: keep the themed foreground
+   unchanged and give each glyph an inverse-luminance, subpixel outer edge.
+   Day and night themes have intentionally dark and light text respectively. */
+:root[data-theme][data-mode="light"]{
+  --ld-exposed-text-edge:#fffef6;
+}
+:root[data-theme][data-mode="dark"]{
+  --ld-exposed-text-edge:#081017;
+}
+/* The direct-child boundaries avoid card copy, formulas, badges, controls
+   with their own surfaces, and the reading toolbar. */
+:root[data-theme][data-mode] :is(
+  .content > :is(.title,.sub,.eyebrow,.blocktitle),
+  .content > .row > :is(.blocktitle,.small.muted),
+  .content > section[aria-label="最新同步课程"] > .row > :is(.blocktitle,.small.muted),
+  .content > .lessonview > :is(.title,.sub,.eyebrow,.back),
+  .content > .lessonview > .row > .small.muted
+){
+  /* Crisp rather than blurred fallback for browsers without paint-order. */
+  text-shadow:
+    -.65px -.65px 0 var(--ld-exposed-text-edge),
+     .65px -.65px 0 var(--ld-exposed-text-edge),
+    -.65px  .65px 0 var(--ld-exposed-text-edge),
+     .65px  .65px 0 var(--ld-exposed-text-edge),
+    -.8px 0 0 var(--ld-exposed-text-edge),
+     .8px 0 0 var(--ld-exposed-text-edge),
+     0 -.8px 0 var(--ld-exposed-text-edge),
+     0  .8px 0 var(--ld-exposed-text-edge);
+}
+@supports ((paint-order:stroke fill) and (-webkit-text-stroke:1px white)){
+  :root[data-theme][data-mode] :is(
+    .content > :is(.title,.sub,.eyebrow,.blocktitle),
+    .content > .row > :is(.blocktitle,.small.muted),
+    .content > section[aria-label="最新同步课程"] > .row > :is(.blocktitle,.small.muted),
+    .content > .lessonview > :is(.title,.sub,.eyebrow,.back),
+    .content > .lessonview > .row > .small.muted
+  ){
+    -webkit-text-stroke:1.6px var(--ld-exposed-text-edge);
+    paint-order:stroke fill;
+    text-shadow:none;
+  }
+}
