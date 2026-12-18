@@ -1,4 +1,4 @@
-# LinguaDesk Android（0.1.0 独立预览）
+# LinguaDesk Android（0.1.1 独立预览）
 
 本工程只在开发分支；不改动 GitHub Pages 网站或用户 Google Drive 数据。应用包名 **com.linguadesk.preview**，与网页版/PWA 存储隔离。
 
@@ -10,6 +10,12 @@
 - GitHub Actions 的 Android preview 工作流仅在独立开发分支构建，不部署网页。
 
 构建时 `tools/prepare_web.py` 复制仓库当前课程引擎、九套主题、壁纸、原创环境音乐及 CSS/JS 资产到生成目录，通过严格锚点只修改 Android 副本。原生 WebView 使用本地 HTTPS 资产，禁用网页 Service Worker；打开应用无需在线访问 GitHub Pages。课程正文仍由用户授权拉取或兼容 JSON 导入，不内置私有档案。新课程不需要重打 APK；网页引擎/壁纸/主题代码更新需重新构建预览 APK。外部图片加载、WebView 语音及第三方 Piper 运行库的离线/兼容性需设备验收（预览 CSP 不允许外部脚本）。
+
+## 0.1.1 外观更新
+
+- Android 启动器图标使用已选的第 5 款「知识星河」原图，按五种屏幕密度输出 PNG。
+- 极光薄雾仅日间使用用户提供的原始 864 × 1536 WebP（不重编码）；固定于视口，宽屏保留完整画幅并使用原有渐变。夜间与其他主题不变。
+- 保留包名及数据结构。GitHub-hosted CI 重新生成的临时 debug 签名可能与先前安装包不同；如覆盖安装提示签名不匹配，请先备份并保留旧 App，不要卸载。后续正式测试应使用固定签名。
 
 ## Google Drive：首版只读保护
 
