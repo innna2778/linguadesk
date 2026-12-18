@@ -83,7 +83,7 @@ class MainActivity : ComponentActivity() {
         // No unsafe addJavascriptInterface fallback. Only bundled main-frame origin can call native.
         if(WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)){
             WebViewCompat.addWebMessageListener(web,"LinguaNative",setOf(ORIGIN)) { _,message,origin,mainFrame,reply ->
-                if(mainFrame && origin.scheme=="https" && origin.host=="appassets.androidplatform.net" && origin.port==-1 && web.url?.startsWith("$ORIGIN/assets/www/")==true)
+                if(mainFrame && PreviewPolicy.isTrustedOrigin(origin.scheme,origin.host,origin.port) && web.url?.startsWith("$ORIGIN/assets/www/")==true)
                     receive(message.data ?: "",reply)
             }
         } else Toast.makeText(this,"请更新 Android System WebView；小组件与原生同步暂不可用",Toast.LENGTH_LONG).show()

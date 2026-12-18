@@ -23,6 +23,7 @@ jobs:
           python3 android/tools/prepare_web.py --repo . --output /tmp/ld-android-assets
           python3 android/tools/verify_bundle.py /tmp/ld-android-assets
           node android/tests/widget-plan.test.mjs
+      - uses: android-actions/setup-android@v3
       - name: Android SDK
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Compile and test debug APK
