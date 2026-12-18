@@ -65,3 +65,10 @@ Google Play services AuthorizationClient 请求 `drive.readonly`，不使用嵌�
 3. GitHub Actions 在 RC 分支 push 时签名、lint、apksigner 校验、比对证书 SHA-256，只有匹配才上传 release candidate APK 和 APK SHA-256。没有指纹变量时只构建 debug 测试包，不发布正式产物。
 4. 在原 Google Cloud 项目增加 Android OAuth 客户端（包名 `com.linguadesk`，SHA-1 为上述 **永久证书**指纹）。保留网页版和预览 OAuth，增加 `https://www.googleapis.com/auth/drive.appdata` 测试授权范围。
 5. 正式签名 RC APK 需要真机验收和明确批准才作为稳定版分发，不部署网页、不修改生产云同步。后续每版递增 versionCode，持续使用同一 p12 和固定证书指纹。
+
+## RC2：独立壁纸热更新
+
+- 发布源为本仓库的 `wallpapers-live` 分支，根目录 `manifest.json` 记录 schema=1、images 中的 theme/mode 键及 sha256/bytes。原图存 `images/<sha256>.webp`。仅修改该分支就能换壁纸，不触发 APK 构建；新版本按当前主题读取。
+- 支持九套主题、日间/夜间各自更新；只下载当前场景。启动、切回前台、切换主题、联网恢复或前台每 5 分钟检查，原生每场景限频一分钟。失败保持最后一张本地有效图，未下载时使用 APK 背景；本机课程、Google OAuth 和进度存储完全隔离。
+- 固定 HTTPS 公共 GitHub 原图源，只允许 6 MiB 以内 WebP，验证长度、SHA-256、4096px/1600 万像素上限及可解码性，原子保存到应用私有目录。禁止重定向及远程代码，CSP 不放宽；只接受已知主题/模式及哈希。Aero Coast 日间新增用户原图作为内置离线兜底。
+- 发布新图：计算原始 WebP 的 SHA-256 和字节数，在同一提交添加哈希文件并更新该键的清单；其他键不变。不得改写已有哈希文件；无效/缺失条目不会删除缓存。回退使用旧哈希即可。

@@ -4,7 +4,7 @@ from pathlib import Path
 import sys, subprocess, json, re
 p=Path(sys.argv[1])/"www"
 js=p/"release-166/js"
-for name in ("app-release234.js","drive-v2-204.js","immersion-global-fullscreen-238.js","native-bridge.js","widget-bridge.js","widget-plan.js"):
+for name in ("app-release234.js","drive-v2-204.js","immersion-global-fullscreen-238.js","native-bridge.js","widget-bridge.js","widget-plan.js","wallpaper-overlay.js"):
     subprocess.run(["node","--input-type=module","--check"],input=(js/name).read_bytes(),check=True)
 app=(js/"app-release234.js").read_text()
 drive=(js/"drive-v2-204.js").read_text()
@@ -39,3 +39,12 @@ assert "audio:o?.audio!==false" in music and "settings.audio=!!want;save()" in m
 assert "if(settings.audio&&!document.hidden)void toggleAudio(true)" in music
 assert "mergeSandboxProgress" in app and "sandboxOffer" in app and "reminderConfigure" in app
 print("PASS: Android-only persisted music and isolated progress/reminder bridge")
+
+# Aero day must remain a bundled fallback even without the live server.
+coast=p/"release-166/assets/wallpapers/aero-coast-day.webp"
+assert coast.read_bytes()[:4]==b"RIFF" and coast.read_bytes()[8:12]==b"WEBP"
+assert scenes["aero/light"]["url"]=="release-166/assets/wallpapers/aero-coast-day.webp"
+assert scenes["aero/dark"]["url"]!=scenes["aero/light"]["url"]
+assert "wallpaper-overlay.js" in (p/"index.html").read_text()
+assert "connect-src 'self'" in (p/"index.html").read_text()
+print("PASS: Aero Coast day fallback, Android wallpaper bridge and unchanged CSP")

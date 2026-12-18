@@ -36,6 +36,8 @@ class MainActivity : ComponentActivity() {
     }
     private lateinit var web: WebView
     private val io=Executors.newSingleThreadExecutor()
+    private val wallpaperIo=Executors.newFixedThreadPool(2)
+    private lateinit var wallpapers: WallpaperStore
     private val drive=NativeDrive()
     private var ready=false
     private var pendingLesson: String?=null
@@ -76,6 +78,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window,false)
+        wallpapers=WallpaperStore(this)
         web=WebView(this)
         setContentView(web)
         hideBars()
@@ -104,7 +107,9 @@ class MainActivity : ComponentActivity() {
                 val uri=request.url
                 val local=uri.scheme=="https" && uri.host=="appassets.androidplatform.net"
                 if(!local)return null
-                return loader.shouldInterceptRequest(uri) ?: WebResourceResponse("text/plain","UTF-8",404,"Not Found",mapOf("Cache-Control" to "no-store"),ByteArrayInputStream(ByteArray(0)))
+                val path=uri.path.orEmpty()
+                val resource=if(path.startsWith("/wallpapers/")) wallpapers.serve(path.removePrefix("/wallpapers/")) else loader.shouldInterceptRequest(uri)
+                return resource ?: WebResourceResponse("text/plain","UTF-8",404,"Not Found",mapOf("Cache-Control" to "no-store"),ByteArrayInputStream(ByteArray(0)))
             }
             override fun shouldOverrideUrlLoading(view: WebView,request: WebResourceRequest): Boolean {
                 val uri=request.url
@@ -150,7 +155,7 @@ class MainActivity : ComponentActivity() {
             hide(WindowInsetsCompat.Type.systemBars())
         }
     }
-    override fun onResume(){super.onResume();if(::web.isInitialized){web.onResume();hideBars()}}
+    override fun onResume(){super.onResume();if(::web.isInitialized){web.onResume();hideBars();web.evaluateJavascript("window.LinguaWallpaper && window.LinguaWallpaper.refresh()",null)}}
     override fun onPause(){if(::web.isInitialized)web.onPause();super.onPause()}
     override fun onWindowFocusChanged(hasFocus:Boolean){super.onWindowFocusChanged(hasFocus);if(hasFocus)hideBars()}
     private fun finishAuth(ok:Boolean,message:String){val callback=pendingAuth;pendingAuth=null;sandboxAuth=false;callback?.invoke(ok,message);hideBars()}
@@ -221,6 +226,15 @@ class MainActivity : ComponentActivity() {
                     }
                 }catch(_:Exception){respond(false,error="提醒设置未保存，请检查时间与通知权限")}
             }
+            "wallpaperCached", "wallpaperRefresh" -> {
+                val key=args.optString("key")
+                if(!WallpaperPolicy.validKey(key)){respond(false,error="不支持的壁纸主题");return}
+                val refresh=req.optString("method")=="wallpaperRefresh"
+                wallpaperIo.execute {
+                    val result=try{if(refresh)wallpapers.refresh(key)else wallpapers.cached(key)}catch(_:Exception){null}
+                    runOnUiThread{respond(true,result)}
+                }
+            }
             "driveGet" -> {
                 val path=args.optString("path")
                 io.execute { try{val data=drive.get(path);runOnUiThread{respond(true,data)}}catch(e:Exception){runOnUiThread{respond(false,error=e.message?.take(180) ?: "Drive 读取失败")}} }
@@ -236,7 +250,7 @@ class MainActivity : ComponentActivity() {
         }
     }
     override fun onDestroy(){
-        destroyed=true;drive.disconnect();io.shutdownNow()
+        destroyed=true;drive.disconnect();io.shutdownNow();wallpaperIo.shutdownNow()
         if(::web.isInitialized){web.stopLoading();web.destroy()}
         super.onDestroy()
     }
