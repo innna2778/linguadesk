@@ -57,7 +57,9 @@ assert html.count('src="icons/linguadesk-native-brand.png"')==2
 assert 'type="image/png"' in html and 'src="icons/icon.svg?v=aero8"' not in html
 assert html.index('night-effects-rc3.js')<html.index('immersion-global-fullscreen-238.js')
 subprocess.run(["node","--check"],input=(js/"night-effects-rc3.js").read_bytes(),check=True)
-assert 'LinguaNightEffects?.draw' in music and "dark&&(id==='frutiger'||id==='aero')" in music
+assert "if(dark)globalThis.LinguaNightEffects?.draw" in music
+assert "if(!dark)for(let i=0;i<7;i++)" in music
+assert "particles.forEach" in music and "paint.arc(p.x,p.y,r,0,Math.PI*2)" in music
 night=p/"release-166/assets/wallpapers/aero-coast-night.webp"
 assert night.read_bytes()[:4]==b"RIFF" and night.read_bytes()[8:12]==b"WEBP"
 assert scenes["aero/dark"]["url"]=="release-166/assets/wallpapers/aero-coast-night.webp"
