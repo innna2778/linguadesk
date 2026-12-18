@@ -1,7 +1,8 @@
-/* Classic scene images are referenced from their original hosts, not redistributed.
-   Local artwork remains a complete offline fallback. */
+/* Classic scenes retain their original external references except the locally
+   bundled original Frutiger night image, which is immediately available offline. */
 :root:is([data-theme="frutiger"],[data-theme="fluent"],[data-theme="aero"])[data-mode]{--classic-photo:var(--signature-art);--classic-position:center;--classic-wash:color-mix(in srgb,var(--paper) 43%,transparent);}
 :root:is([data-theme="frutiger"],[data-theme="fluent"],[data-theme="aero"])[data-mode][data-mode="dark"]{--classic-wash:color-mix(in srgb,var(--paper) 43%,transparent);}
+:root[data-theme="frutiger"][data-mode="dark"]{--classic-photo:url("../assets/wallpapers/frutiger-midnight-city.webp");--classic-position:50% 50%;}
 :root:is([data-theme="frutiger"],[data-theme="fluent"],[data-theme="aero"])[data-mode][data-classic-photo="ready"] body{
  background-image:linear-gradient(115deg,var(--classic-wash) 0%,transparent 75%),var(--classic-photo),var(--signature-art);
  background-size:cover,cover,cover;
@@ -21,6 +22,12 @@
  background-image:linear-gradient(110deg,var(--signature-nav) 4%,color-mix(in srgb,var(--signature-nav) 88%,transparent) 58%,color-mix(in srgb,var(--signature-nav) 46%,transparent)),var(--classic-photo),var(--signature-art);
  background-size:cover,cover,cover;
  background-position:center,var(--classic-position),center;
+}
+/* The new portrait artwork belongs to the continuous viewport layer; avoid
+   a second cropped city inside the home card. Keep the glass surface readable. */
+:root[data-theme="frutiger"][data-mode="dark"][data-classic-photo="ready"] .hero{
+ background-image:linear-gradient(110deg,color-mix(in srgb,var(--signature-nav) 88%,transparent),color-mix(in srgb,var(--signature-nav) 66%,transparent));
+ background-size:cover;
 }
 :root:is([data-theme="frutiger"],[data-theme="fluent"],[data-theme="aero"])[data-mode][data-classic-photo="ready"] .sidebar .asidefoot{background:linear-gradient(90deg,#0009,#0005);border-radius:8px;padding:5px 8px;color:white;}
 #classic-photo-status{font-size:12px;line-height:1.5;color:var(--muted);margin:0 0 12px;}
