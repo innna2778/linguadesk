@@ -48,3 +48,17 @@ assert scenes["aero/dark"]["url"]!=scenes["aero/light"]["url"]
 assert "wallpaper-overlay.js" in (p/"index.html").read_text()
 assert "connect-src 'self'" in (p/"index.html").read_text()
 print("PASS: Aero Coast day fallback, Android wallpaper bridge and unchanged CSP")
+
+# The app-internal brand is copied directly from the native launcher asset.
+html=(p/"index.html").read_text()
+brand=p/"icons/linguadesk-native-brand.png"
+assert brand.read_bytes()[:8]==b"\x89PNG\r\n\x1a\n"
+assert html.count('src="icons/linguadesk-native-brand.png"')==2
+assert 'type="image/png"' in html and 'src="icons/icon.svg?v=aero8"' not in html
+assert html.index('night-effects-rc3.js')<html.index('immersion-global-fullscreen-238.js')
+subprocess.run(["node","--check"],input=(js/"night-effects-rc3.js").read_bytes(),check=True)
+assert 'LinguaNightEffects?.draw' in music and "dark&&(id==='frutiger'||id==='aero')" in music
+night=p/"release-166/assets/wallpapers/aero-coast-night.webp"
+assert night.read_bytes()[:4]==b"RIFF" and night.read_bytes()[8:12]==b"WEBP"
+assert scenes["aero/dark"]["url"]=="release-166/assets/wallpapers/aero-coast-night.webp"
+print("PASS: native brand, night-only effect routing and Aero Coast night fallback")

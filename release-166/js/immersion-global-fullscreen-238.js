@@ -187,7 +187,7 @@ function explicitFullscreen(){
  fullscreenSuppressed=false;fullscreenAutoAttempted=true;enterSystemFullscreen();
 }
 function setFocus(on){focus=!!on;root.dataset.immersionFocus=focus?'on':'off';const b=$('immersion-focus');if(b){b.setAttribute('aria-pressed',String(focus));b.title=focus?'退出沉浸模式 (Esc)':'进入沉浸模式';b.setAttribute('aria-label',b.title);b.querySelector('span').textContent=focus?'退出沉浸':'沉浸';}const exit=$('immersion-exit');if(exit)exit.hidden=!focus;const scrim=$('sidebar-scrim');if(focus&&scrim&&!scrim.hidden){scrim.click()}updateControls()}
-function updateControls(){const spec=themes[theme()],m=$('immersion-motion'),a=$('immersion-audio'),v=$('immersion-volume'),desc=$('immersion-description'),q=$('immersion-quick-audio');if(m){m.checked=settings.motion&&!reduce.matches;m.disabled=!spec||reduce.matches}if(a){a.checked=activeAudio;a.disabled=!spec}if(v){v.value=String(Math.round(settings.volume*100));v.disabled=!spec}const f=$('immersion-focus-setting');if(f)f.checked=focus;if(desc)desc.textContent=spec?spec.motion+' · '+spec.name+(reduce.matches?' · 系统已减少动态效果':''):'九套主题均支持环境动效与独立主题音乐。';if(q){q.disabled=!spec;q.setAttribute('aria-pressed',String(activeAudio));q.setAttribute('aria-label',activeAudio?'关闭主题音乐':'开启主题音乐');q.title=activeAudio?'关闭主题音乐':'开启主题音乐';q.textContent=activeAudio?'♫':'♪'}}
+function updateControls(){const spec=themes[theme()],m=$('immersion-motion'),a=$('immersion-audio'),v=$('immersion-volume'),desc=$('immersion-description'),q=$('immersion-quick-audio');if(m){m.checked=settings.motion&&!reduce.matches;m.disabled=!spec||reduce.matches}if(a){a.checked=activeAudio;a.disabled=!spec}if(v){v.value=String(Math.round(settings.volume*100));v.disabled=!spec}const f=$('immersion-focus-setting');if(f)f.checked=focus;if(desc)desc.textContent=spec?((root.dataset.mode==='dark'&&theme()==='aero')?'蓝紫荧光海浪 · 星砂微闪':(root.dataset.mode==='dark'&&theme()==='frutiger')?'翡翠流萤 · 水岸微光':spec.motion)+' · '+spec.name+(reduce.matches?' · 系统已减少动态效果':''):'九套主题均支持环境动效与独立主题音乐。';if(q){q.disabled=!spec;q.setAttribute('aria-pressed',String(activeAudio));q.setAttribute('aria-label',activeAudio?'关闭主题音乐':'开启主题音乐');q.title=activeAudio?'关闭主题音乐':'开启主题音乐';q.textContent=activeAudio?'♫':'♪'}}
 let canvas,paint,w=0,h=0,particles=[],frame=0,last=0,nextMeteor=0,meteor=null,visualTheme='';
 function resize(){if(!canvas||!paint)return;w=window.innerWidth;h=window.innerHeight;const d=Math.min(devicePixelRatio||1,1.5);canvas.width=Math.max(1,Math.round(w*d));canvas.height=Math.max(1,Math.round(h*d));paint.setTransform(d,0,0,d,0,0);particles=[]}
 function edgeX(){return Math.random()<.7?Math.random()*Math.min(w*.23,250):w*(.88+Math.random()*.12)}
@@ -197,6 +197,8 @@ function draw(now){
  // Cap drawing to about 30fps; idle while the tab is hidden.
  if(last&&now-last<31){frame=requestAnimationFrame(draw);return;}
  if(visualTheme!==id||!particles.length)seed(id);const dt=last?Math.min(.05,(now-last)/1000):.016;last=now;paint.clearRect(0,0,w,h);const dark=root.dataset.mode==='dark';
+ // Night-only replacements bypass every legacy aqua ring/ellipse branch.
+ if(dark&&(id==='frutiger'||id==='aero')&&globalThis.LinguaNightEffects?.draw(paint,id,now,w,h)){frame=requestAnimationFrame(draw);return;}
  particles.forEach((p,i)=>{
   const flicker=.55+.45*Math.sin(now*.0018+p.phase);paint.save();paint.fillStyle=spec.hues[i%3];paint.strokeStyle=spec.hues[i%3];
   if(id==='frutiger'){

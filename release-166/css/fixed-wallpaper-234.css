@@ -43,7 +43,7 @@
    retain their full height at the right, with a smooth paper fade rather
    than magnifying them across the entire landscape viewport. */
 @media (min-aspect-ratio: 4/5) {
-  :root[data-theme="aero"][data-mode="light"] body::before,
+  :root[data-theme="aero"][data-mode] body::before,
   :root[data-managed-wallpaper] body::before,
   :root[data-theme="fluent"][data-mode="light"] body::before,
   :root:is([data-theme="ancient-forest"],[data-theme="volcanic-lava"],[data-theme="golden-autumn"],[data-theme="lunar-surface"],[data-theme="christmas-eve"],[data-theme="starry-universe"])[data-mode] body::before {

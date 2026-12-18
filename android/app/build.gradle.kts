@@ -9,8 +9,8 @@ android {
         applicationId = "com.linguadesk"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.0.0-rc.2"
+        versionCode = 5
+        versionName = "1.0.0-rc.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
@@ -47,6 +47,7 @@ val prepareWeb by tasks.registering(Exec::class) {
     val output = layout.buildDirectory.dir("generated/linguadeskAssets")
     inputs.dir(File(repo, "release-166"))
     inputs.dir(File(repo, "icons"))
+    inputs.file(File(rootDir, "app/src/main/res/mipmap-xxxhdpi/ic_linguadesk.png"))
     inputs.file(File(repo, "index.html"))
     inputs.dir(File(rootDir, "web"))
     inputs.file(File(rootDir, "tools/prepare_web.py"))
