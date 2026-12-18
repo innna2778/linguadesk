@@ -5,7 +5,7 @@ import {publishLesson} from './publication-pub4.js';
 // Stored independently of learner state; failures cannot discard the source lesson.
 export const QUEUE_KEY='linguadesk_lesson_publish_queue_v1';
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-const valid=l=>Boolean(l&&typeof l.id==='string'&&l.id.trim()&&typeof l.lang==='string'&&Number.isInteger(l.number)&&l.number>0&&l.kind==='chat-original'&&hasApprovedSource(l)&&[l.sourceContent,l.sourceRaw].some(x=>typeof x==='string'&&x.trim())&&Array.isArray(l.vocab)&&l.vocab.length&&Array.isArray(l.dialogue)&&l.quiz&&Array.isArray(l.quiz.choices));
+const valid=l=>Boolean(l&&typeof l.id==='string'&&l.id.trim()&&typeof l.lang==='string'&&Number.isInteger(l.number)&&(l.number>0||l.lang==='chem'&&l.track==='extension'&&l.number===0)&&l.kind==='chat-original'&&hasApprovedSource(l)&&[l.sourceContent,l.sourceRaw].some(x=>typeof x==='string'&&x.trim())&&Array.isArray(l.vocab)&&l.vocab.length&&Array.isArray(l.dialogue)&&l.quiz&&Array.isArray(l.quiz.choices));
 let db=null,cache=[];
 export async function initQueue(store){db=store;cache=await db.queue()}
 export function queueItems(){return structuredClone(cache)}
