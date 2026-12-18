@@ -1,0 +1,194 @@
+package com.linguadesk.preview
+
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.webkit.*
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.webkit.WebViewAssetLoader
+import androidx.webkit.WebViewClientCompat
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
+import androidx.webkit.JavaScriptReplyProxy
+import com.google.android.gms.auth.api.identity.AuthorizationRequest
+import com.google.android.gms.auth.api.identity.AuthorizationResult
+import com.google.android.gms.auth.api.identity.Identity
+import com.google.android.gms.common.api.Scope
+import org.json.JSONObject
+import java.io.ByteArrayInputStream
+import java.util.concurrent.Executors
+
+class MainActivity : ComponentActivity() {
+    companion object {
+        private const val ORIGIN="https://appassets.androidplatform.net"
+        private const val ENTRY="$ORIGIN/assets/www/index.html"
+        private const val MAX_EXPORT=24*1024*1024
+    }
+    private lateinit var web: WebView
+    private val io=Executors.newSingleThreadExecutor()
+    private val drive=NativeDrive()
+    private var ready=false
+    private var pendingLesson: String?=null
+    private var pendingAuth: ((Boolean,String)->Unit)?=null
+    private var fileCallback: ValueCallback<Array<Uri>>?=null
+    private var pendingExport: Pair<String,(Boolean,String)->Unit>?=null
+    private var destroyed=false
+
+    private val authResult=registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        if(result.resultCode!=Activity.RESULT_OK) finishAuth(false,"Google 授权已取消")
+        else try { finishAuthorization(Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(result.data)) }
+        catch(_: Exception){ finishAuth(false,"Google 授权失败；请检查 Android OAuth 配置") }
+    }
+    private val chooseFile=registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        fileCallback?.onReceiveValue(uri?.let { arrayOf(it) });fileCallback=null; hideBars()
+    }
+    private val createFile=registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        val job=pendingExport;pendingExport=null
+        if(job!=null){
+            if(uri==null)job.second(false,"已取消导出")
+            else io.execute {
+                try { contentResolver.openOutputStream(uri,"w")?.use { it.write(job.first.toByteArray(Charsets.UTF_8)) } ?: error("无法写入")
+                    runOnUiThread{job.second(true,"备份已保存")} }
+                catch(_: Exception){runOnUiThread{job.second(false,"备份保存失败")}}
+            }
+        };hideBars()
+    }
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window,false)
+        web=WebView(this)
+        setContentView(web)
+        hideBars()
+        pendingLesson=lessonFrom(intent)
+        val loader=WebViewAssetLoader.Builder().addPathHandler("/assets/",WebViewAssetLoader.AssetsPathHandler(this)).build()
+        web.settings.apply {
+            javaScriptEnabled=true;domStorageEnabled=true
+            allowFileAccess=false;allowContentAccess=true // SAF-selected URI only; content navigation is blocked
+            @Suppress("DEPRECATION")
+            allowFileAccessFromFileURLs=false
+            @Suppress("DEPRECATION")
+            allowUniversalAccessFromFileURLs=false
+            mixedContentMode=WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            javaScriptCanOpenWindowsAutomatically=false;setSupportMultipleWindows(false)
+            mediaPlaybackRequiresUserGesture=true
+        }
+        // No unsafe addJavascriptInterface fallback. Only bundled main-frame origin can call native.
+        if(WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)){
+            WebViewCompat.addWebMessageListener(web,"LinguaNative",setOf(ORIGIN)) { _,message,origin,mainFrame,reply ->
+                if(mainFrame && origin.scheme=="https" && origin.host=="appassets.androidplatform.net" && origin.port==-1 && web.url?.startsWith("$ORIGIN/assets/www/")==true)
+                    receive(message.data ?: "",reply)
+            }
+        } else Toast.makeText(this,"请更新 Android System WebView；小组件与原生同步暂不可用",Toast.LENGTH_LONG).show()
+        web.webViewClient=object: WebViewClientCompat(){
+            override fun shouldInterceptRequest(view: WebView,request: WebResourceRequest): WebResourceResponse? {
+                val uri=request.url
+                val local=uri.scheme=="https" && uri.host=="appassets.androidplatform.net"
+                if(!local)return null
+                return loader.shouldInterceptRequest(uri) ?: WebResourceResponse("text/plain","UTF-8",404,"Not Found",mapOf("Cache-Control" to "no-store"),ByteArrayInputStream(ByteArray(0)))
+            }
+            override fun shouldOverrideUrlLoading(view: WebView,request: WebResourceRequest): Boolean {
+                val uri=request.url
+                if(uri.scheme=="https" && uri.host=="appassets.androidplatform.net" && uri.path?.startsWith("/assets/www/")==true)return false
+                if(request.isForMainFrame && request.hasGesture() && uri.scheme=="https"){
+                    try{startActivity(Intent(Intent.ACTION_VIEW,uri))}catch(_:Exception){}
+                }
+                return true
+            }
+            override fun onPageStarted(view: WebView,url: String?,favicon: android.graphics.Bitmap?){ready=false;super.onPageStarted(view,url,favicon)}
+            override fun onReceivedSslError(view: WebView,handler: SslErrorHandler,error: android.net.http.SslError){handler.cancel()}
+        }
+        web.webChromeClient=object: WebChromeClient(){
+            override fun onShowFileChooser(view: WebView,callback: ValueCallback<Array<Uri>>,params: WebChromeClient.FileChooserParams): Boolean {
+                fileCallback?.onReceiveValue(null);fileCallback=callback
+                chooseFile.launch(arrayOf("application/json","text/plain","application/octet-stream"));return true
+            }
+            override fun onPermissionRequest(request: PermissionRequest){request.deny()}
+        }
+        onBackPressedDispatcher.addCallback(this,object: OnBackPressedCallback(true){
+            override fun handleOnBackPressed(){
+                if(!ready){moveTaskToBack(true);return}
+                web.evaluateJavascript("window.LinguaAndroidBack ? window.LinguaAndroidBack() : false") { result ->
+                    if(result!="true")moveTaskToBack(true)
+                    hideBars()
+                }
+            }
+        })
+        web.loadUrl(ENTRY)
+    }
+    private fun lessonFrom(intent:Intent?): String? = intent?.getStringExtra("widgetLesson")?.takeIf { it.isEmpty()||Regex("[A-Za-z0-9_-]{1,120}").matches(it) }
+    override fun onNewIntent(intent:Intent){super.onNewIntent(intent);setIntent(intent);pendingLesson=lessonFrom(intent);deliverLesson();hideBars()}
+    private fun deliverLesson(){
+        val lesson=pendingLesson ?: return
+        if(!ready)return
+        pendingLesson=null
+        web.evaluateJavascript("window.LinguaAndroidOpen && window.LinguaAndroidOpen("+JSONObject.quote(lesson)+")",null)
+    }
+    private fun hideBars(){
+        if(!::web.isInitialized||isFinishing)return
+        WindowCompat.getInsetsController(window,web).apply{
+            systemBarsBehavior=WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+    override fun onResume(){super.onResume();if(::web.isInitialized){web.onResume();hideBars()}}
+    override fun onPause(){if(::web.isInitialized)web.onPause();super.onPause()}
+    override fun onWindowFocusChanged(hasFocus:Boolean){super.onWindowFocusChanged(hasFocus);if(hasFocus)hideBars()}
+    private fun finishAuth(ok:Boolean,message:String){val callback=pendingAuth;pendingAuth=null;callback?.invoke(ok,message);hideBars()}
+    private fun finishAuthorization(result:AuthorizationResult){
+        val token=result.accessToken
+        if(token.isNullOrBlank()||!result.grantedScopes.contains(NativeDrive.READ_SCOPE)){finishAuth(false,"未授予 Google Drive 只读权限");return}
+        drive.connect(token);finishAuth(true,"已授权只读同步")
+    }
+    private fun authorize(callback:(Boolean,String)->Unit){
+        if(pendingAuth!=null){callback(false,"授权正在进行");return}
+        pendingAuth=callback
+        val req=AuthorizationRequest.builder().setRequestedScopes(listOf(Scope(NativeDrive.READ_SCOPE))).build()
+        Identity.getAuthorizationClient(this).authorize(req).addOnSuccessListener { result ->
+            try{if(result.hasResolution()){
+                val intent=result.pendingIntent ?: error("授权窗口不可用")
+                authResult.launch(IntentSenderRequest.Builder(intent).build())
+            } else finishAuthorization(result)}catch(_:Exception){finishAuth(false,"授权窗口无法打开")}
+        }.addOnFailureListener{finishAuth(false,"Google 授权不可用，请确认同项目 Android OAuth 客户端和签名配置")}
+    }
+    private fun receive(raw:String,reply:JavaScriptReplyProxy){
+        if(raw.length>MAX_EXPORT*2)return
+        val req=try{JSONObject(raw)}catch(_:Exception){return}
+        val id=req.optString("id").takeIf{it.length in 1..80}?:return
+        val args=req.optJSONObject("args")?:JSONObject()
+        fun respond(ok:Boolean,value:Any?=null,error:String?=null){
+            if(destroyed)return
+            try{reply.postMessage(JSONObject().put("id",id).put("ok",ok).put("value",value?:JSONObject.NULL).put("error",error?:JSONObject.NULL).toString())}catch(_:Exception){}
+        }
+        when(req.optString("method")){
+            "ready" -> {ready=true;respond(true,true);web.post{deliverLesson()}}
+            "widget" -> try{WidgetStore.save(this,args.getString("snapshot"));respond(true,true)}catch(_:Exception){respond(false,error="小组件数据格式错误")}
+            "authorize" -> authorize { ok,msg -> if(ok)respond(true,true)else respond(false,error=msg) }
+            "disconnect" -> {drive.disconnect();respond(true,true)}
+            "driveGet" -> {
+                val path=args.optString("path")
+                io.execute { try{val data=drive.get(path);runOnUiThread{respond(true,data)}}catch(e:Exception){runOnUiThread{respond(false,error=e.message?.take(180) ?: "Drive 读取失败")}} }
+            }
+            "export" -> {
+                if(pendingExport!=null){respond(false,error="请先完成当前导出");return}
+                val text=args.optString("text");val name=args.optString("name").take(120).replace(Regex("[/\\\\]"),"_")
+                if(text.toByteArray().size>MAX_EXPORT||!name.endsWith(".json")){respond(false,error="预览版仅允许 24MB 以内 JSON 导出");return}
+                pendingExport=text to { ok,msg -> if(ok)respond(true,msg)else respond(false,error=msg) }
+                try{createFile.launch(name)}catch(_:Exception){pendingExport=null;respond(false,error="文件保存窗口无法打开")}
+            }
+            else->respond(false,error="不支持的原生操作")
+        }
+    }
+    override fun onDestroy(){
+        destroyed=true;drive.disconnect();io.shutdownNow()
+        if(::web.isInitialized){web.stopLoading();web.destroy()}
+        super.onDestroy()
+    }
+}

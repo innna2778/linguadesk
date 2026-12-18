@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">LinguaDesk 预览</string>
+    <string name="progress_widget">今日学习进度</string>
+    <string name="course_widget">今日课程清单</string>
+    <string name="widget_empty">打开学习台同步或导入课程</string>
+    <string name="widget_open">继续学习</string>
+</resources>
