@@ -4,6 +4,10 @@
     "aero/light": {
       "sha256": "3ad0127a4982192b0c4bc91c9be65505bbf02588542f4eb245e87dc7f0ec5b52",
       "bytes": 201174
+    },
+    "aero/dark": {
+      "sha256": "c77f175b24c770382f71eaa297b4289b052e4d8003506eb01e1811367b3bb4f5",
+      "bytes": 247060
     }
   }
 }
