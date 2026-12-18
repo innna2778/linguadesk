@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+"""Offline static smoke checks on generated assets; no Google account access."""
+from pathlib import Path
+import sys, subprocess, json, re
+p=Path(sys.argv[1])/"www"
+js=p/"release-166/js"
+for name in ("app-release234.js","drive-v2-204.js","immersion-global-fullscreen-238.js","native-bridge.js","widget-bridge.js","widget-plan.js"):
+    subprocess.run(["node","--input-type=module","--check"],input=(js/name).read_bytes(),check=True)
+app=(js/"app-release234.js").read_text()
+drive=(js/"drive-v2-204.js").read_text()
+assert "if(false&&'serviceWorker'" in app
+assert "window.LinguaAndroidOpen" in app
+assert "await replaceLocal(merged)" in app
+assert "await drive.pushData(next" not in app
+assert "await drive.copyDataBackup(" not in app
+assert "nativeRpc('driveGet'" in drive
+assert "&&path.startsWith" not in drive
+assert "options.method||'GET'" in drive
+assert "initTokenClient" not in drive
+assert "Content-Security-Policy" in (p/"index.html").read_text()
+print("PASS: generated Android bundle parses; native read-only path and widget bridge present")
+
+# Verify that the new theme is a local full-resolution raster asset and stays day-only.
+wall=p/"release-166/assets/wallpapers/fluent-aurora-day.webp"
+data=wall.read_bytes()
+assert data[:4]==b"RIFF" and data[8:12]==b"WEBP"
+scenes=json.loads(re.search(r"const refs=(\{.*\});", (js/"classic-scenes-232.js").read_text()).group(1))
+assert scenes["fluent/light"]["url"]=="release-166/assets/wallpapers/fluent-aurora-day.webp"
+assert scenes["fluent/dark"]["url"]!=scenes["fluent/light"]["url"]
+assert sum(s["url"]==scenes["fluent/light"]["url"] for s in scenes.values())==1
+css=(p/"release-166/css/classic-scenes-232.css").read_text()
+assert ':root[data-theme="fluent"][data-mode="light"]{--classic-photo:url("../assets/wallpapers/fluent-aurora-day.webp")' in css
+fixed=(p/"release-166/css/fixed-wallpaper-234.css").read_text()
+assert "position: fixed;" in fixed
+print("PASS: local Aurora day portrait is bundled; theme and mode scope verified")

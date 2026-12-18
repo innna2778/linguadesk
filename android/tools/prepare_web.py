@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""Generate the isolated Android web bundle from the checked-out production engine.
+Fail closed if an upstream source anchor changes; never write into the root site."""
+from pathlib import Path
+import argparse, shutil, re
+
+def replace_once(text, old, new):
+    if text.count(old) != 1:
+        raise RuntimeError("Android overlay requires review: anchor count %s for %s" % (text.count(old),old[:130]))
+    return text.replace(old,new,1)
+
+def region(text, start, end, new):
+    if text.count(start)!=1: raise RuntimeError("Android overlay anchor: "+start)
+    i=text.index(start); j=text.index(end,i)
+    return text[:i]+new+text[j:]
+
+def prepare(repo, output):
+    root=Path(repo).resolve(); out=Path(output).resolve()/"www"
+    if out==root or root in out.parents and out.parts[:len(root.parts)+1]!=(*root.parts,"android"):
+        raise RuntimeError("Output must be outside the source tree or in android/")
+    if out.exists(): shutil.rmtree(out)
+    out.mkdir(parents=True)
+    shutil.copytree(root/"release-166",out/"release-166")
+    shutil.copytree(root/"icons",out/"icons")
+    js=out/"release-166/js"
+    for p in (root/"android/web").glob("*.mjs"): (js/(p.stem+".js")).write_text(p.read_text(encoding="utf-8").replace(".mjs", ".js"),encoding="utf-8")
+    # Deliberately no web service worker or remote scripts; app update replaces APK assets.
+    index=(root/"index.html").read_text(encoding="utf-8")
+    csp="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' data: blob: https:; worker-src 'self' blob:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'"
+    index=replace_once(index,'<meta charset="utf-8">','<meta charset="utf-8">\n  <meta http-equiv="Content-Security-Policy" content="'+csp+'">')
+    index=re.sub(r'<link rel="manifest"[^>]*>','',index)
+    index=index.replace('LinguaDesk · v2.3.8','LinguaDesk Android · 0.1.1 预览')
+    index=index.replace('>进入系统全屏</button>',' disabled>Android 原生全屏</button>')
+    (out/"index.html").write_text(index,encoding="utf-8")
+    # Keep latest ambience and focus features, hand native full screen to Activity.
+    file=js/"immersion-global-fullscreen-238.js"
+    t=file.read_text(encoding="utf-8")
+    t=region(t,"function fullscreenAvailable(){","function fullscreenFailed(){","function fullscreenAvailable(){return false;}\nfunction updateFullscreenControl(){const b=$('system-fullscreen');if(b){b.disabled=true;b.textContent='Android 原生全屏';}}\n")
+    file.write_text(t,encoding="utf-8")
+    # Retain existing Drive public APIs/IDs but issue only native GET requests.
+    file=js/"drive-v2-204.js"
+    t=file.read_text(encoding="utf-8")
+    t="import {nativeRpc} from './native-bridge.js';\n"+t
+    t=region(t,"export function prepareAuthorization(){","function escapeQuery",'''export function prepareAuthorization(){return Promise.resolve();}
+export async function authorize(clientId,{publicationRead=false}={}){
+ if(!publicationRead)throw Error('预览版只支持 Google Drive 只读授权');
+ await nativeRpc('authorize');session={key:'android-native',read:true,expiresAt:Date.now()+15*60*1000};
+}
+export function isAuthorized(){return !!session&&Date.now()+2000<session.expiresAt;}
+export function disconnect(){session=null;void nativeRpc('disconnect').catch(()=>{});}
+async function api(path,options={}){
+ if((options.method||'GET').toUpperCase()!=='GET'||path.startsWith('http'))throw Error('Android 预览版不允许写入云端');
+ if(!isAuthorized())throw Error('Google 授权已过期，请点手动同步续连');
+ try{return await nativeRpc('driveGet',{path});}catch(err){if(String(err.message).includes('授权'))session=null;throw err;}
+}
+''')
+    file.write_text(t,encoding="utf-8")
+    file=js/"app-release234.js"
+    t=file.read_text(encoding="utf-8")
+    t="import {nativeRpc} from './native-bridge.js';\nimport {publishWidget} from './widget-bridge.js';\nlet nativeWidgetReady=false;\n"+t
+    t=replace_once(t,"let authConfig=JSON.parse(localStorage.getItem(DRIVE_CONFIG_KEY)||'{}');","let authConfig={clientId:'android-native',publicationRead:true};")
+    t=replace_once(t,"function updateBadge(){","function updateBadge(){if(nativeWidgetReady)publishNativeWidget();")
+    t=replace_once(t,"function badge(lang,other=''){",'''function publishNativeWidget(){publishWidget({date:dateLocal(),rows:lessons(),completed:state.completed,rotation:rotationLanguage(state.settings),theme:document.documentElement.dataset.theme,mode:document.documentElement.dataset.mode,languageName:langName});}
+function badge(lang,other=''){''')
+    t=region(t,"<div class=\"notice small\">只有在你部署到 HTTPS 网页","<hr class=\"divide\"><div class=\"controlrow\"",'''<div class="notice small">Android 预览版使用 Google 系统授权窗口，只读拉取固定的课程和学习进度主档。本机练习正常保存但不会上传；可导出兼容 JSON 备份。</div>''')
+    t=t.replace("默认使用 drive.file 最小文件权限；跨应用新课读取可选择额外只读权限。多设备冲突时先选择保留哪一版，不会静默覆盖。","本预览版云端只读；冲突时停止合并，不会覆盖云端。")
+    t=region(t,"function currentSettings(){","function canAutoSync","function currentSettings(){return {clientId:'android-native',publicationRead:true};}\n")
+    t=region(t,"async function performSync(){","function mergeStates",'''async function performSync(){
+ if(!connected)throw Error('请先授权');
+ const remote=await drive.findData(),baseline=await drive.getMetadata(remote.id),raw=await drive.readData(remote.id),stamp=await drive.getMetadata(remote.id);
+ if(baseline.modifiedTime!==stamp.modifiedTime||baseline.size!==stamp.size||baseline.md5Checksum!==stamp.md5Checksum||raw?.app!=='LinguaDesk'||!Array.isArray(raw.state?.customLessons)||!Array.isArray(raw.lessonArchive))throw Error('旧档案变动或结构异常，本次未合并');
+ const local=await store.fullState(),cloud=normalizeState(raw.state);for(const l of cloud.customLessons)checkConflict(local.customLessons,l);
+ const merged=mergeStates(local,cloud);if((local.updatedAt||0)<=(cloud.updatedAt||0))merged.settings=cloud.settings;
+ merged.updatedAt=Math.max(local.updatedAt||0,cloud.updatedAt||0);
+ await replaceLocal(merged);
+ const added=await pullPublished();if(!recentRows(recentBatch,lessons()).length)await initRecent();
+ syncMeta={id:remote.id,lastSync:Date.now(),lastLocalStamp:state.updatedAt,lastRemoteStamp:raw.state.updatedAt||0};localStorage.setItem(SYNC_KEY,JSON.stringify(syncMeta));return added;
+}
+''')
+    t=replace_once(t,"if(pendingCount())await retryPending();return performSync();","return performSync();")
+    t=replace_once(t,"!syncBusy&&!importing&&!pendingCount()&&page","!syncBusy&&!importing&&page")
+    t=region(t,"async function retryPending(){","async function handleAnswerSubmit","async function retryPending(){throw Error('Android 预览版只读；待上传课程保存在本机，请导出 JSON。');}\n")
+    t=t.replace("学习进度已同步。","云端进度已读取，本机修改未上传。")
+    t=t.replace('data-v2-migrate="1" ${connected&&!syncBusy?\'\':\'disabled\'}>构建并验证云端分科快照','data-v2-migrate="1" disabled>云端快照构建（预览版禁用）')
+    t=t.replace('data-queue-retry="1" ${connected&&pendingCount()?\'\':\'disabled\'}>↻ 重试待同步课程','data-queue-retry="1" disabled>云端上传（预览版禁用）')
+    t=t.replace("单课 JSON 优先保存在本机同步队列，自动尝试写入对应科目的独立增量分片。失败保留、可重试，成功必须经过云端回读验证。","单课 JSON 保存在本机，预览版不会上传云端。")
+    t=t.replace("手动同步会优先重试待处理课；队列独立保存，不会因云端学习记录刷新而被删除。","待提交课程可导出 JSON；预览版不上传，队列独立保存。")
+    t=region(t,"function saveLocalFile(text,name,type='application/json'){","async function importLessons","function saveLocalFile(text,name,type='application/json'){void nativeRpc('export',{text,name}).then(()=>toast('JSON 备份已保存')).catch(err=>toast(err.message));}\n")
+    t=replace_once(t,"if('serviceWorker' in navigator&&location.protocol==='https:')","if(false&&'serviceWorker' in navigator&&location.protocol==='https:')")
+    t=replace_once(t,"bind();render();foreground.start();","bind();nativeWidgetReady=true;render();foreground.start();installAndroidBridge();")
+    t+="""
+function installAndroidBridge(){
+ window.LinguaAndroidOpen=id=>{if(!id){navigate('home');return}if(lessons().some(l=>l.id===id))openLesson(id);else{navigate('library');toast('课程尚未同步，请先同步或导入。')}};
+ window.LinguaAndroidBack=()=>{const dialogs=document.querySelectorAll('dialog[open]');if(dialogs.length){dialogs[dialogs.length-1].close();return true}if(window.LinguaImmersion?.get().focus){window.LinguaImmersion.setFocus(false);return true}if(page==='lesson'){navigate('library');return true}if(page!=='home'){navigate('home');return true}return false};
+ new MutationObserver(()=>publishNativeWidget()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-mode']});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')publishNativeWidget()});
+ setInterval(publishNativeWidget,60000);
+ void nativeRpc('ready').catch(()=>{});
+}
+"""
+    file.write_text(t,encoding="utf-8")
+    print("Generated Android assets:",out)
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser();p.add_argument("--repo",required=True);p.add_argument("--output",required=True)
+    a=p.parse_args();prepare(a.repo,a.output)
