@@ -35,6 +35,7 @@ class MainActivity : ComponentActivity() {
         private const val MAX_EXPORT=24*1024*1024
     }
     private lateinit var web: WebView
+    private lateinit var nativeSpeech: NativeSpeech
     private val io=Executors.newSingleThreadExecutor()
     private val wallpaperIo=Executors.newFixedThreadPool(2)
     private lateinit var wallpapers: WallpaperStore
@@ -79,6 +80,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window,false)
         wallpapers=WallpaperStore(this)
+        nativeSpeech=NativeSpeech(this)
+        nativeSpeech.warm()
         web=WebView(this)
         setContentView(web)
         hideBars()
@@ -119,7 +122,7 @@ class MainActivity : ComponentActivity() {
                 }
                 return true
             }
-            override fun onPageStarted(view: WebView,url: String?,favicon: android.graphics.Bitmap?){ready=false;super.onPageStarted(view,url,favicon)}
+            override fun onPageStarted(view: WebView,url: String?,favicon: android.graphics.Bitmap?){ready=false;nativeSpeech.stop();super.onPageStarted(view,url,favicon)}
             override fun onReceivedSslError(view: WebView,handler: SslErrorHandler,error: android.net.http.SslError){handler.cancel()}
         }
         web.webChromeClient=object: WebChromeClient(){
@@ -155,8 +158,8 @@ class MainActivity : ComponentActivity() {
             hide(WindowInsetsCompat.Type.systemBars())
         }
     }
-    override fun onResume(){super.onResume();ThemeMusicService.foregroundUi=true;if(::web.isInitialized){web.onResume();hideBars();web.evaluateJavascript("window.LinguaWallpaper && window.LinguaWallpaper.refresh()",null)}}
-    override fun onPause(){ThemeMusicService.foregroundUi=false;if(::web.isInitialized)web.onPause();super.onPause()}
+    override fun onResume(){super.onResume();ThemeMusicService.foregroundUi=true;if(::web.isInitialized){web.onResume();hideBars();web.evaluateJavascript("window.LinguaWallpaper && window.LinguaWallpaper.refresh(); window.dispatchEvent(new Event('ld-tts-resume'))",null)}}
+    override fun onPause(){ThemeMusicService.foregroundUi=false;if(::nativeSpeech.isInitialized)nativeSpeech.stop();if(::web.isInitialized)web.onPause();super.onPause()}
     override fun onWindowFocusChanged(hasFocus:Boolean){super.onWindowFocusChanged(hasFocus);if(hasFocus){hideBars();if(::web.isInitialized)web.evaluateJavascript("window.LinguaImmersion?.refreshMusic?.()",null)}}
     private fun finishAuth(ok:Boolean,message:String){val callback=pendingAuth;pendingAuth=null;sandboxAuth=false;callback?.invoke(ok,message);hideBars()}
     private fun finishAuthorization(result:AuthorizationResult){
@@ -199,6 +202,13 @@ class MainActivity : ComponentActivity() {
         when(req.optString("method")){
             "musicSet" -> try{ThemeMusicService.configure(this,args);respond(true,true)}catch(_:Exception){respond(false,error="原生音乐暂不可用，请返回学习台后重试")}
             "musicStatus" -> respond(true,ThemeMusicService.state())
+            "ttsVoices" -> nativeSpeech.info { respond(true,it) }
+            "ttsSpeak" -> nativeSpeech.speak(args.optString("text"),args.optString("locale"),args.optString("voice"),
+                args.optDouble("rate",1.0),args.optDouble("pitch",1.0)) { error ->
+                if(error==null)respond(true,true)else respond(false,error=error)
+            }
+            "ttsStop" -> {nativeSpeech.stop();respond(true,true)}
+            "ttsSettings" -> if(nativeSpeech.openSettings())respond(true,true)else respond(false,error="请在手机设置中搜索「文字转语音」或「文本转语音」")
             "hardwareStatus" -> respond(true,JSONObject().put("accelerated",web.isHardwareAccelerated))
             "ready" -> {ready=true;respond(true,true);web.post{deliverLesson()}}
             "widget" -> try{WidgetStore.save(this,args.getString("snapshot"));respond(true,true)}catch(_:Exception){respond(false,error="小组件数据格式错误")}
@@ -253,7 +263,7 @@ class MainActivity : ComponentActivity() {
         }
     }
     override fun onDestroy(){
-        destroyed=true;drive.disconnect();io.shutdownNow();wallpaperIo.shutdownNow()
+        destroyed=true;if(::nativeSpeech.isInitialized)nativeSpeech.close();drive.disconnect();io.shutdownNow();wallpaperIo.shutdownNow()
         if(::web.isInitialized){web.stopLoading();web.destroy()}
         super.onDestroy()
     }

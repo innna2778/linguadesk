@@ -25,6 +25,7 @@ def prepare(repo, output):
     shutil.copyfile(root/"android/app/src/main/res/mipmap-xxxhdpi/ic_linguadesk.png",out/"icons/linguadesk-native-brand.png")
     js=out/"release-166/js"
     for p in (root/"android/web").glob("*.mjs"): (js/(p.stem+".js")).write_text(p.read_text(encoding="utf-8").replace(".mjs", ".js"),encoding="utf-8")
+    shutil.copyfile(js/"voice-settings-android.js",js/"voice-settings-233.js")
     # Deliberately no web service worker or remote scripts; app update replaces APK assets.
     index=(root/"index.html").read_text(encoding="utf-8")
     index=replace_once(index,'<link rel="icon" href="icons/icon.svg?v=aero8" type="image/svg+xml">','<link rel="icon" href="icons/linguadesk-native-brand.png" type="image/png">')
@@ -35,7 +36,8 @@ def prepare(repo, output):
     csp="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' data: blob: https:; worker-src 'self' blob:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'"
     index=replace_once(index,'<meta charset="utf-8">','<meta charset="utf-8">\n  <meta http-equiv="Content-Security-Policy" content="'+csp+'">')
     index=re.sub(r'<link rel="manifest"[^>]*>','',index)
-    index=index.replace('LinguaDesk · v2.3.8','LinguaDesk Android · 1.0.0 RC9')
+    index=index.replace('LinguaDesk · v2.3.8','LinguaDesk Android · 1.0.0 RC10')
+    index=replace_once(index,'<button class="btn secondary" id="voice-reset" type="button">恢复默认</button>','<button class="btn secondary" id="voice-reset" type="button">恢复默认</button><button class="btn secondary" id="voice-native-settings" type="button">系统语音包设置</button>')
     index=index.replace('>进入系统全屏</button>',' disabled>Android 原生全屏</button>')
     index=replace_once(index,'<script type="module" src="release-166/js/app-release234.js"></script>', '<script type="module" src="release-166/js/app-release234.js"></script>\n  <script type="module" src="release-166/js/wallpaper-overlay.js"></script>')
     index=replace_once(index,'</head>','<link rel="stylesheet" href="release-166/css/performance-rc8.css">\n<script defer src="release-166/js/performance-rc8.js"></script>\n</head>')

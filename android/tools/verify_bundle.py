@@ -4,7 +4,7 @@ from pathlib import Path
 import sys, subprocess, json, re
 p=Path(sys.argv[1])/"www"
 js=p/"release-166/js"
-for name in ("app-release234.js","drive-v2-204.js","immersion-global-fullscreen-238.js","native-bridge.js","widget-bridge.js","widget-plan.js","wallpaper-overlay.js"):
+for name in ("app-release234.js","drive-v2-204.js","immersion-global-fullscreen-238.js","native-bridge.js","widget-bridge.js","widget-plan.js","wallpaper-overlay.js","voice-settings-233.js"):
     subprocess.run(["node","--input-type=module","--check"],input=(js/name).read_bytes(),check=True)
 app=(js/"app-release234.js").read_text()
 drive=(js/"drive-v2-204.js").read_text()
@@ -92,3 +92,8 @@ print("PASS: drawer, reader, diagnostics and native music bridge")
 assert "ld-layout-veil" in perf and "coverVeil" in nav and "revealVeil" in nav
 assert "ld-perf-transition" in html
 print("PASS: theme veil, diagnostic bypass and single-commit transition wiring")
+
+voice=(js/"voice-settings-233.js").read_text()
+assert "nativeRpc('ttsSpeak'" in voice and "nativeRpc('ttsStop'" in voice
+assert "nativeRpc('ttsVoices'" in voice and 'id="voice-native-settings"' in html
+print("PASS: Android system TTS bridge and settings overlay")

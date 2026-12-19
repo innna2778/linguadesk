@@ -97,3 +97,6 @@ Google Play services AuthorizationClient 请求 `drive.readonly`，不使用嵌�
 - 修复触摸从正文子元素转交给阅读容器时，子元素冒泡的 lostpointercapture 被误判为整次翻页取消的问题。
 - 横向阅读根据触摸起点锁定手势所有者：可横向滚动的公式、表格和 IPA 区域优先；到达滚动边界也不会将同一手势转为翻页。普通正文保持跟手翻页，纵向手势仍交给页面滚动。
 - 新增 Chrome DevTools 真实触屏输入回归，覆盖正文子元素捕获转移、数学公式双向滚动和边界、前后翻页。侧栏、课程和同步逻辑保持不变。
+
+## RC10 · Android system text-to-speech
+The Android-only overlay routes course playback to Android TextToSpeech through the trusted native bridge. The seven supported locales are matched by language; rate, pitch, cancellation, and completion retain the existing controls. Install the required voice data through the voice settings dialog if the chosen engine lacks a language. Offline voice data is preferred when available. No microphone access or app-managed cloud TTS service is added. Web production and Drive progress are unchanged. Device voice availability and audible output still require real-device testing.
