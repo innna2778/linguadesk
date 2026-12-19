@@ -136,3 +136,14 @@ routes now render palette-specific reusable sprites, not the legacy particle
 primitives. Reduced motion, visibility and diagnostics still stop animation;
 the existing 30fps draw cap is retained. No learning data or web production
 source changes. Android wallpaper policy rejects sub-HD remote overrides.
+
+### RC13: real Android system night mode
+The native Activity deliberately retains its original light shell for system
+controls; following the OS reads Configuration.uiMode & UI_MODE_NIGHT_MASK
+rather than the WebView media query. The trusted document-start bootstrap,
+configuration change, page-finished, ready, resume and focus paths deliver
+only light/dark to the Android-generated theme controller. The manifest
+handles uiMode changes without recreating or reloading the reading view.
+Manual light/dark and the stored system preference remain separate. Older
+WebViews fall back to media until native delivery. RC12 imagery, ambience,
+native speech, data stores and cloud publication are unchanged.

@@ -4,6 +4,7 @@ import android.app.Activity
 import android.Manifest
 import android.os.Build
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
 import android.webkit.*
@@ -19,6 +20,7 @@ import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import androidx.webkit.ScriptHandler
 import androidx.webkit.JavaScriptReplyProxy
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.AuthorizationResult
@@ -42,6 +44,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var wallpapers: WallpaperStore
     private val drive=NativeDrive()
     private var ready=false
+    private var systemModeBootstrap: ScriptHandler?=null
+    private var bootstrapMode: String?=null
     private var pendingLesson: String?=null
     private var pendingAuth: ((Boolean,String)->Unit)?=null
     private var sandboxAuth=false
@@ -125,6 +129,9 @@ class MainActivity : ComponentActivity() {
                 return true
             }
             override fun onPageStarted(view: WebView,url: String?,favicon: android.graphics.Bitmap?){ready=false;nativeSpeech.stop();piperSpeech.stop();super.onPageStarted(view,url,favicon)}
+            override fun onPageFinished(view: WebView,url: String?) {
+                super.onPageFinished(view,url);publishSystemMode()
+            }
             override fun onReceivedSslError(view: WebView,handler: SslErrorHandler,error: android.net.http.SslError){handler.cancel()}
         }
         web.webChromeClient=object: WebChromeClient(){
@@ -143,7 +150,29 @@ class MainActivity : ComponentActivity() {
                 }
             }
         })
+        publishSystemMode() // Seed document-start state before the first paint.
         web.loadUrl(ENTRY)
+    }
+    /** The WebView uses a fixed light native shell, so its media query is not
+     * the Android system night mode. Send only the whitelisted resolved value.
+     * Keep the WebView alive across uiMode changes; never reload a lesson. */
+    private fun publishSystemMode(config: Configuration = resources.configuration) {
+        if (!::web.isInitialized || destroyed) return
+        val mode=SystemAppearance.resolve(config.uiMode) ?: return
+        val quoted=JSONObject.quote(mode)
+        if (bootstrapMode!=mode && WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            systemModeBootstrap?.remove()
+            systemModeBootstrap=WebViewCompat.addDocumentStartJavaScript(
+                web,"if(window===window.top){window.__ldNativeSystemMode=$quoted;}",setOf(ORIGIN))
+            bootstrapMode=mode
+        }
+        if (web.url?.startsWith("$ORIGIN/assets/www/")==true)
+            web.evaluateJavascript("window.__ldNativeSystemMode=$quoted;window.LinguaTheme?.setSystemMode?.($quoted)",null)
+    }
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        publishSystemMode(newConfig)
+        hideBars()
     }
     private fun lessonFrom(intent:Intent?): String? = intent?.getStringExtra("widgetLesson")?.takeIf { it.isEmpty()||Regex("[A-Za-z0-9_-]{1,120}").matches(it) }
     override fun onNewIntent(intent:Intent){super.onNewIntent(intent);setIntent(intent);pendingLesson=lessonFrom(intent);deliverLesson();hideBars()}
@@ -160,9 +189,9 @@ class MainActivity : ComponentActivity() {
             hide(WindowInsetsCompat.Type.systemBars())
         }
     }
-    override fun onResume(){super.onResume();ThemeMusicService.foregroundUi=true;if(::web.isInitialized){web.onResume();hideBars();web.evaluateJavascript("window.LinguaWallpaper && window.LinguaWallpaper.refresh(); window.dispatchEvent(new Event('ld-tts-resume'))",null)}}
+    override fun onResume(){super.onResume();ThemeMusicService.foregroundUi=true;if(::web.isInitialized){web.onResume();hideBars();publishSystemMode();web.evaluateJavascript("window.LinguaWallpaper && window.LinguaWallpaper.refresh(); window.dispatchEvent(new Event('ld-tts-resume'))",null)}}
     override fun onPause(){ThemeMusicService.foregroundUi=false;if(::nativeSpeech.isInitialized)nativeSpeech.stop();if(::piperSpeech.isInitialized)piperSpeech.stop();if(::web.isInitialized)web.onPause();super.onPause()}
-    override fun onWindowFocusChanged(hasFocus:Boolean){super.onWindowFocusChanged(hasFocus);if(hasFocus){hideBars();if(::web.isInitialized)web.evaluateJavascript("window.LinguaImmersion?.refreshMusic?.()",null)}}
+    override fun onWindowFocusChanged(hasFocus:Boolean){super.onWindowFocusChanged(hasFocus);if(hasFocus){hideBars();if(::web.isInitialized){publishSystemMode();web.evaluateJavascript("window.LinguaImmersion?.refreshMusic?.()",null)}}}
     private fun finishAuth(ok:Boolean,message:String){val callback=pendingAuth;pendingAuth=null;sandboxAuth=false;callback?.invoke(ok,message);hideBars()}
     private fun finishAuthorization(result:AuthorizationResult){
         val token=result.accessToken
@@ -222,7 +251,7 @@ class MainActivity : ComponentActivity() {
             }
             "ttsSettings" -> if(nativeSpeech.openSettings())respond(true,true)else respond(false,error="请在手机设置中搜索「文字转语音」或「文本转语音」")
             "hardwareStatus" -> respond(true,JSONObject().put("accelerated",web.isHardwareAccelerated))
-            "ready" -> {ready=true;respond(true,true);web.post{deliverLesson()}}
+            "ready" -> {ready=true;publishSystemMode();respond(true,true);web.post{deliverLesson()}}
             "widget" -> try{WidgetStore.save(this,args.getString("snapshot"));respond(true,true)}catch(_:Exception){respond(false,error="小组件数据格式错误")}
             "authorize" -> authorize { ok,msg -> if(ok)respond(true,true)else respond(false,error=msg) }
             "disconnect" -> {drive.disconnect();respond(true,true)}
@@ -277,7 +306,7 @@ class MainActivity : ComponentActivity() {
     override fun onTrimMemory(level:Int){super.onTrimMemory(level);if(level>=android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND && ::piperSpeech.isInitialized)piperSpeech.trim()}
     override fun onDestroy(){
         destroyed=true;if(::piperSpeech.isInitialized)piperSpeech.close();if(::nativeSpeech.isInitialized)nativeSpeech.close();drive.disconnect();io.shutdownNow();wallpaperIo.shutdownNow()
-        if(::web.isInitialized){web.stopLoading();web.destroy()}
+        if(::web.isInitialized){systemModeBootstrap?.remove();web.stopLoading();web.destroy()}
         super.onDestroy()
     }
 }

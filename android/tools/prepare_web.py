@@ -27,6 +27,16 @@ def prepare(repo, output):
     for p in (root/"android/web").glob("*.mjs"): (js/(p.stem+".js")).write_text(p.read_text(encoding="utf-8").replace(".mjs", ".js"),encoding="utf-8")
     shutil.copyfile(js/"voice-settings-android.js",js/"voice-settings-233.js")
     shutil.copytree(root/"android/third-party",out/"third-party")
+    # Android system mode is a native configuration value, not WebView's
+    # prefers-color-scheme (which follows the fixed light Activity theme).
+    theme_file=js/"themes-231.js"
+    theme=theme_file.read_text(encoding="utf-8")
+    theme=replace_once(theme,"  let selected=load();","  let selected=load();\n  let nativeSystemMode=['light','dark'].includes(window.__ldNativeSystemMode)?window.__ldNativeSystemMode:null;")
+    theme=replace_once(theme,"function resolvedMode(){return selected.mode==='system'?(media?.matches?'dark':'light'):selected.mode;}","function resolvedMode(){return selected.mode==='system'?(nativeSystemMode||(media?.matches?'dark':'light')):selected.mode;}")
+    theme=replace_once(theme,"root.dataset.theme=selected.style;root.dataset.mode=resolvedMode();","if(root.dataset.theme!==selected.style)root.dataset.theme=selected.style;const mode=resolvedMode();if(root.dataset.mode!==mode)root.dataset.mode=mode;")
+    theme=replace_once(theme,"  if(media){if(media.addEventListener)media.addEventListener('change',apply);else if(media.addListener)media.addListener(apply);}","  const onMediaChange=()=>{if(!nativeSystemMode&&selected.mode==='system')apply()};\n  if(media){if(media.addEventListener)media.addEventListener('change',onMediaChange);else if(media.addListener)media.addListener(onMediaChange);}")
+    theme=replace_once(theme,"  window.LinguaTheme={get:()=>({...selected}),set:","  window.LinguaTheme={get:()=>({...selected}),setSystemMode:(mode)=>{if(!['light','dark'].includes(mode)||nativeSystemMode===mode)return;nativeSystemMode=mode;if(selected.mode==='system')apply();},set:")
+    theme_file.write_text(theme,encoding="utf-8")
     # RC12: every theme/mode has a local full-resolution fallback.
     shutil.copytree(root/"android/wallpapers-rc12",out/"release-166/assets/wallpapers/rc12")
     shutil.copyfile(root/"android/web/wallpaper-rc12.css",out/"release-166/css/wallpaper-rc12.css")
@@ -50,7 +60,7 @@ def prepare(repo, output):
     csp="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' data: blob: https:; worker-src 'self' blob:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'"
     index=replace_once(index,'<meta charset="utf-8">','<meta charset="utf-8">\n  <meta http-equiv="Content-Security-Policy" content="'+csp+'">')
     index=re.sub(r'<link rel="manifest"[^>]*>','',index)
-    index=index.replace('LinguaDesk · v2.3.8','LinguaDesk Android · 1.0.0 RC12')
+    index=index.replace('LinguaDesk · v2.3.8','LinguaDesk Android · 1.0.0 RC13')
     index=replace_once(index,'<button class="btn secondary" id="voice-reset" type="button">恢复默认</button>','<button class="btn secondary" id="voice-reset" type="button">恢复默认</button><button class="btn secondary" id="voice-native-settings" type="button">系统语音包设置</button>')
     index=replace_once(index,'<p id="voice-status"','<fieldset id="voice-model-panel" hidden><legend>离线神经语音 · Mihai</legend><p id="voice-model-status" class="small muted" role="status">正在检查模型…</p><div class="row wrap"><button class="btn secondary" id="voice-model-install" type="button">安装原生模型</button><button class="btn secondary" id="voice-model-remove" type="button" hidden>删除模型</button></div><p class="small muted">下载后实时离线合成；不保存朗读音频。</p></fieldset><p id="voice-status"')
     index=index.replace('>进入系统全屏</button>',' disabled>Android 原生全屏</button>')

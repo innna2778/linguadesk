@@ -108,3 +108,10 @@ assert 'id="voice-model-install"' in html and 'id="voice-model-remove"' in html
 assert "prewarmPiper(l.lang)" in app
 assert (p/"third-party/sherpa-onnx-LICENSE.txt").is_file()
 print("PASS: RC11 native model manager, real-time Piper bridge, no browser inference, Oasis night sprite route")
+
+# Android system mode: native resolved value, no persistence of the resolved mode.
+theme=(js/"themes-231.js").read_text()
+subprocess.run(["node","--check"],input=theme.encode(),check=True)
+assert "nativeSystemMode||(media?.matches" in theme and "setSystemMode:(mode)" in theme
+assert "if(selected.mode==='system')apply()" in theme
+print("PASS: native Android theme mode receiver")
