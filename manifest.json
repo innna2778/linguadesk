@@ -8,6 +8,14 @@
     "aero/dark": {
       "sha256": "c77f175b24c770382f71eaa297b4289b052e4d8003506eb01e1811367b3bb4f5",
       "bytes": 247060
+    },
+    "ancient-forest/dark": {
+      "sha256": "64fe22ea55fee1676f460d7877cfcf28e6bfc91bcbc89f6620f2465e0a600313",
+      "bytes": 151652
+    },
+    "ancient-forest/light": {
+      "sha256": "1dcb591e8e5e7233b4f5780cc117ce264a21b478509d012b4c2d7392fea84a18",
+      "bytes": 230856
     }
   }
 }
