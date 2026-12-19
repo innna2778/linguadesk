@@ -1,0 +1,14 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+ android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent"
+ android:background="@drawable/widget_glass_clip" android:clipToOutline="true">
+ <ImageView android:id="@+id/widget_bg_image" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:importantForAccessibility="no"/>
+ <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_glass_frame" android:importantForAccessibility="no"/>
+ <LinearLayout android:id="@+id/widget_content" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center_vertical" android:padding="7dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+   <TextView android:id="@+id/widget_motif" android:layout_width="19dp" android:layout_height="19dp" android:textSize="13sp" android:gravity="center" android:text="💧"/>
+   <TextView android:id="@+id/widget_title" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="3dp" android:ellipsize="end" android:maxLines="1" android:text="今日学习" android:textSize="12sp" android:textStyle="bold" android:textColor="#FFFFFFFF" android:shadowColor="#D9001528" android:shadowRadius="2.5" android:shadowDx="0" android:shadowDy="1"/>
+  </LinearLayout>
+  <TextView android:id="@+id/widget_count" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:includeFontPadding="false" android:textSize="22sp" android:textStyle="bold" android:textColor="#FFFFFFFF" android:maxLines="1" android:ellipsize="end" android:shadowColor="#D9001528" android:shadowRadius="2.5" android:shadowDx="0" android:shadowDy="1"/>
+  <TextView android:id="@+id/widget_hint" android:layout_width="match_parent" android:layout_height="wrap_content" android:includeFontPadding="false" android:textSize="11sp" android:textColor="#FFFFFFFF" android:maxLines="1" android:ellipsize="end" android:shadowColor="#D9001528" android:shadowRadius="2.5" android:shadowDx="0" android:shadowDy="1"/>
+ </LinearLayout>
+</FrameLayout>

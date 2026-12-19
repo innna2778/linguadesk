@@ -92,6 +92,12 @@ internal class WallpaperStore(context: Context) {
         lastCheck[key] = now
         return true
     }
+    /** The launcher only consumes the same validated, app-private image; never network I/O. */
+    fun widgetBitmap(key: String): android.graphics.Bitmap? {
+        if(!WallpaperPolicy.validKey(key)) return null
+        val bytes=read(key) ?: return null
+        return BitmapFactory.decodeByteArray(bytes,0,bytes.size,BitmapFactory.Options().apply{inSampleSize=2})
+    }
     fun cached(key: String): JSONObject? {
         require(WallpaperPolicy.validKey(key))
         val data = read(key) ?: return null

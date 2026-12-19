@@ -1,19 +1,23 @@
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent">
- <ImageView android:id="@+id/widget_bg_image" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no"/>
- <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="13dp">
-  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
-   <TextView android:id="@+id/widget_motif" android:layout_width="30dp" android:layout_height="30dp" android:gravity="center" android:textSize="21sp" android:text="💧"/>
-   <TextView android:id="@+id/widget_title" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="5dp" android:text="今日学习" android:textColor="#F4FCFF" android:textSize="15sp" android:textStyle="bold"/>
-   <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@mipmap/ic_linguadesk" android:importantForAccessibility="no"/>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+ android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent"
+ android:background="@drawable/widget_glass_clip" android:clipToOutline="true">
+ <ImageView android:id="@+id/widget_bg_image" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:importantForAccessibility="no"/>
+ <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_glass_frame" android:importantForAccessibility="no"/>
+ <LinearLayout android:id="@+id/widget_content" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="12dp">
+  <LinearLayout android:id="@+id/widget_header" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+   <TextView android:id="@+id/widget_motif" android:layout_width="24dp" android:layout_height="24dp" android:gravity="center" android:textSize="17sp" android:text="💧" android:shadowColor="#D9001528" android:shadowRadius="2.5" android:shadowDx="0" android:shadowDy="1"/>
+   <TextView android:id="@+id/widget_title" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="4dp" android:text="今日学习" android:textColor="#FFFFFFFF" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:shadowColor="#D9001528" android:shadowRadius="2.5" android:shadowDx="0" android:shadowDy="1"/>
+   <ImageView android:id="@+id/widget_app_icon" android:layout_width="23dp" android:layout_height="23dp" android:src="@mipmap/ic_linguadesk" android:importantForAccessibility="no"/>
   </LinearLayout>
-  <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"/>
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingTop="5dp">
    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
-    <TextView android:id="@+id/widget_count" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="— / —" android:textColor="#DDF7FF" android:textSize="31sp" android:fontFamily="sans-serif-medium"/>
-    <TextView android:id="@+id/widget_hint" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/widget_empty" android:textColor="#F4FCFF" android:textSize="12sp" android:maxLines="2" android:ellipsize="end"/>
+    <TextView android:id="@+id/widget_count" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="— / —" android:textColor="#FFFFFFFF" android:textSize="30sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:shadowColor="#D9001528" android:shadowRadius="2.5" android:shadowDx="0" android:shadowDy="1"/>
+    <TextView android:id="@+id/widget_hint" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/widget_empty" android:textColor="#F4FCFF" android:textSize="11sp" android:maxLines="2" android:ellipsize="end" android:shadowColor="#D9001528" android:shadowRadius="2.5" android:shadowDx="0" android:shadowDy="1"/>
    </LinearLayout>
-   <FrameLayout android:layout_width="60dp" android:layout_height="60dp" android:layout_marginStart="8dp">
-    <ImageView android:id="@+id/widget_ring" android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no"/>
-    <TextView android:id="@+id/widget_percent" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:text="—" android:textColor="#F4FCFF" android:textSize="16sp" android:textStyle="bold"/>
+   <FrameLayout android:layout_width="56dp" android:layout_height="56dp" android:layout_marginStart="6dp">
+    <ImageView android:id="@+id/widget_ring" android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" android:scaleType="fitCenter"/>
+    <TextView android:id="@+id/widget_percent" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:text="—" android:textColor="#FFFFFFFF" android:textSize="15sp" android:textStyle="bold" android:shadowColor="#D9001528" android:shadowRadius="2.5" android:shadowDx="0" android:shadowDy="1"/>
    </FrameLayout>
   </LinearLayout>
  </LinearLayout>

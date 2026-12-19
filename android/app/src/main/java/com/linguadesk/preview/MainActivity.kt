@@ -189,7 +189,7 @@ class MainActivity : ComponentActivity() {
             hide(WindowInsetsCompat.Type.systemBars())
         }
     }
-    override fun onResume(){super.onResume();ThemeMusicService.foregroundUi=true;if(::web.isInitialized){web.onResume();hideBars();publishSystemMode();web.evaluateJavascript("window.LinguaWallpaper && window.LinguaWallpaper.refresh(); window.dispatchEvent(new Event('ld-tts-resume'))",null)}}
+    override fun onResume(){super.onResume();WidgetStore.refresh(this);ThemeMusicService.foregroundUi=true;if(::web.isInitialized){web.onResume();hideBars();publishSystemMode();web.evaluateJavascript("window.LinguaWallpaper && window.LinguaWallpaper.refresh(); window.dispatchEvent(new Event('ld-tts-resume'))",null)}}
     override fun onPause(){ThemeMusicService.foregroundUi=false;if(::nativeSpeech.isInitialized)nativeSpeech.stop();if(::piperSpeech.isInitialized)piperSpeech.stop();if(::web.isInitialized)web.onPause();super.onPause()}
     override fun onWindowFocusChanged(hasFocus:Boolean){super.onWindowFocusChanged(hasFocus);if(hasFocus){hideBars();if(::web.isInitialized){publishSystemMode();web.evaluateJavascript("window.LinguaImmersion?.refreshMusic?.()",null)}}}
     private fun finishAuth(ok:Boolean,message:String){val callback=pendingAuth;pendingAuth=null;sandboxAuth=false;callback?.invoke(ok,message);hideBars()}
@@ -285,7 +285,9 @@ class MainActivity : ComponentActivity() {
                 if(!WallpaperPolicy.validKey(key)){respond(false,error="不支持的壁纸主题");return}
                 val refresh=req.optString("method")=="wallpaperRefresh"
                 wallpaperIo.execute {
+                    val before=if(refresh)wallpapers.cached(key)?.optString("sha256") else null
                     val result=try{if(refresh)wallpapers.refresh(key)else wallpapers.cached(key)}catch(_:Exception){null}
+                    if(refresh&&result!=null&&result.optString("sha256")!=before)WidgetStore.refreshWallpaper(this,key)
                     runOnUiThread{respond(true,result)}
                 }
             }

@@ -147,3 +147,8 @@ handles uiMode changes without recreating or reloading the reading view.
 Manual light/dark and the stored system preference remain separate. Older
 WebViews fall back to media until native delivery. RC12 imagery, ambience,
 native speech, data stores and cloud publication are unchanged.
+
+### RC14 — 主题渐变玻璃桌面组件
+- 进度组件目标 3×2 格，允许缩到约 1×1；课程组件目标 3×3 格，允许缩到约 2×1（具体由启动器桌面网格决定）；适配横/竖向任意合法格数。API 31+ 使用精确尺寸，旧启动器按方向尺寸回退。尺寸变化异步重绘。
+- 两者统一用当前主题/模式的本地已校验壁纸或 18 张离线原图；照片等比裁切，圆角由独立原生 drawable / outline 保持，不随照片拉伸。上部清晰，中下部多级柔化及透明度递降，下部以半透明主题色露出桌面。普通 RemoteViews 无法真实模糊 Launcher 后方壁纸，故不读取或截图系统壁纸。
+- 小尺寸换成紧凑信息，大尺寸按可用高度显示最多八节课程；超出时提供剩余数量与查看全部入口。保留课程跳转、现有存档及同步，适配原签名覆盖安装。

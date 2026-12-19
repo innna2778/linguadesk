@@ -3,11 +3,19 @@ package com.linguadesk.preview
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.*
 import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.util.SizeF
+import android.util.TypedValue
+import java.util.concurrent.Executors
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONObject
@@ -39,17 +47,43 @@ object WidgetStore {
     }
     fun save(context: Context, json: String) {
         parse(json) // Reject malformed and oversized snapshots before writing.
-        context.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putString("snapshot", json).apply()
+        val prefs=context.getSharedPreferences(PREF,Context.MODE_PRIVATE)
+        if(prefs.getString("snapshot",null)==json)return
+        prefs.edit().putString("snapshot",json).apply()
         refresh(context)
     }
-    fun today(context: Context): StudySnapshot? = try {
+    private fun latest(context: Context): StudySnapshot? = try {
         val source = context.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString("snapshot", null)
-        source?.let { parse(it) }?.takeIf { it.date == LocalDate.now().toString() }
+        source?.let { parse(it) }
     } catch(_: Exception) { null }
+    fun today(context: Context): StudySnapshot? = latest(context)?.takeIf { it.date==LocalDate.now().toString() }
+    private val worker=Executors.newSingleThreadExecutor()
+    private val refreshQueued=AtomicBoolean(false)
+    internal fun runWidgetJob(work:()->Unit) { worker.execute(work) }
+    private val resizes=ConcurrentHashMap<Int,BroadcastReceiver.PendingResult>()
+    internal fun resize(c:Context,m:AppWidgetManager,id:Int,courses:Boolean,pending:BroadcastReceiver.PendingResult?) {
+        if(pending==null){runWidgetJob{render(c,m,id,courses)};return}
+        val old=resizes.put(id,pending)
+        old?.finish()
+        if(old!=null)return
+        runWidgetJob {
+            val current=resizes.remove(id)
+            try{render(c,m,id,courses)}finally{current?.finish()}
+        }
+    }
     fun refresh(context: Context) {
-        val manager = AppWidgetManager.getInstance(context)
-        manager.getAppWidgetIds(ComponentName(context, ProgressWidget::class.java)).forEach { renderProgress(context, manager, it) }
-        manager.getAppWidgetIds(ComponentName(context, CourseWidget::class.java)).forEach { renderCourses(context, manager, it) }
+        val c=context.applicationContext
+        if(!refreshQueued.compareAndSet(false,true))return
+        runWidgetJob {
+            refreshQueued.set(false)
+            val m=AppWidgetManager.getInstance(c)
+            m.getAppWidgetIds(ComponentName(c,ProgressWidget::class.java)).forEach { render(c,m,it,false) }
+            m.getAppWidgetIds(ComponentName(c,CourseWidget::class.java)).forEach { render(c,m,it,true) }
+        }
+    }
+    fun refreshWallpaper(c:Context,key:String) {
+        val snap=latest(c) ?: return
+        if(key=="${snap.theme}/${snap.mode}")refresh(c)
     }
     private fun launcher(context: Context, widget: Int, lesson: String? = null): PendingIntent {
         val intent = Intent(context, MainActivity::class.java).apply {
@@ -73,89 +107,131 @@ object WidgetStore {
         else -> Palette("#24887B","#113955","#A6FFF0","💧")
     }
     private fun accent(s:StudySnapshot?) = Color.parseColor(palette(s).accent)
-    private fun background(c:Context,s:StudySnapshot?,courses:Boolean):Bitmap {
-        // Local assets only; never fetch remote wallpaper URLs from the launcher.
-        val w=480; val h=if(courses) 392 else 216
-        val result=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888)
-        val canvas=Canvas(result); val p=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-        val rect=RectF(0f,0f,w.toFloat(),h.toFloat());val clip=Path()
-        clip.addRoundRect(rect,31f,31f,Path.Direction.CW);canvas.clipPath(clip)
-        val colors=palette(s); val top=Color.parseColor(colors.top); val bottom=Color.parseColor(colors.bottom)
-        p.shader=LinearGradient(0f,0f,w.toFloat(),h.toFloat(),top,bottom,Shader.TileMode.CLAMP);canvas.drawRect(rect,p);p.shader=null
-        val asset=when{
-            s?.theme=="fluent"&&s.mode=="light" -> "www/release-166/assets/wallpapers/fluent-aurora-day.webp"
-            s?.theme=="frutiger"&&s.mode=="dark" -> "www/release-166/assets/wallpapers/frutiger-midnight-city.webp"
-            else -> null
-        }
-        if(asset!=null)try{
-            val photo=c.assets.open(asset).use{BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply{inSampleSize=2})}
-            if(photo!=null){
-                val scale=maxOf(w.toFloat()/photo.width,h.toFloat()/photo.height)
-                val width=photo.width*scale;val height=photo.height*scale
-                canvas.drawBitmap(photo,null,RectF((w-width)/2,(h-height)/2,(w+width)/2,(h+height)/2),p)
-                photo.recycle()
-                p.color=0xBF10243E.toInt();canvas.drawRect(rect,p)
-            }
-        }catch(_:Exception){}
-        // Frutiger-style frosted sheen and reflected ambient light.
-        p.shader=RadialGradient(w*.92f,h*.10f,w*.78f,intArrayOf(0x67FFFFFF,0x00FFFFFF),null,Shader.TileMode.CLAMP);canvas.drawRect(rect,p)
-        p.shader=LinearGradient(0f,0f,0f,h*.65f,intArrayOf(0x3DFFFFFF,0x00FFFFFF),null,Shader.TileMode.CLAMP);canvas.drawRect(rect,p);p.shader=null
-        p.style=Paint.Style.STROKE;p.strokeWidth=2f;p.color=0x80FFFFFF.toInt();canvas.drawRoundRect(RectF(1f,1f,w-1f,h-1f),30f,30f,p)
-        return result
-    }
-    private fun ring(s:StudySnapshot?):Bitmap {
+    private fun ring(s:StudySnapshot?,appearance:StudySnapshot?):Bitmap {
         val result=Bitmap.createBitmap(160,160,Bitmap.Config.ARGB_8888)
         val c=Canvas(result);val p=Paint(Paint.ANTI_ALIAS_FLAG)
         val bounds=RectF(13f,13f,147f,147f)
         p.style=Paint.Style.STROKE;p.strokeWidth=12f;p.strokeCap=Paint.Cap.ROUND;p.color=0x45FFFFFF
         c.drawArc(bounds,-90f,360f,false,p)
         val progress=if(s==null||s.total==0)0f else s.completed.toFloat()/s.total
-        p.color=accent(s);if(progress>0)c.drawArc(bounds,-90f,360f*progress,false,p)
+        p.color=accent(appearance);if(progress>0)c.drawArc(bounds,-90f,360f*progress,false,p)
         return result
     }
-    private fun style(c:Context,v:RemoteViews,s:StudySnapshot?,courses:Boolean) {
-        v.setImageViewBitmap(R.id.widget_bg_image,background(c,s,courses))
-        v.setTextViewText(R.id.widget_motif,palette(s).motif)
+    private fun percent(s:StudySnapshot?)=if(s==null||s.total==0) "—" else "${s.completed*100/s.total}%"
+    private fun count(s:StudySnapshot?)=if(s==null||s.total==0) "— / —" else "${s.completed} / ${s.total}"
+    private fun style(c:Context,v:RemoteViews,appearance:StudySnapshot?,size:WidgetFrame) {
+        val theme=appearance?.theme ?: "frutiger"
+        val mode=appearance?.mode ?: "light"
+        val tint=Color.parseColor(if(mode=="dark")palette(appearance).bottom else palette(appearance).top)
+        v.setImageViewBitmap(R.id.widget_bg_image,WidgetGlass.render(c,size,theme,mode,tint))
+        v.setTextViewText(R.id.widget_motif,palette(appearance).motif)
         v.setTextColor(R.id.widget_title,Color.WHITE)
+        val pad=(size.paddingDp*c.resources.displayMetrics.density+.5f).toInt()
+        v.setViewPadding(R.id.widget_content,pad,pad,pad,pad)
     }
-    fun renderProgress(c: Context, m: AppWidgetManager, id: Int) {
-        val s = today(c)
-        val v = RemoteViews(c.packageName, R.layout.widget_progress)
-        v.setTextViewText(R.id.widget_count, if(s==null||s.total==0) "— / —" else "${s.completed} / ${s.total}")
-        v.setTextColor(R.id.widget_count, accent(s))
-        style(c,v,s,false)
-        v.setImageViewBitmap(R.id.widget_ring,ring(s))
-        v.setTextViewText(R.id.widget_percent,if(s==null||s.total==0) "—" else "${s.completed*100/s.total}%")
-        v.setTextViewText(R.id.widget_hint, if(s==null||s.total==0) c.getString(R.string.widget_empty) else if(s.completed==s.total) "今日建议课程已完成" else "点击继续今日学习")
-        v.setOnClickPendingIntent(R.id.widget_root, launcher(c,id,s?.rows?.firstOrNull{!it.done}?.id))
-        m.updateAppWidget(id, v)
+    private fun compact(c:Context,id:Int,s:StudySnapshot?,appearance:StudySnapshot?,size:WidgetFrame,courses:Boolean):RemoteViews {
+        val v=RemoteViews(c.packageName,R.layout.widget_compact)
+        style(c,v,appearance,size)
+        val veryNarrow=size.safeWidth<86f
+        val littleHeight=size.safeHeight<82f
+        v.setTextViewText(R.id.widget_title,if(veryNarrow) "今日" else if(courses) "今日课程" else "今日学习")
+        v.setViewVisibility(R.id.widget_motif,if(veryNarrow) View.GONE else View.VISIBLE)
+        v.setTextViewText(R.id.widget_count,when{
+            courses -> count(s)
+            veryNarrow -> percent(s)
+            littleHeight -> "${count(s)} · ${percent(s)}"
+            else -> percent(s)
+        })
+        v.setTextViewTextSize(R.id.widget_count,TypedValue.COMPLEX_UNIT_SP,when{
+            size.safeHeight<63f -> 17f
+            veryNarrow -> 21f
+            littleHeight -> 18f
+            else -> 25f
+        })
+        val row=s?.rows?.firstOrNull{!it.done}
+        v.setTextViewText(R.id.widget_hint,if(courses) row?.let{"○ ${it.language} · ${it.title}"} ?: "点击查看课程" else "${count(s)} · 已完成")
+        v.setViewVisibility(R.id.widget_hint,if(littleHeight) View.GONE else View.VISIBLE)
+        v.setOnClickPendingIntent(R.id.widget_root,launcher(c,id,row?.id))
+        return v
     }
-    fun renderCourses(c: Context, m: AppWidgetManager, id: Int) {
-        val s = today(c)
-        val v = RemoteViews(c.packageName, R.layout.widget_courses)
-        style(c,v,s,true)
-        v.setTextColor(R.id.widget_open,accent(s))
-        val views = intArrayOf(R.id.course_0,R.id.course_1,R.id.course_2,R.id.course_3)
-        v.setTextViewText(R.id.widget_hint, if(s==null||s.total==0) c.getString(R.string.widget_empty) else "${s.completed} / ${s.total} 已完成 · ${s.total-s.completed} 待学习")
-        views.forEachIndexed { i, view ->
-            val row=s?.rows?.getOrNull(i)
-            v.setViewVisibility(view, if(row==null) View.GONE else View.VISIBLE)
-            if(row!=null) {
-                v.setTextViewText(view, (if(row.done) "✓ " else "○ ") + row.language + " · " + row.title)
-                v.setTextColor(view, if(row.done) accent(s) else Color.parseColor("#DDF7FF"))
-                v.setOnClickPendingIntent(view, launcher(c,id,row.id))
+    private fun progress(c:Context,id:Int,s:StudySnapshot?,appearance:StudySnapshot?,size:WidgetFrame):RemoteViews {
+        if(size.progressCompact)return compact(c,id,s,appearance,size,false)
+        val v=RemoteViews(c.packageName,R.layout.widget_progress)
+        style(c,v,appearance,size)
+        v.setTextViewText(R.id.widget_count,count(s))
+        v.setTextColor(R.id.widget_count,accent(appearance))
+        // Ring uses the current day's progress, but preserves theme even after rollover.
+        v.setImageViewBitmap(R.id.widget_ring,ring(s,appearance))
+        v.setTextViewText(R.id.widget_percent,percent(s))
+        v.setTextViewText(R.id.widget_hint,if(s==null||s.total==0)c.getString(R.string.widget_empty) else if(s.completed==s.total) "今日课程已完成" else "点击继续学习")
+        if(size.safeHeight<125f)v.setTextViewTextSize(R.id.widget_count,TypedValue.COMPLEX_UNIT_SP,24f)
+        v.setOnClickPendingIntent(R.id.widget_root,launcher(c,id,s?.rows?.firstOrNull{!it.done}?.id))
+        return v
+    }
+    private fun courses(c:Context,id:Int,s:StudySnapshot?,appearance:StudySnapshot?,size:WidgetFrame):RemoteViews {
+        if(size.courseCompact)return compact(c,id,s,appearance,size,true)
+        val v=RemoteViews(c.packageName,R.layout.widget_courses)
+        style(c,v,appearance,size)
+        val views=intArrayOf(R.id.course_0,R.id.course_1,R.id.course_2,R.id.course_3,R.id.course_4,R.id.course_5,R.id.course_6,R.id.course_7)
+        val count=minOf(size.courseRows,s?.total ?: 0)
+        v.setTextViewText(R.id.widget_hint,if(s==null||s.total==0)c.getString(R.string.widget_empty) else "${s.completed} / ${s.total} 已完成 · ${s.total-s.completed} 待学")
+        views.forEachIndexed { i,view ->
+            val row=if(i<count)s?.rows?.getOrNull(i) else null
+            v.setViewVisibility(view,if(row==null)View.GONE else View.VISIBLE)
+            if(row!=null){
+                v.setTextViewText(view,(if(row.done)"✓ " else "○ ")+row.language+" · "+row.title)
+                v.setTextColor(view,if(row.done)accent(appearance)else Color.WHITE)
+                v.setInt(view,"setMaxLines",if(size.courseTwoLines)2 else 1)
+                v.setOnClickPendingIntent(view,launcher(c,id,row.id))
             }
         }
-        v.setOnClickPendingIntent(R.id.widget_open, launcher(c,id,s?.rows?.firstOrNull{!it.done}?.id))
-        v.setOnClickPendingIntent(R.id.widget_title, launcher(c,id))
-        m.updateAppWidget(id,v)
+        val more=(s?.total?:0)-count
+        v.setTextViewText(R.id.widget_open,if(more>0) "还有 ${more} 节 · 查看全部" else c.getString(R.string.widget_open))
+        v.setTextColor(R.id.widget_open,accent(appearance))
+        v.setOnClickPendingIntent(R.id.widget_open,launcher(c,id,if(more>0)null else s?.rows?.firstOrNull{!it.done}?.id))
+        v.setOnClickPendingIntent(R.id.widget_title,launcher(c,id))
+        v.setOnClickPendingIntent(R.id.widget_root,launcher(c,id))
+        return v
+    }
+    private fun frame(options:Bundle,w:String,h:String,defaultHeight:Float)=WidgetFrame(
+        options.getInt(w,180).takeIf{it>0}?.toFloat()?:180f,
+        options.getInt(h,defaultHeight.toInt()).takeIf{it>0}?.toFloat()?:defaultHeight)
+    @Suppress("DEPRECATION")
+    internal fun render(c:Context,m:AppWidgetManager,id:Int,isCourses:Boolean) {
+        try {
+            val appearance=latest(c)
+            val s=appearance?.takeIf{it.date==LocalDate.now().toString()}
+            val o=m.getAppWidgetOptions(id)
+            fun view(f:WidgetFrame)=if(isCourses)courses(c,id,s,appearance,f) else progress(c,id,s,appearance,f)
+            val v=if(Build.VERSION.SDK_INT>=31) {
+                val sizes=o.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES)
+                    .orEmpty().filter{it.width.isFinite()&&it.height.isFinite()&&it.width>0&&it.height>0}.distinct().take(4)
+                if(sizes.isNotEmpty())RemoteViews(sizes.associateWith{view(WidgetFrame(it.width,it.height))})
+                else legacy(o,isCourses,::view)
+            } else legacy(o,isCourses,::view)
+            m.updateAppWidget(id,v)
+        } catch(e:Exception){android.util.Log.w("LinguaDeskWidget","Widget render failed",e)}
+    }
+    private fun legacy(o:Bundle,isCourses:Boolean,view:(WidgetFrame)->RemoteViews):RemoteViews {
+        val h=if(isCourses)172f else 100f
+        val portrait=frame(o,AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT,h)
+        val landscape=frame(o,AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH,AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,h)
+        return if(portrait==landscape)view(portrait)else RemoteViews(view(landscape),view(portrait))
     }
 }
 class ProgressWidget : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) =
-        ids.forEach { WidgetStore.renderProgress(context,manager,it) }
+    override fun onUpdate(context:Context,manager:AppWidgetManager,ids:IntArray) {
+        val pending=goAsync();val c=context.applicationContext
+        WidgetStore.runWidgetJob {try{ids.forEach{WidgetStore.render(c,manager,it,false)}}finally{pending?.finish()}}
+    }
+    override fun onAppWidgetOptionsChanged(context:Context,manager:AppWidgetManager,id:Int,newOptions:Bundle) =
+        WidgetStore.resize(context.applicationContext,manager,id,false,goAsync())
 }
 class CourseWidget : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) =
-        ids.forEach { WidgetStore.renderCourses(context,manager,it) }
+    override fun onUpdate(context:Context,manager:AppWidgetManager,ids:IntArray) {
+        val pending=goAsync();val c=context.applicationContext
+        WidgetStore.runWidgetJob {try{ids.forEach{WidgetStore.render(c,manager,it,true)}}finally{pending?.finish()}}
+    }
+    override fun onAppWidgetOptionsChanged(context:Context,manager:AppWidgetManager,id:Int,newOptions:Bundle) =
+        WidgetStore.resize(context.applicationContext,manager,id,true,goAsync())
 }
