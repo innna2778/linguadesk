@@ -220,7 +220,21 @@ export function mountReader(view,id){
  range.addEventListener('pointermove',e=>{if(!dragging)return;const r=track.getBoundingClientRect();scrub(clamp((e.clientY-r.top)/r.height,0,1))});
  function endDrag(){if(!dragging)return;dragging=false;capture();paint();persist()}
  window.addEventListener('pointerup',endDrag);window.addEventListener('pointercancel',endDrag);
- const interactive='button,input,textarea,select,a,summary,details,table,[role="button"],[contenteditable],.ld-grammar-table-wrap,.ld-tex,.ldr-tabs';
+ const interactive='button,input,textarea,select,a,summary,[role="button"],[contenteditable],.ldr-tabs';
+ const scrollRegion='.ld-tex,.ld-grammar-table-wrap,.ipa-reading,.ld-grammar-formula,.math-formula';
+ // Choose the owner once at touch-down. Overflowing formulas and tables get
+ // exclusive horizontal control even when they reach either scroll boundary.
+ function horizontalScroller(target){
+  const canScroll=n=>n.scrollWidth>n.clientWidth+2&&/^(auto|scroll)$/.test(getComputedStyle(n).overflowX);
+  for(let n=target;n&&n!==host;n=n.parentElement){
+   if(n.matches(scrollRegion)&&canScroll(n))return n;
+   if(n.matches('.ld-grammar-formula,.math-formula')){
+    const nested=[...n.querySelectorAll('.ld-tex')].find(canScroll);
+    if(nested)return nested;
+   }
+  }
+  return null;
+ }
  function pointerStart(e){
   clickUntil=0;
   if(gesture){if(gesture.id!==e.pointerId)abortSwipe();return}
@@ -228,7 +242,8 @@ export function mountReader(view,id){
   // Interrupt an in-flight animation at a stable committed page, so a new
   // gesture cannot accidentally commit a second page.
   if(turn)cancelTurn();
-  gesture={id:e.pointerId,x:e.clientX,y:e.clientY,active:false,samples:[{x:e.clientX,t:e.timeStamp}]};
+  const scroller=horizontalScroller(e.target);
+  gesture={id:e.pointerId,x:e.clientX,y:e.clientY,active:false,scroller,startScroll:scroller?.scrollLeft||0,samples:[{x:e.clientX,t:e.timeStamp}]};
  }
  function pointerMove(e){
   const g=gesture;if(!g||e.pointerId!==g.id)return;
@@ -236,10 +251,12 @@ export function mountReader(view,id){
   if(!g.active){
    if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)*1.25){gesture=null;return}
    if(Math.abs(dx)<12||Math.abs(dx)<Math.abs(dy)*1.5)return;
-   g.active=true;capture();clearTimeout(timer);cancelAnimationFrame(frame);
+   g.active=true;
+   if(!g.scroller){capture();clearTimeout(timer);cancelAnimationFrame(frame)}
    try{host.setPointerCapture(e.pointerId)}catch{}
   }
   if(e.cancelable)e.preventDefault();
+  if(g.scroller){g.scroller.scrollLeft=g.startScroll-dx;return}
   const dir=dx<0?1:-1;
   if(!turn||dir!==turn.dir)beginTurn(index+dir,dir);
   const distance=Math.abs(dx)/turn.width;
@@ -250,9 +267,11 @@ export function mountReader(view,id){
  function pointerEnd(e){
   const g=gesture;if(!g||e.pointerId!==g.id)return;
   gesture=null;releaseGesture(g);
-  if(!g.active||!turn)return;
+  if(!g.active)return;
   if(e.cancelable)e.preventDefault();
   clickUntil=performance.now()+450;
+  if(g.scroller){g.scroller.scrollLeft=g.startScroll-(e.clientX-g.x);return}
+  if(!turn)return;
   const dx=e.clientX-g.x,dir=dx<0?1:-1;
   if(dir!==turn.dir)beginTurn(index+dir,dir);
   const distance=Math.abs(dx)/turn.width;paintTurn(turn.to?distance:Math.min(.10,distance*.24));
@@ -263,9 +282,13 @@ export function mountReader(view,id){
   finishTurn(commit,forwardVelocity);
  }
  function abortSwipe(e){
+  // Touch starts with implicit capture on the original child. Transferring
+  // capture to host emits a bubbling lostpointercapture FROM that child,
+  // which is not a cancellation. Only actual loss of host capture counts.
+  if(e?.type==='lostpointercapture'&&e.target!==host)return;
   if(e&&gesture?.id!==e.pointerId)return;
   const g=gesture;gesture=null;releaseGesture(g);
-  if(g?.active){clickUntil=performance.now()+450;finishTurn(false)}
+  if(g?.active){clickUntil=performance.now()+450;if(!g.scroller)finishTurn(false)}
  }
  function suppressSwipeClick(e){if(e.detail!==0&&performance.now()<clickUntil){e.preventDefault();e.stopImmediatePropagation();clickUntil=0}}
  function otherPointer(e){if(gesture&&e.pointerId!==gesture.id)abortSwipe()}
@@ -284,7 +307,7 @@ export function mountReader(view,id){
  turnObserver?.observe(deck);
  function suspendTurn(){if(document.hidden)cancelTurn()}
  document.addEventListener('visibilitychange',suspendTurn);
- function keys(e){if(mode!=='paged'||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.target.closest?.(interactive)||document.querySelector('dialog[open]'))return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();go(index+(e.key==='ArrowRight'?1:-1))}}
+ function keys(e){if(mode!=='paged'||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.target.closest?.(interactive+','+scrollRegion)||document.querySelector('dialog[open]'))return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();go(index+(e.key==='ArrowRight'?1:-1))}}
  window.addEventListener('keydown',keys);window.addEventListener('scroll',onScroll,{passive:true});window.addEventListener('resize',onScroll);window.addEventListener('pagehide',persist);
  if(initial.key){const found=pages.findIndex(p=>p.dataset.key===initial.key);if(found>=0)index=found}
  apply();frame=requestAnimationFrame(()=>{if(initial.key||initial.index||initial.fraction)restore();else window.scrollTo(0,0);ready=true;capture();paint();showTab()});

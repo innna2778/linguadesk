@@ -84,3 +84,10 @@
 .ldr-deck[data-turning] .ldr-page[data-turn-edge=left]::after{
  left:0;background:linear-gradient(to right,#07182530,transparent);
 }
+
+/* In paged mode horizontal ownership is decided at pointer-down. A long
+   formula/table is dragged locally; vertical scrolling and pinch remain native. */
+.ldr-active[data-reader-mode=paged] .ldr-pages :is(.ld-tex,.ld-grammar-table-wrap,.ipa-reading,.ld-grammar-formula,.math-formula){
+  touch-action:pan-y pinch-zoom;
+  overscroll-behavior-x:contain;
+}
