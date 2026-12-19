@@ -35,9 +35,15 @@ def prepare(repo, output):
     csp="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' data: blob: https:; worker-src 'self' blob:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'"
     index=replace_once(index,'<meta charset="utf-8">','<meta charset="utf-8">\n  <meta http-equiv="Content-Security-Policy" content="'+csp+'">')
     index=re.sub(r'<link rel="manifest"[^>]*>','',index)
-    index=index.replace('LinguaDesk · v2.3.8','LinguaDesk Android · 1.0.0 RC7')
+    index=index.replace('LinguaDesk · v2.3.8','LinguaDesk Android · 1.0.0 RC8')
     index=index.replace('>进入系统全屏</button>',' disabled>Android 原生全屏</button>')
     index=replace_once(index,'<script type="module" src="release-166/js/app-release234.js"></script>', '<script type="module" src="release-166/js/app-release234.js"></script>\n  <script type="module" src="release-166/js/wallpaper-overlay.js"></script>')
+    index=replace_once(index,'</head>','<link rel="stylesheet" href="release-166/css/performance-rc8.css">\n<script defer src="release-166/js/performance-rc8.js"></script>\n</head>')
+    index=replace_once(index,'<label for="immersion-volume">','<label><input type="checkbox" id="immersion-background" checked> 后台继续播放主题音乐</label><label for="immersion-volume">')
+    index=replace_once(index,'主题音乐（主动开启，不自动播放）','主题音乐')
+    index=replace_once(index,'<p id="immersion-status"','<fieldset><legend>渲染诊断（仅本机）</legend><label><input type="checkbox" id="ld-perf-on"> FPS 与帧耗时</label><label><input type="checkbox" id="ld-perf-blur"> 暂停磨砂滤镜</label><label><input type="checkbox" id="ld-perf-particles"> 暂停动态粒子</label><label><input type="checkbox" id="ld-perf-wallpaper"> 暂时隐藏壁纸</label></fieldset><p id="immersion-status"')
+    shutil.copyfile(root/"android/web/performance-rc8.css",out/"release-166/css/performance-rc8.css")
+    shutil.copyfile(root/"android/web/performance-rc8.js",js/"performance-rc8.js")
     (out/"index.html").write_text(index,encoding="utf-8")
     # Keep latest ambience and focus features, hand native full screen to Activity.
     file=js/"immersion-global-fullscreen-238.js"
@@ -46,9 +52,41 @@ def prepare(repo, output):
     # Android-only: default-on music with persisted user choice. Do not change the web edition.
     t=replace_once(t,"return {motion:o?.motion!==false,volume:","return {audio:o?.audio!==false,motion:o?.motion!==false,volume:")
     t=replace_once(t,"const gen=++audioGen;","settings.audio=!!want;save();const gen=++audioGen;")
-    t=replace_once(t,"setFocus(false);updateControls();updateFullscreenControl();motionUpdate();","setFocus(false);updateControls();updateFullscreenControl();motionUpdate();if(settings.audio&&!document.hidden)void toggleAudio(true);document.addEventListener('pointerdown',()=>{if(settings.audio&&!activeAudio&&!document.hidden)void toggleAudio(true)},{once:true,passive:true});")
+    t=replace_once(t,"setFocus(false);updateControls();updateFullscreenControl();motionUpdate();","setFocus(false);updateControls();updateFullscreenControl();motionUpdate();if(settings.audio&&!document.hidden)void toggleAudio(true);")
     t=replace_once(t,"else if(activeAudio&&ctx){ctx.resume()","else if(settings.audio&&!activeAudio){void toggleAudio(true)}else if(activeAudio&&ctx){ctx.resume()")
+    t=replace_once(t,"return {audio:o?.audio!==false,motion:","return {background:o?.background!==false,audio:o?.audio!==false,motion:")
+    t=region(t,"function level(){","function beginSpeech()", """let musicSequence=0;
+let lastMusicConfig='';
+async function musicRpc(method,args){const {nativeRpc}=await import('./native-bridge.js');return nativeRpc(method,args)}
+function musicConfig(wanted,force=false){return {theme:theme(),volume:settings.volume,wanted,background:settings.background,speaking,force}}
+function gainUpdate(){if(!activeAudio)return;const args=musicConfig(true);const next=JSON.stringify(args);if(next===lastMusicConfig)return;lastMusicConfig=next;void musicRpc('musicSet',args).catch(()=>{})}
+""")
+    t=region(t,"async function toggleAudio(want){","function status(t)", """async function toggleAudio(want){
+ const gen=++musicSequence;settings.audio=!!want;save();lastMusicConfig='';
+ try{await musicRpc('musicSet',musicConfig(!!want,true));if(gen!==musicSequence)return;activeAudio=!!want;audioTheme=theme();updateControls();status(want?'主题音乐已开启 · 支持后台播放':'主题音乐已关闭')}
+ catch{if(gen!==musicSequence)return;activeAudio=false;updateControls();status('主题音乐无法启动，请返回学习台重试')}
+}
+async function refreshNativeMusic(){
+ try{const info=await musicRpc('musicStatus');if(info.running||info.wanted===false){activeAudio=!!info.wanted;settings.audio=activeAudio;save();updateControls()}}
+ catch{}
+}
+""")
+    t=replace_once(t,"if(activeAudio){if(themes[theme()]){if(audioTheme!==theme())startBed()}else {audioGen++;activeAudio=false;gainUpdate();stopBed()}}","if(activeAudio&&audioTheme!==theme()){audioTheme=theme();gainUpdate()}")
+    t=replace_once(t," $('immersion-volume')?.addEventListener", " const bg=$('immersion-background');if(bg){bg.checked=settings.background;bg.addEventListener('change',()=>{settings.background=bg.checked;save();gainUpdate()})}\n $('immersion-volume')?.addEventListener")
+    t=region(t," document.addEventListener('visibilitychange',()=>{motionUpdate();"," window.addEventListener('pagehide'", """ document.addEventListener('visibilitychange',()=>{motionUpdate();if(!document.hidden)void refreshNativeMusic()});
+ document.addEventListener('ld-perf-effects',motionUpdate);
+"""+t[t.index(" document.addEventListener('visibilitychange',()=>{motionUpdate();"):t.index(" window.addEventListener('pagehide'")].split("\n",1)[-1])
+    t=replace_once(t,"isSpeaking:()=>speaking,get:","isSpeaking:()=>speaking,refreshMusic:refreshNativeMusic,get:")
+    # pagehide must not stop the native service; Android task/service owns playback.
+    t=region(t," window.addEventListener('pagehide'"," window.addEventListener('pageshow'", " window.addEventListener('pagehide',()=>{if(frame)cancelAnimationFrame(frame);frame=0});\n")
+    t=replace_once(t,"if(!paint||!spec||!settings.motion||reduce.matches||document.hidden)return;","if(!paint||!spec||!settings.motion||reduce.matches||document.hidden||root.dataset.ldPerfParticles==='off')return;")
+    t=replace_once(t,"settings.motion&&!reduce.matches&&!document.hidden;if(canvas)","settings.motion&&!reduce.matches&&!document.hidden&&root.dataset.ldPerfParticles!=='off';if(canvas)")
+    # Coalesce resize events; preserve DPR and original particles.
+    t=replace_once(t,"window.addEventListener('resize',resize,{passive:true});","let resizeFrame=0;window.addEventListener('resize',()=>{if(resizeFrame)return;resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;resize()})},{passive:true});")
     file.write_text(t,encoding="utf-8")
+    # Android-only performance overlays; keep all root web sources unchanged.
+    for name in ("nav-rail.js","dual-reader-234.js"):
+        shutil.copyfile(root/"android/web"/name,js/name)
     # Retain existing Drive public APIs/IDs but issue only native GET requests.
     file=js/"drive-v2-204.js"
     t=file.read_text(encoding="utf-8")

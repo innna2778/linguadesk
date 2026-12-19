@@ -1,0 +1,34 @@
+/* Android-only diagnostic overrides. Default fully preserves the artwork. */
+:root[data-ld-perf-blur="off"] body *,
+:root[data-ld-perf-blur="off"] body *::before,
+:root[data-ld-perf-blur="off"] body *::after,
+:root[data-ld-perf-blur="off"] dialog::backdrop {
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+:root[data-ld-perf-wallpaper="off"] body::before {visibility:hidden!important}
+#ld-perf-hud{position:fixed;z-index:900;right:8px;top:8px;pointer-events:none;padding:6px 9px;
+background:#10243be6;color:#fff;border:1px solid #ffffff60;border-radius:8px;font:12px/1.4 monospace;white-space:pre;contain:layout paint}
+#ld-perf-hud[hidden]{display:none}
+#immersion-canvas{pointer-events:none}
+/* Scope every changing drawer variable to the two affected surfaces. The main
+   column uses the committed state only, avoiding document-wide reflow. */
+.shell[data-rail] {--ld-drawer-progress:var(--ld-drawer-committed,0)}
+.shell[data-rail="expanded"] {--ld-drawer-committed:1}
+.shell[data-rail="compact"] {--ld-drawer-committed:0}
+.shell[data-rail][data-rail-moving] .sidebar,
+.shell[data-rail][data-rail-dragging] .sidebar {
+  width:var(--rail-expanded-width);
+  clip-path:inset(0 calc((var(--rail-expanded-width) - var(--rail-width)) * (1 - var(--ld-drawer-progress))) 0 0);
+  will-change:clip-path;
+  z-index:11;
+  /* Animated clip has a stable expanded raster area. Avoid repeatedly filtering
+     a moving backdrop; full frosting returns immediately on settlement. */
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+@media(min-width:701px){
+ .shell[data-rail][data-rail-moving]>main,.shell[data-rail][data-rail-dragging]>main {
+  transform:translateX(var(--ld-main-shift,0px));will-change:transform;
+ }
+ .shell[data-rail][data-rail-moving],.shell[data-rail][data-rail-dragging]{overflow-x:clip}
+}
+.ldr-deck[data-turning] .ldr-page[data-turn-role]{isolation:isolate}

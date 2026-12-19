@@ -42,7 +42,7 @@ assert "prefers-reduced-transparency: reduce" in fixed
 print("PASS: local Aurora day portrait is bundled; theme and mode scope verified")
 
 music=(js/"immersion-global-fullscreen-238.js").read_text()
-assert "audio:o?.audio!==false" in music and "settings.audio=!!want;save()" in music
+assert "audio:o?.audio!==false" in music and "settings.audio=!!want;save()" in music and "musicRpc('musicSet'" in music
 assert "if(settings.audio&&!document.hidden)void toggleAudio(true)" in music
 assert "mergeSandboxProgress" in app and "sandboxOffer" in app and "reminderConfigure" in app
 print("PASS: Android-only persisted music and isolated progress/reminder bridge")
@@ -82,4 +82,9 @@ assert "paintTurn(turn.to?distance" in reader and "img.decode" in reader
 assert "touchEnd(e)" not in reader
 subprocess.run(["node","--check"],input=nav.encode(),check=True)
 subprocess.run(["node","--input-type=module","--check"],input=reader.encode(),check=True)
-print("PASS: drawer and pre-rendered reader gesture routing")
+assert "function measure()" in reader and "geometryObserver" in reader
+assert "function commit()" in nav and "sidebar.style.setProperty" in nav
+perf=(p/"release-166/css/performance-rc8.css").read_text()
+assert "clip-path:inset" in perf and "data-ld-perf-blur" in perf
+assert 'id="ld-perf-on"' in html and 'id="immersion-background"' in html
+print("PASS: drawer, reader, diagnostics and native music bridge")

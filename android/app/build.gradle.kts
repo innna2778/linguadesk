@@ -9,8 +9,8 @@ android {
         applicationId = "com.linguadesk"
         minSdk = 26
         targetSdk = 35
-        versionCode = 9
-        versionName = "1.0.0-rc.7"
+        versionCode = 10
+        versionName = "1.0.0-rc.8"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
@@ -51,11 +51,22 @@ val prepareWeb by tasks.registering(Exec::class) {
     inputs.file(File(repo, "index.html"))
     inputs.dir(File(rootDir, "web"))
     inputs.file(File(rootDir, "tools/prepare_web.py"))
+    inputs.file(File(rootDir, "tools/render_music.py"))
     outputs.dir(output)
     commandLine("python3", File(rootDir, "tools/prepare_web.py").absolutePath,
         "--repo", repo.absolutePath, "--output", output.get().asFile.absolutePath)
 }
-tasks.named("preBuild") { dependsOn(prepareWeb) }
+val renderMusic by tasks.registering(Exec::class) {
+    val repo = rootDir.parentFile
+    val output = layout.buildDirectory.dir("generated/linguadeskMusic")
+    inputs.file(File(repo, "release-166/js/immersion-global-fullscreen-238.js"))
+    inputs.file(File(rootDir, "tools/render_music.py"))
+    outputs.dir(output)
+    commandLine("python3", File(rootDir, "tools/render_music.py").absolutePath,
+        "--repo", repo.absolutePath, "--output", output.get().dir("music").asFile.absolutePath)
+}
+android.sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/linguadeskMusic"))
+tasks.named("preBuild") { dependsOn(prepareWeb, renderMusic) }
 dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.activity:activity-ktx:1.10.1")

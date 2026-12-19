@@ -155,9 +155,9 @@ class MainActivity : ComponentActivity() {
             hide(WindowInsetsCompat.Type.systemBars())
         }
     }
-    override fun onResume(){super.onResume();if(::web.isInitialized){web.onResume();hideBars();web.evaluateJavascript("window.LinguaWallpaper && window.LinguaWallpaper.refresh()",null)}}
-    override fun onPause(){if(::web.isInitialized)web.onPause();super.onPause()}
-    override fun onWindowFocusChanged(hasFocus:Boolean){super.onWindowFocusChanged(hasFocus);if(hasFocus)hideBars()}
+    override fun onResume(){super.onResume();ThemeMusicService.foregroundUi=true;if(::web.isInitialized){web.onResume();hideBars();web.evaluateJavascript("window.LinguaWallpaper && window.LinguaWallpaper.refresh()",null)}}
+    override fun onPause(){ThemeMusicService.foregroundUi=false;if(::web.isInitialized)web.onPause();super.onPause()}
+    override fun onWindowFocusChanged(hasFocus:Boolean){super.onWindowFocusChanged(hasFocus);if(hasFocus){hideBars();if(::web.isInitialized)web.evaluateJavascript("window.LinguaImmersion?.refreshMusic?.()",null)}}
     private fun finishAuth(ok:Boolean,message:String){val callback=pendingAuth;pendingAuth=null;sandboxAuth=false;callback?.invoke(ok,message);hideBars()}
     private fun finishAuthorization(result:AuthorizationResult){
         val token=result.accessToken
@@ -197,6 +197,9 @@ class MainActivity : ComponentActivity() {
             try{reply.postMessage(JSONObject().put("id",id).put("ok",ok).put("value",value?:JSONObject.NULL).put("error",error?:JSONObject.NULL).toString())}catch(_:Exception){}
         }
         when(req.optString("method")){
+            "musicSet" -> try{ThemeMusicService.configure(this,args);respond(true,true)}catch(_:Exception){respond(false,error="原生音乐暂不可用，请返回学习台后重试")}
+            "musicStatus" -> respond(true,ThemeMusicService.state())
+            "hardwareStatus" -> respond(true,JSONObject().put("accelerated",web.isHardwareAccelerated))
             "ready" -> {ready=true;respond(true,true);web.post{deliverLesson()}}
             "widget" -> try{WidgetStore.save(this,args.getString("snapshot"));respond(true,true)}catch(_:Exception){respond(false,error="小组件数据格式错误")}
             "authorize" -> authorize { ok,msg -> if(ok)respond(true,true)else respond(false,error=msg) }

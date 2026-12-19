@@ -26,7 +26,13 @@ const toggle=document.querySelector('#sidebar-toggle'),scrim=document.querySelec
 const result=document.querySelector('#result');
 let checks=0,counter=0,stamp=0;
 function ok(v,desc){if(!v)throw Error(desc);checks++}
-function width(el){return el.getBoundingClientRect().width}
+function width(el){
+ const w=el.getBoundingClientRect().width;
+ if(el!==side)return w;
+ const clip=getComputedStyle(el).clipPath;
+ if(clip.startsWith('inset(')){const offset=clip.match(/-?[\d.]+px/g);if(offset?.length===2)return w-parseFloat(offset[1]);if(offset?.length===4)return w-parseFloat(offset[1])-parseFloat(offset[3]);}
+ return w;
+}
 function event(node,type,x,y,ptr=++counter,ms=250){
  stamp+=ms;const e=new PointerEvent(type,{pointerId:ptr,pointerType:'touch',isPrimary:true,button:0,buttons:type==='pointerup'?0:1,clientX:x,clientY:y,bubbles:true,cancelable:true});
  Object.defineProperty(e,'timeStamp',{value:stamp});node.dispatchEvent(e);return e;
@@ -40,7 +46,7 @@ try{
  const start=width(side),contentWidth=width(main);
  ok(shell.dataset.rail==='compact','initial compact');
  let id=++counter;event(navBtn,'pointerdown',35,180,id);event(navBtn,'pointermove',75,180,id);
- ok(near(width(side),start+40),'drawer follows 40px drag');
+ ok(near(width(side),start+40),'drawer follows 40px drag');ok(near(width(main),contentWidth),'main width stays fixed during drag');
  event(navBtn,'pointermove',145,180,id);ok(near(width(side),start+110),'drawer follows second move');
  let clicks=0;navBtn.addEventListener('click',()=>clicks++);
  event(navBtn,'pointerup',165,180,id);navBtn.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,detail:1}));flush();
