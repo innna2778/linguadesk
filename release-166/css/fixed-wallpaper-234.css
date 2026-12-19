@@ -1,21 +1,17 @@
-/* One viewport-sized scenic layer, shared by navigation and reading.
-   Do not attach artwork to document height (mobile background-attachment:fixed
-   is unreliable) or paint a separately resized image inside the rail. */
+/* All nine themes share ONE fixed scenic canvas. No paper wash or separate
+   sidebar/hero crop. A portrait image uses cover on every screen aspect ratio. */
 :root[data-theme][data-mode] {
-  /* Restore the original raster scenic art for the six world themes. */
   --ld-wall-image: var(--concept-art, var(--world-art));
   --ld-wall-position: center;
-  --ld-wall-wash: color-mix(in srgb, var(--paper) 42%, transparent);
   --ld-rail-tint: var(--concept-side, #16364a);
+  --ld-glass-tint: color-mix(in srgb, var(--ld-rail-tint) 83%, #07131f);
 }
 :root:is([data-theme="frutiger"],[data-theme="fluent"],[data-theme="aero"])[data-mode] {
   --ld-wall-image: var(--classic-photo, var(--signature-art));
   --ld-wall-position: var(--classic-position, center);
-  --ld-wall-wash: var(--classic-wash, var(--signature-veil));
   --ld-rail-tint: var(--signature-nav);
 }
 :root[data-theme][data-mode] body {
-  /* Isolate the negative-z fixed layer from the root canvas. */
   isolation: isolate;
   background: var(--paper) !important;
 }
@@ -25,38 +21,68 @@
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background-image: linear-gradient(115deg, var(--ld-wall-wash), transparent 75%), var(--ld-wall-image);
-  background-position: center, var(--ld-wall-position);
+  background-image: var(--ld-wall-image);
+  background-position: var(--ld-wall-position);
   background-size: cover;
   background-repeat: no-repeat;
 }
 :root[data-theme][data-mode] .shell > .sidebar {
-  /* Tint the shared scene continuously. No embedded artwork or hard seam. */
-  background: linear-gradient(180deg,
-    color-mix(in srgb, var(--ld-rail-tint) 84%, transparent) 0%,
-    color-mix(in srgb, var(--ld-rail-tint) 72%, transparent) 25%,
-    color-mix(in srgb, var(--ld-rail-tint) 42%, transparent) 57%,
-    color-mix(in srgb, var(--ld-rail-tint) 12%, transparent) 100%) !important;
-  text-shadow: 0 1px 3px #0008;
+  /* The same scenery shows through the rail at its actual screen position.
+     A tint, not a second artwork or fade; keep edges crisp and labels legible. */
+  background: color-mix(in srgb, var(--ld-glass-tint) 53%, transparent) !important;
+  -webkit-backdrop-filter: blur(3px) saturate(1.12);
+  backdrop-filter: blur(3px) saturate(1.12);
+  box-shadow: inset -1px 0 #ffffff45;
+  text-shadow: 0 1px 3px #000c, 0 0 6px #0006;
 }
-/* The original concept crops are portrait-oriented. On wide displays,
-   retain their full height at the right, with a smooth paper fade rather
-   than magnifying them across the entire landscape viewport. */
-@media (min-aspect-ratio: 4/5) {
-  :root[data-theme="aero"][data-mode] body::before,
-  :root[data-managed-wallpaper] body::before,
-  :root[data-theme="fluent"][data-mode="light"] body::before,
-  :root:is([data-theme="ancient-forest"],[data-theme="volcanic-lava"],[data-theme="golden-autumn"],[data-theme="lunar-surface"],[data-theme="christmas-eve"],[data-theme="starry-universe"])[data-mode] body::before {
-    background-image: linear-gradient(90deg, var(--paper) calc(100% - 42vh), transparent 100%), var(--ld-wall-image);
-    background-position: center, right center;
-    background-size: cover, auto 100%;
-  }
+:root[data-theme][data-mode="dark"] .shell > .sidebar {
+  background: color-mix(in srgb, var(--ld-glass-tint) 55%, transparent) !important;
 }
-/* Preserve reading contrast for users requesting reduced transparency. */
+:root[data-theme][data-mode] .hero {
+  background: color-mix(in srgb, var(--ld-glass-tint) 69%, transparent) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(1.12);
+  backdrop-filter: blur(10px) saturate(1.12);
+  border: 1px solid #ffffff55;
+  box-shadow: inset 0 1px 1px #ffffff40, var(--shadow);
+  color: #fff;
+  text-shadow: 0 1px 2px #0007;
+}
+/* Less pigment, not less frosting. Retain blur/saturation and the glass
+   highlight/border. Nested answer controls and modal surfaces stay readable. */
+:root[data-theme][data-mode="light"] {
+  --gr-panel: color-mix(in srgb, var(--gr-surface) 65%, transparent);
+  --gr-sheen: #ffffff35;
+  --ld-reading-panel: color-mix(in srgb, var(--gr-surface) 74%, transparent);
+  --ld-modal-panel: color-mix(in srgb, var(--gr-surface) 86%, transparent);
+}
+:root[data-theme][data-mode="dark"] {
+  --gr-panel: color-mix(in srgb, var(--gr-surface) 68%, transparent);
+  --gr-sheen: #ffffff12;
+  --ld-reading-panel: color-mix(in srgb, var(--gr-surface) 76%, transparent);
+  --ld-modal-panel: color-mix(in srgb, var(--gr-surface) 88%, transparent);
+}
+/* Dense learning material and interactive overlays get a slightly stronger
+   tint than home statistics, archive cards and the top bar. */
+:root[data-theme][data-mode] :is(.lessonview,.ld-page-reader) :is(.panel,.testcard,.cardface,.ld-grammar-card,.rich-sentence,.math-step) {
+  --gr-panel: var(--ld-reading-panel);
+}
+:root[data-theme][data-mode] :is(#theme-dialog,#voice-dialog,#modal) {
+  --gr-panel: var(--ld-modal-panel);
+}
 @media (prefers-reduced-transparency: reduce) {
   :root[data-theme][data-mode] body::before { display: none; }
-  :root[data-theme][data-mode] .shell > .sidebar {
-    background: var(--ld-rail-tint) !important;
+  :root[data-theme][data-mode] .shell > .sidebar,
+  :root[data-theme][data-mode] .hero {
+    background: var(--ld-glass-tint) !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  :root[data-theme][data-mode] {
+    --gr-panel: var(--gr-surface);
+    --gr-sheen: transparent;
+    --gr-sub: var(--gr-surface);
+    --ld-reading-panel: var(--gr-surface);
+    --ld-modal-panel: var(--gr-surface);
   }
 }
 

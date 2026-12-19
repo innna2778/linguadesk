@@ -32,6 +32,13 @@ css=(p/"release-166/css/classic-scenes-232.css").read_text()
 assert ':root[data-theme="fluent"][data-mode="light"]{--classic-photo:url("../assets/wallpapers/fluent-aurora-day.webp")' in css
 fixed=(p/"release-166/css/fixed-wallpaper-234.css").read_text()
 assert "position: fixed;" in fixed
+assert "background-image: var(--ld-wall-image);" in fixed
+assert "background-size: cover;" in fixed
+assert "--ld-wall-wash" not in fixed and "background-image: linear-gradient" not in fixed
+assert "min-aspect-ratio" not in fixed and "auto 100%" not in fixed
+assert "53%, transparent" in fixed and "backdrop-filter: blur(3px)" in fixed
+assert "65%, transparent" in fixed and "68%, transparent" in fixed
+assert "prefers-reduced-transparency: reduce" in fixed
 print("PASS: local Aurora day portrait is bundled; theme and mode scope verified")
 
 music=(js/"immersion-global-fullscreen-238.js").read_text()
@@ -58,9 +65,11 @@ assert 'type="image/png"' in html and 'src="icons/icon.svg?v=aero8"' not in html
 assert html.index('night-effects-rc3.js')<html.index('immersion-global-fullscreen-238.js')
 subprocess.run(["node","--check"],input=(js/"night-effects-rc3.js").read_bytes(),check=True)
 assert "if(dark)globalThis.LinguaNightEffects?.draw" in music
+assert "if(id==='aero'){globalThis.LinguaCoastEffects?.draw(paint,now,w,h,dark);frame=requestAnimationFrame(draw);return;}" in music
+assert "else if(id==='aero')" not in music
 assert "if(!dark)for(let i=0;i<7;i++)" in music
 assert "particles.forEach" in music and "paint.arc(p.x,p.y,r,0,Math.PI*2)" in music
 night=p/"release-166/assets/wallpapers/aero-coast-night.webp"
 assert night.read_bytes()[:4]==b"RIFF" and night.read_bytes()[8:12]==b"WEBP"
 assert scenes["aero/dark"]["url"]=="release-166/assets/wallpapers/aero-coast-night.webp"
-print("PASS: native brand, night-only effect routing and Aero Coast night fallback")
+print("PASS: native brand, day/night coast effect routing and Aero Coast night fallback")

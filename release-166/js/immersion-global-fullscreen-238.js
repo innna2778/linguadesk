@@ -5,7 +5,7 @@ const KEY='linguadesk-immersion-v1';
 const themes={
  'frutiger':{name:'绿洲晨露 · 清透水晶键乐',motion:'上浮气泡与水面波纹',hues:['#e6ffff','#a6fff0','#b7edff'],filter:1450,tone:0},
  'fluent':{name:'极光浮梦 · 极慢柔光合成器',motion:'流动极光与微光薄雾',hues:['#a7fce7','#c6b5ff','#b1d9ff'],filter:420,tone:98},
- 'aero':{name:'晴空海岸 · 明亮电子钢琴',motion:'海面波光与漂移云雾',hues:['#e6faff','#c1edff','#8bddff'],filter:1100,tone:0},
+ 'aero':{name:'晴空海岸 · 明亮电子钢琴',motion:'海风晶泡 · 日光碎钻',hues:['#e6faff','#c1edff','#8bddff'],filter:1100,tone:0},
  'ancient-forest':{name:'森林秘境 · 木笛与拨弦',motion:'缓缓飞舞的萤火虫',hues:['#d4ff9a','#ffe9a0','#8fd99d'],filter:950,tone:0},
  'volcanic-lava':{name:'余烬之歌 · 低音氛围和声',motion:'上升的火星',hues:['#ffda91','#ff9056','#ff603a'],filter:190,tone:0},
  'golden-autumn':{name:'秋日暖阳 · 柔和钢琴',motion:'旋转落叶',hues:['#e4a038','#fbd17d','#c96c38'],filter:1050,tone:0},
@@ -187,7 +187,7 @@ function explicitFullscreen(){
  fullscreenSuppressed=false;fullscreenAutoAttempted=true;enterSystemFullscreen();
 }
 function setFocus(on){focus=!!on;root.dataset.immersionFocus=focus?'on':'off';const b=$('immersion-focus');if(b){b.setAttribute('aria-pressed',String(focus));b.title=focus?'退出沉浸模式 (Esc)':'进入沉浸模式';b.setAttribute('aria-label',b.title);b.querySelector('span').textContent=focus?'退出沉浸':'沉浸';}const exit=$('immersion-exit');if(exit)exit.hidden=!focus;const scrim=$('sidebar-scrim');if(focus&&scrim&&!scrim.hidden){scrim.click()}updateControls()}
-function updateControls(){const spec=themes[theme()],m=$('immersion-motion'),a=$('immersion-audio'),v=$('immersion-volume'),desc=$('immersion-description'),q=$('immersion-quick-audio');if(m){m.checked=settings.motion&&!reduce.matches;m.disabled=!spec||reduce.matches}if(a){a.checked=activeAudio;a.disabled=!spec}if(v){v.value=String(Math.round(settings.volume*100));v.disabled=!spec}const f=$('immersion-focus-setting');if(f)f.checked=focus;if(desc)desc.textContent=spec?((root.dataset.mode==='dark'&&theme()==='aero')?'原有海面波光 · 星砂微闪':(root.dataset.mode==='dark'&&theme()==='frutiger')?'漂浮气泡 · 翡翠流萤':spec.motion)+' · '+spec.name+(reduce.matches?' · 系统已减少动态效果':''):'九套主题均支持环境动效与独立主题音乐。';if(q){q.disabled=!spec;q.setAttribute('aria-pressed',String(activeAudio));q.setAttribute('aria-label',activeAudio?'关闭主题音乐':'开启主题音乐');q.title=activeAudio?'关闭主题音乐':'开启主题音乐';q.textContent=activeAudio?'♫':'♪'}}
+function updateControls(){const spec=themes[theme()],m=$('immersion-motion'),a=$('immersion-audio'),v=$('immersion-volume'),desc=$('immersion-description'),q=$('immersion-quick-audio');if(m){m.checked=settings.motion&&!reduce.matches;m.disabled=!spec||reduce.matches}if(a){a.checked=activeAudio;a.disabled=!spec}if(v){v.value=String(Math.round(settings.volume*100));v.disabled=!spec}const f=$('immersion-focus-setting');if(f)f.checked=focus;if(desc)desc.textContent=spec?((root.dataset.mode==='dark'&&theme()==='aero')?'月夜荧光海 · 晶莹星砂':(root.dataset.mode==='dark'&&theme()==='frutiger')?'漂浮气泡 · 翡翠流萤':spec.motion)+' · '+spec.name+(reduce.matches?' · 系统已减少动态效果':''):'九套主题均支持环境动效与独立主题音乐。';if(q){q.disabled=!spec;q.setAttribute('aria-pressed',String(activeAudio));q.setAttribute('aria-label',activeAudio?'关闭主题音乐':'开启主题音乐');q.title=activeAudio?'关闭主题音乐':'开启主题音乐';q.textContent=activeAudio?'♫':'♪'}}
 let canvas,paint,w=0,h=0,particles=[],frame=0,last=0,nextMeteor=0,meteor=null,visualTheme='';
 function resize(){if(!canvas||!paint)return;w=window.innerWidth;h=window.innerHeight;const d=Math.min(devicePixelRatio||1,1.5);canvas.width=Math.max(1,Math.round(w*d));canvas.height=Math.max(1,Math.round(h*d));paint.setTransform(d,0,0,d,0,0);particles=[]}
 function edgeX(){return Math.random()<.7?Math.random()*Math.min(w*.23,250):w*(.88+Math.random()*.12)}
@@ -197,6 +197,8 @@ function draw(now){
  // Cap drawing to about 30fps; idle while the tab is hidden.
  if(last&&now-last<31){frame=requestAnimationFrame(draw);return;}
  if(visualTheme!==id||!particles.length)seed(id);const dt=last?Math.min(.05,(now-last)/1000):.016;last=now;paint.clearRect(0,0,w,h);const dark=root.dataset.mode==='dark';
+ // Aero has a dedicated day/night filled-particle layer; no legacy line or ring.
+ if(id==='aero'){globalThis.LinguaCoastEffects?.draw(paint,now,w,h,dark);frame=requestAnimationFrame(draw);return;}
  particles.forEach((p,i)=>{
   const flicker=.55+.45*Math.sin(now*.0018+p.phase);paint.save();paint.fillStyle=spec.hues[i%3];paint.strokeStyle=spec.hues[i%3];
   if(id==='frutiger'){
@@ -205,8 +207,6 @@ function draw(now){
    paint.fillStyle='#ffffff';paint.globalAlpha*=.8;paint.beginPath();paint.ellipse(p.x-r*.28,p.y-r*.37,r*.30,r*.11,-.5,0,Math.PI*2);paint.fill();
   }else if(id==='fluent'){
    p.x+=dt*(3+p.v*.23);p.y+=Math.sin(now*.0004+p.phase)*dt*4;paint.globalAlpha=(dark?.55:.32)*flicker;paint.shadowBlur=7;paint.shadowColor=spec.hues[i%3];paint.beginPath();paint.arc(p.x,p.y,p.r*.8,0,Math.PI*2);paint.fill();
-  }else if(id==='aero'){
-   p.x+=dt*(6+p.v*.30);paint.globalAlpha=(dark?.40:.60)*flicker;paint.lineWidth=1;paint.beginPath();paint.moveTo(p.x,p.y);paint.quadraticCurveTo(p.x+4,p.y-1,p.x+8+p.r*2,p.y);paint.stroke();
   }else if(id==='ancient-forest'||id==='starry-universe'){
    if(id==='ancient-forest'){p.x+=Math.cos(now*.0006+p.phase)*dt*9;p.y+=Math.sin(now*.0005+p.phase)*dt*7}
    paint.globalAlpha=(dark?.72:.45)*flicker;paint.shadowColor=spec.hues[i%3];paint.shadowBlur=dark?9:3;paint.beginPath();paint.arc(p.x,p.y,p.r*.72,0,Math.PI*2);paint.fill();
@@ -217,12 +217,11 @@ function draw(now){
    if(id==='golden-autumn'){paint.translate(p.x,p.y);paint.rotate(p.phase+now*.001*p.spin);paint.beginPath();paint.moveTo(0,-p.r*2);paint.quadraticCurveTo(p.r*2.5,0,0,p.r*2);paint.quadraticCurveTo(-p.r*2.5,0,0,-p.r*2);paint.fill()}
    else {if(up){paint.shadowBlur=7;paint.shadowColor=spec.hues[i%3]}paint.beginPath();paint.arc(p.x,p.y,id==='lunar-surface'?p.r*.55:p.r*.8,0,Math.PI*2);paint.fill()}
   }
-  paint.restore();if(p.y<-20||p.y>h+20||p.x<-20||p.x>w+20){p.x=id==='aero'||id==='fluent'?-10:edgeX();p.y=id==='aero'?h*(.55+Math.random()*.4):id==='fluent'?Math.random()*h:id==='volcanic-lava'||id==='frutiger'?h+10:-10}
+  paint.restore();if(p.y<-20||p.y>h+20||p.x<-20||p.x>w+20){p.x=id==='fluent'?-10:edgeX();p.y=id==='fluent'?Math.random()*h:id==='volcanic-lava'||id==='frutiger'?h+10:-10}
  });
- if(id==='frutiger'||id==='aero'){
+ if(id==='frutiger'){
   // The seven wide closed ripples look artificial at night. Keep all other original particles.
   if(!dark)for(let i=0;i<7;i++){const phase=now*.00065+i*1.2,x=w*(.78+.19*Math.sin(i*2.8)),y=h*(.62+i*.045);paint.save();paint.globalAlpha=(dark?.17:.23)*(.5+.5*Math.sin(phase));paint.strokeStyle='#e0ffff';paint.lineWidth=1.2;paint.beginPath();paint.ellipse(x,y,12+i*5+4*Math.sin(phase),2+i*.4,0,0,Math.PI*2);paint.stroke();paint.restore()}
-  if(id==='aero'){paint.save();paint.globalAlpha=dark?.065:.12;const x=w*(.75+.09*Math.sin(now*.00007)),y=h*.22;const g=paint.createRadialGradient(x,y,0,x,y,Math.max(1,w*.23));g.addColorStop(0,'#effaff');g.addColorStop(1,'#effaff00');paint.fillStyle=g;paint.fillRect(0,0,w,h*.48);paint.restore()}
   // Accent the original scene rather than replacing the particle system.
   if(dark)globalThis.LinguaNightEffects?.draw(paint,id,now,w,h);
  }
