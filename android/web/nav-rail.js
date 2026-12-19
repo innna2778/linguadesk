@@ -19,24 +19,47 @@
   veil.setAttribute('inert',''); document.body.append(veil);
   const canVeil=()=>!!main&&!small.matches&&!reduced.matches&&!document.hidden&&
     document.documentElement.dataset.ldPerfTransition!=='off'&&!blocked();
+  let veilMotion=null;
+  function stopVeilMotion(){
+    if(veilMotion){try{veilMotion.cancel()}catch{}veilMotion=null}
+  }
   function hideVeil(){
-    veil.hidden=true;veil.style.opacity='0';veil.style.transform='translate3d(0,0,0)';
+    stopVeilMotion();veil.hidden=true;veil.style.opacity='0';veil.style.transform='translate3d(0,0,0)';
     delete veil.dataset.phase;delete shell.dataset.layoutVeil;
   }
-  function coverVeil(amount){
-    if(veil.hidden){veil.hidden=false;veil.style.left=railNarrow+'px';veil.dataset.phase='cover';shell.dataset.layoutVeil='true';}
-    veil.style.opacity=String(.95*clamp(amount));
-    veil.style.transform='translate3d(0,0,0)';
+  function coverVeil(amount,remaining,target){
+    if(veil.hidden){
+      veil.hidden=false;veil.style.left=(railNarrow+target*distance)+'px';
+      veil.dataset.phase='cover';shell.dataset.layoutVeil='true';
+      // Start one compositor animation, rather than changing the veil's
+      // opacity every drawer frame. The main animation still decides commit.
+      if(veil.animate&&remaining>0){
+        veilMotion=veil.animate([{opacity:.95*clamp(amount)},{opacity:.95}],
+          {duration:remaining,easing:'ease-out',fill:'both'});
+      }
+    }
+    if(!veilMotion)veil.style.opacity=String(.95*clamp(amount));
   }
   function revealVeil(){
+    // Force the sheet to its covered endpoint atomically with the grid commit.
+    stopVeilMotion();veil.style.opacity='.95';veil.style.transform='translate3d(0,0,0)';
     veil.dataset.phase='reveal';
+    if(veil.animate){
+      veilMotion=veil.animate([{transform:'translate3d(0,0,0)',opacity:.95},
+        {transform:'translate3d(0,105%,0)',opacity:.4}],
+        {duration:180,easing:'cubic-bezier(.22,.61,.36,1)',fill:'both'});
+    }
     let begin=null;
     const frame=now=>{
       if(begin===null)begin=now;
       if(!canVeil()){animation=0;hideVeil();return}
-      const t=clamp((now-begin)/180),y=105*(1-Math.pow(1-t,2.2));
-      veil.style.transform='translate3d(0,'+y+'%,0)';
-      veil.style.opacity=String(.95*(1-t*.55));
+      const t=clamp((now-begin)/180);
+      // Only older engines fall back to per-frame style writes. Modern
+      // Android WebView uses the compositor and performs cleanup only here.
+      if(!veilMotion){
+        veil.style.transform='translate3d(0,'+(105*(1-Math.pow(1-t,2.2)))+'%,0)';
+        veil.style.opacity=String(.95*(1-t*.55));
+      }
       if(t<1)animation=requestAnimationFrame(frame);
       else{animation=0;hideVeil()}
     };
@@ -96,12 +119,13 @@
       // so there is no additional wait before the single layout commit.
       if(transition&&canVeil()&&elapsed>=duration-90){
         const phase=clamp((elapsed-duration+90)/90);
-        coverVeil(phase*phase*(3-2*phase));
+        coverVeil(phase*phase*(3-2*phase),Math.max(0,duration-elapsed),target);
       }else if(!veil.hidden)hideVeil();
       if(t<1)animation=requestAnimationFrame(tick);
       else {
         animation=0;
         updateProgress(target);
+        if(!veil.hidden){stopVeilMotion();veil.style.opacity=".95"}
         commit();delete shell.dataset.railMoving;
         if(!veil.hidden&&canVeil())revealVeil();else hideVeil();
       }

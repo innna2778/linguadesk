@@ -33,7 +33,7 @@ try{
  const metrics=async()=>Object.fromEntries((await cdp('Performance.getMetrics')).metrics.map(m=>[m.name,m.value]));
  const runs=[];
  await cdp('Page.enable');await cdp('Performance.enable');
- for(const width of [500,1100])for(const [name,path] of variants){
+ for(const width of [500,1100])for(const trial of [1,2])for(const [name,path] of (trial===1?variants:[...variants].reverse())){
   await cdp('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:false});
   await cdp('Page.navigate',{url:pathToFileURL(path).href});
   for(let n=0;n<50;n++){await sleep(100);if(await ev('window.fixtureReady===true').catch(()=>false))break}
@@ -45,7 +45,7 @@ try{
   const scroll=await ev(`(async()=>{const frames=[];let last=0;for(let i=0;i<120;i++){const t=await new Promise(requestAnimationFrame);if(last)frames.push(t-last);last=t;window.scrollTo(0,i*70)}return frames})()`);
   const after=await metrics();
   function summarize(samples,a,b){const sorted=[...samples].sort((a,b)=>a-b);const average=samples.reduce((a,b)=>a+b,0)/samples.length;return {frames:samples.length,fps:1000/average,p95Ms:sorted[Math.ceil(sorted.length*.95)-1],over25ms:samples.filter(x=>x>25).length,layoutCount:b.LayoutCount-a.LayoutCount,layoutMs:(b.LayoutDuration-a.LayoutDuration)*1000,styleCount:b.RecalcStyleCount-a.RecalcStyleCount,styleMs:(b.RecalcStyleDuration-a.RecalcStyleDuration)*1000}}
-  const result={name,width,drawer:summarize(drawer,before,middle),scroll:summarize(scroll,middle,after)};runs.push(result);console.log(JSON.stringify(result));
+  const result={name,width,trial,drawer:summarize(drawer,before,middle),scroll:summarize(scroll,middle,after)};runs.push(result);console.log(JSON.stringify(result));
  }
  await writeFile(report,JSON.stringify({scope:'headless Chrome, synthetic long lesson; not Android GPU presentation',runs},null,2));
 }finally{ws?.close();browser.kill();await sleep(300);await rm(tmp,{recursive:true,force:true})}
