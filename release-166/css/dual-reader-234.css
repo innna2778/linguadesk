@@ -25,7 +25,7 @@
 .ldr-marker::after{content:"";display:block;width:8px;height:8px;background:var(--ldr-accent);border:1px solid var(--ldr-surface);border-radius:50%;margin-left:auto}
 .ldr-label{font-size:10px;text-align:center;line-height:1.35;max-height:44px;overflow:hidden;color:var(--ldr-ink)}
 .ldr-active[data-reader-mode=paged]{padding-bottom:172px}
-.ldr-active[data-reader-mode=paged] .ldr-pages{border:1px solid var(--ldr-edge);border-radius:22px;padding:clamp(12px,2.4vw,24px);box-shadow:var(--shadow),0 0 20px color-mix(in srgb,var(--ldr-accent) 18%,transparent);background:color-mix(in srgb,var(--ldr-surface) 75%,transparent);backdrop-filter:blur(12px);touch-action:pan-y;min-height:200px}
+.ldr-active[data-reader-mode=paged] .ldr-pages{border:1px solid var(--ldr-edge);border-radius:22px;padding:clamp(12px,2.4vw,24px);box-shadow:var(--shadow),0 0 20px color-mix(in srgb,var(--ldr-accent) 18%,transparent);background:color-mix(in srgb,var(--ldr-surface) 75%,transparent);backdrop-filter:blur(12px);touch-action:pan-y pinch-zoom;min-height:200px}
 .ldr-footer{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(850px,calc(100vw - 28px));z-index:12;border:1px solid var(--ldr-edge);border-radius:22px 22px 0 0;background:var(--ldr-surface);padding:9px 12px max(9px,env(safe-area-inset-bottom));box-shadow:0 -6px 30px #0002;backdrop-filter:blur(20px)}
 .ldr-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
 .ldr-turn{padding:6px 18px;font-weight:800;background:linear-gradient(135deg,color-mix(in srgb,var(--ldr-accent) 20%,var(--ldr-surface)),var(--ldr-surface));box-shadow:inset 0 1px 2px #fff4,0 2px 8px color-mix(in srgb,var(--ldr-accent) 22%,transparent)}
@@ -53,3 +53,34 @@
 :root[data-immersion-focus=on] .ldr-footer{bottom:0;left:50%;right:auto;transform:translateX(-50%);width:min(850px,calc(100vw - 12px))}
 :root[data-immersion-focus=on]:has(.ldr-active[data-reader-mode=paged]) #immersion-exit{bottom:calc(var(--ld-reader-footer-height,145px) + 12px + env(safe-area-inset-bottom,0px))}
 @media(max-width:700px){:root{--ld-topbar-height:60px}}
+
+
+/* A live two-page deck, not copied snapshots. The neighboring sheets are
+   rendered offscreen at the exact reader width before the first movement. */
+.ldr-deck{min-width:0}
+.ldr-active[data-reader-mode=paged] .ldr-deck{
+ position:relative;overflow:hidden;isolation:isolate;overflow-anchor:none;
+}
+.ldr-active[data-reader-mode=paged] .ldr-page{
+ position:relative;min-width:0;width:100%;box-sizing:border-box;
+ transform:translate3d(var(--ldr-page-x,0px),0,0);
+}
+.ldr-active[data-reader-mode=paged] .ldr-page:is([data-reader-page=before],[data-reader-page=after]){
+ position:absolute;inset-inline:0;top:var(--ldr-page-y,0px);pointer-events:none;
+}
+.ldr-active[data-reader-mode=paged] .ldr-page[data-reader-page=before]{transform:translate3d(var(--ldr-page-x,-100%),0,0)}
+.ldr-active[data-reader-mode=paged] .ldr-page[data-reader-page=after]{transform:translate3d(var(--ldr-page-x,100%),0,0)}
+.ldr-deck[data-turning] .ldr-page[data-turn-role]{will-change:transform;pointer-events:none}
+.ldr-deck[data-turning] .ldr-page[data-turn-role=outgoing]{z-index:2}
+.ldr-deck[data-turning] .ldr-page[data-turn-role=incoming]{z-index:1}
+/* A softly shaded paper-like edge while sheets mathematically track the
+   finger. No fixed dark overlay or wallpaper replacement. */
+.ldr-deck[data-turning] .ldr-page[data-turn-role=outgoing]::after{
+ content:"";position:absolute;top:0;bottom:0;width:10px;pointer-events:none;
+}
+.ldr-deck[data-turning] .ldr-page[data-turn-edge=right]::after{
+ right:0;background:linear-gradient(to left,#07182530,transparent);
+}
+.ldr-deck[data-turning] .ldr-page[data-turn-edge=left]::after{
+ left:0;background:linear-gradient(to right,#07182530,transparent);
+}

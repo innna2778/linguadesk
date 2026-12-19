@@ -27,6 +27,7 @@ jobs:
           node android/tests/wallpaper-overlay.test.mjs
           node android/tests/night-effects.test.mjs
           python3 android/tests/glass-layout.test.py /tmp/ld-android-assets
+          python3 android/tests/reading-gestures.test.py /tmp/ld-android-assets
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools'
@@ -71,14 +72,14 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" > "$RUNNER_TEMP/ld-package.txt"
           grep -q "^package: name='com.linguadesk' " "$RUNNER_TEMP/ld-package.txt"
           printf 'Verified release package com.linguadesk and matching SHA-256: %s\n' "$actual"
-          cp "$APK" "$RUNNER_TEMP/LinguaDesk-Android-1.0.0-rc.5.apk"
-          (cd "$RUNNER_TEMP"; sha256sum LinguaDesk-Android-1.0.0-rc.5.apk > LinguaDesk-Android-1.0.0-rc.5.apk.sha256)
+          cp "$APK" "$RUNNER_TEMP/LinguaDesk-Android-1.0.0-rc.6.apk"
+          (cd "$RUNNER_TEMP"; sha256sum LinguaDesk-Android-1.0.0-rc.6.apk > LinguaDesk-Android-1.0.0-rc.6.apk.sha256)
       - name: Upload verified signed candidate
         if: github.ref == 'refs/heads/android/release-candidate'
         uses: actions/upload-artifact@v4
         with:
           name: linguadesk-android-fixed-signed-rc
           path: |
-            ${{ runner.temp }}/LinguaDesk-Android-1.0.0-rc.5.apk
-            ${{ runner.temp }}/LinguaDesk-Android-1.0.0-rc.5.apk.sha256
+            ${{ runner.temp }}/LinguaDesk-Android-1.0.0-rc.6.apk
+            ${{ runner.temp }}/LinguaDesk-Android-1.0.0-rc.6.apk.sha256
           if-no-files-found: error

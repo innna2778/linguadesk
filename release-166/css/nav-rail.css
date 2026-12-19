@@ -1,6 +1,10 @@
 /* Keep the same navigation targets and theme when the text is tucked away. */
 .shell[data-rail] {
   --rail-width: calc(62px + env(safe-area-inset-left, 0px));
+  --rail-expanded-width: 248px;
+  --ld-drawer-progress: 1;
+  --ld-drawer-width: calc(var(--rail-width) + (var(--rail-expanded-width) - var(--rail-width)) * var(--ld-drawer-progress));
+  grid-template-columns: var(--ld-drawer-width) minmax(0, 1fr);
 }
 .shell[data-rail] .sidebar {
   position: sticky;
@@ -10,7 +14,14 @@
   height: 100dvh;
   max-height: 100dvh;
   overflow-y: auto;
-  gap: 20px;
+  overflow-x: hidden;
+  width: var(--ld-drawer-width);
+  min-width: 0;
+  box-sizing: border-box;
+  gap: 0;
+  padding-inline: calc(8px + env(safe-area-inset-left, 0px) + 8px * var(--ld-drawer-progress)) calc(8px + 8px * var(--ld-drawer-progress));
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
   padding-top: max(12px, env(safe-area-inset-top, 0px));
   padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
 }
@@ -26,6 +37,8 @@
   color: inherit;
   background: transparent;
   cursor: pointer;
+  margin-bottom: 20px;
+  align-self: flex-start;
 }
 .sidebar-toggle[hidden], .sidebar-scrim[hidden] { display: none; }
 .sidebar-toggle:hover, .sidebar-toggle:focus-visible { background: var(--nav-active); }
@@ -33,20 +46,26 @@
   outline: 2px solid currentColor;
   outline-offset: -3px;
 }
-.shell[data-rail] .brand { padding-inline: 0; gap: 9px; }
+ .shell[data-rail] .brand {
+  padding-inline: 0; gap: 9px; flex: none; white-space: nowrap;
+  height: calc(49px * var(--ld-drawer-progress));
+  margin-bottom: calc(20px * var(--ld-drawer-progress));
+  opacity: var(--ld-drawer-progress); overflow: hidden;
+}
 .shell[data-rail] .brand strong { font-size: clamp(16px, 2.1vw, 23px); }
-.shell[data-rail] .navitem { min-height: 46px; position: relative; color: #f5fcff; }
-.shell[data-rail] .nav-label { white-space: nowrap; }
+.shell[data-rail] .navitem { min-height: 46px; position: relative; color: #f5fcff; min-width:0; overflow:hidden; gap:calc(13px * var(--ld-drawer-progress)); padding-inline:calc(10px + 4px * var(--ld-drawer-progress)); justify-content:flex-start; }
+.shell[data-rail] .nav-label { white-space: nowrap; opacity:var(--ld-drawer-progress); overflow:hidden; max-width:calc(160px * var(--ld-drawer-progress)); }
 .shell[data-rail] .navicon { flex: 0 0 25px; }
 .shell[data-rail] #due-pill:empty { display: none; }
-.shell[data-rail="compact"] { grid-template-columns: var(--rail-width) minmax(0, 1fr); }
-.shell[data-rail="compact"] :is(.brand, .asidefoot, .nav-label) { display: none; }
-.shell[data-rail="compact"] .sidebar {
-  padding-inline: calc(8px + env(safe-area-inset-left, 0px)) 8px;
-  gap: 20px;
+.shell[data-rail="compact"] { --ld-drawer-progress: 0; }
+.shell[data-rail] .asidefoot {
+  max-height:calc(120px * var(--ld-drawer-progress));
+  opacity:var(--ld-drawer-progress); overflow:hidden;
+  white-space:normal; flex-shrink:0;
 }
-.shell[data-rail="compact"] .sidebar-toggle { align-self: center; }
-.shell[data-rail="compact"] .navitem { padding: 0; justify-content: center; }
+.shell[data-rail="compact"]:not([data-rail-moving]):not([data-rail-dragging]) :is(.brand,.asidefoot,.nav-label) { visibility:hidden; }
+.shell[data-rail][data-rail-dragging] .sidebar { cursor:grabbing; }
+@media(max-width:960px){.shell[data-rail]{--rail-expanded-width:205px}}
 .shell[data-rail="compact"] #due-pill:not(:empty) {
   display: grid;
   place-items: center;
@@ -63,21 +82,21 @@
   pointer-events: none;
 }
 @media (max-width: 700px) {
-  .shell[data-rail] { display: grid; grid-template-columns: var(--rail-width) minmax(0, 1fr); }
+  .shell[data-rail] { --rail-expanded-width:min(245px,80vw); display:grid; grid-template-columns:var(--rail-width) minmax(0,1fr); }
   .shell[data-rail] .sidebar { display: flex; grid-column: 1; grid-row: 1; z-index: 11; }
   .shell[data-rail] > main { grid-column: 2; grid-row: 1; }
   .shell[data-rail] ~ .bottomnav { display: none; }
-  .shell[data-rail="expanded"] .sidebar {
-    width: min(245px, 80vw);
-    border-radius: 0 18px 18px 0;
-    padding-inline: calc(9px + env(safe-area-inset-left, 0px)) 12px;
+  .shell[data-rail] .sidebar {
+    border-radius: 0 calc(18px * var(--ld-drawer-progress)) calc(18px * var(--ld-drawer-progress)) 0;
+    padding-inline:calc(8px + env(safe-area-inset-left, 0px) + 1px * var(--ld-drawer-progress)) calc(8px + 4px * var(--ld-drawer-progress));
   }
-  .shell[data-rail="expanded"] .sidebar-toggle { margin-inline-start: 0; }
   .sidebar-scrim {
     position: fixed;
     inset: 0;
     z-index: 10;
     background: rgb(0 0 0 / 22%);
+    opacity: var(--ld-drawer-progress);
+    touch-action: pan-y pinch-zoom;
   }
   .shell[data-rail] .topbar { gap: 4px; padding-inline: 9px; }
   .shell[data-rail] .top-controls { gap: 5px; }

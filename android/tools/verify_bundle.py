@@ -73,3 +73,13 @@ night=p/"release-166/assets/wallpapers/aero-coast-night.webp"
 assert night.read_bytes()[:4]==b"RIFF" and night.read_bytes()[8:12]==b"WEBP"
 assert scenes["aero/dark"]["url"]=="release-166/assets/wallpapers/aero-coast-night.webp"
 print("PASS: native brand, day/night coast effect routing and Aero Coast night fallback")
+
+nav=(js/"nav-rail.js").read_text()
+reader=(js/"dual-reader-234.js").read_text()
+assert "updateProgress(g.start+dx/g.travel)" in nav and "setPointerCapture" in nav
+assert "p.inert=!active" in reader and "Math.abs(i-index)===1" in reader
+assert "paintTurn(turn.to?distance" in reader and "img.decode" in reader
+assert "touchEnd(e)" not in reader
+subprocess.run(["node","--check"],input=nav.encode(),check=True)
+subprocess.run(["node","--input-type=module","--check"],input=reader.encode(),check=True)
+print("PASS: drawer and pre-rendered reader gesture routing")
