@@ -36,6 +36,7 @@ class MainActivity : ComponentActivity() {
     }
     private lateinit var web: WebView
     private lateinit var nativeSpeech: NativeSpeech
+    private lateinit var piperSpeech: PiperSpeech
     private val io=Executors.newSingleThreadExecutor()
     private val wallpaperIo=Executors.newFixedThreadPool(2)
     private lateinit var wallpapers: WallpaperStore
@@ -80,6 +81,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window,false)
         wallpapers=WallpaperStore(this)
+        piperSpeech=PiperSpeech(this)
         nativeSpeech=NativeSpeech(this)
         nativeSpeech.warm()
         web=WebView(this)
@@ -122,7 +124,7 @@ class MainActivity : ComponentActivity() {
                 }
                 return true
             }
-            override fun onPageStarted(view: WebView,url: String?,favicon: android.graphics.Bitmap?){ready=false;nativeSpeech.stop();super.onPageStarted(view,url,favicon)}
+            override fun onPageStarted(view: WebView,url: String?,favicon: android.graphics.Bitmap?){ready=false;nativeSpeech.stop();piperSpeech.stop();super.onPageStarted(view,url,favicon)}
             override fun onReceivedSslError(view: WebView,handler: SslErrorHandler,error: android.net.http.SslError){handler.cancel()}
         }
         web.webChromeClient=object: WebChromeClient(){
@@ -159,7 +161,7 @@ class MainActivity : ComponentActivity() {
         }
     }
     override fun onResume(){super.onResume();ThemeMusicService.foregroundUi=true;if(::web.isInitialized){web.onResume();hideBars();web.evaluateJavascript("window.LinguaWallpaper && window.LinguaWallpaper.refresh(); window.dispatchEvent(new Event('ld-tts-resume'))",null)}}
-    override fun onPause(){ThemeMusicService.foregroundUi=false;if(::nativeSpeech.isInitialized)nativeSpeech.stop();if(::web.isInitialized)web.onPause();super.onPause()}
+    override fun onPause(){ThemeMusicService.foregroundUi=false;if(::nativeSpeech.isInitialized)nativeSpeech.stop();if(::piperSpeech.isInitialized)piperSpeech.stop();if(::web.isInitialized)web.onPause();super.onPause()}
     override fun onWindowFocusChanged(hasFocus:Boolean){super.onWindowFocusChanged(hasFocus);if(hasFocus){hideBars();if(::web.isInitialized)web.evaluateJavascript("window.LinguaImmersion?.refreshMusic?.()",null)}}
     private fun finishAuth(ok:Boolean,message:String){val callback=pendingAuth;pendingAuth=null;sandboxAuth=false;callback?.invoke(ok,message);hideBars()}
     private fun finishAuthorization(result:AuthorizationResult){
@@ -203,11 +205,21 @@ class MainActivity : ComponentActivity() {
             "musicSet" -> try{ThemeMusicService.configure(this,args);respond(true,true)}catch(_:Exception){respond(false,error="原生音乐暂不可用，请返回学习台后重试")}
             "musicStatus" -> respond(true,ThemeMusicService.state())
             "ttsVoices" -> nativeSpeech.info { respond(true,it) }
-            "ttsSpeak" -> nativeSpeech.speak(args.optString("text"),args.optString("locale"),args.optString("voice"),
+            "ttsSpeak" -> {piperSpeech.stop();nativeSpeech.speak(args.optString("text"),args.optString("locale"),args.optString("voice"),
                 args.optDouble("rate",1.0),args.optDouble("pitch",1.0)) { error ->
                 if(error==null)respond(true,true)else respond(false,error=error)
+            }}
+            "ttsStop" -> {nativeSpeech.stop();piperSpeech.stop();respond(true,true)}
+            "piperStatus" -> respond(true,piperSpeech.status())
+            "piperInstall" -> if(piperSpeech.install(args.optString("id")))respond(true,true)else respond(false,error="模型安装正在进行或请求无效")
+            "piperRemove" -> if(piperSpeech.remove(args.optString("id")))respond(true,true)else respond(false,error="模型正在使用或请求无效")
+            "piperWarm" -> {piperSpeech.warm(args.optString("id"));respond(true,true)}
+            "piperSpeak" -> {
+                nativeSpeech.stop()
+                piperSpeech.speak(args.optString("id"),args.optString("text"),args.optDouble("rate",1.0)) { error ->
+                    if(error==null)respond(true,true)else respond(false,error=error)
+                }
             }
-            "ttsStop" -> {nativeSpeech.stop();respond(true,true)}
             "ttsSettings" -> if(nativeSpeech.openSettings())respond(true,true)else respond(false,error="请在手机设置中搜索「文字转语音」或「文本转语音」")
             "hardwareStatus" -> respond(true,JSONObject().put("accelerated",web.isHardwareAccelerated))
             "ready" -> {ready=true;respond(true,true);web.post{deliverLesson()}}
@@ -262,8 +274,9 @@ class MainActivity : ComponentActivity() {
             else->respond(false,error="不支持的原生操作")
         }
     }
+    override fun onTrimMemory(level:Int){super.onTrimMemory(level);if(level>=android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND && ::piperSpeech.isInitialized)piperSpeech.trim()}
     override fun onDestroy(){
-        destroyed=true;if(::nativeSpeech.isInitialized)nativeSpeech.close();drive.disconnect();io.shutdownNow();wallpaperIo.shutdownNow()
+        destroyed=true;if(::piperSpeech.isInitialized)piperSpeech.close();if(::nativeSpeech.isInitialized)nativeSpeech.close();drive.disconnect();io.shutdownNow();wallpaperIo.shutdownNow()
         if(::web.isInitialized){web.stopLoading();web.destroy()}
         super.onDestroy()
     }

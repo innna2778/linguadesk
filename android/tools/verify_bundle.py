@@ -97,3 +97,14 @@ voice=(js/"voice-settings-233.js").read_text()
 assert "nativeRpc('ttsSpeak'" in voice and "nativeRpc('ttsStop'" in voice
 assert "nativeRpc('ttsVoices'" in voice and 'id="voice-native-settings"' in html
 print("PASS: Android system TTS bridge and settings overlay")
+
+oasis=(js/"oasis-night-rc11.js").read_text()
+subprocess.run(["node","--check"],input=oasis.encode(),check=True)
+assert "LinguaOasisNightEffects?.draw" in music and "if(id==='frutiger'&&dark" in music
+assert html.index('oasis-night-rc11.js')<html.index('immersion-global-fullscreen-238.js')
+assert "nativeRpc('piperSpeak'" in voice and "nativeRpc('piperWarm'" in voice
+assert "new Worker" not in voice and "piper-worker-233" not in voice
+assert 'id="voice-model-install"' in html and 'id="voice-model-remove"' in html
+assert "prewarmPiper(l.lang)" in app
+assert (p/"third-party/sherpa-onnx-LICENSE.txt").is_file()
+print("PASS: RC11 native model manager, real-time Piper bridge, no browser inference, Oasis night sprite route")

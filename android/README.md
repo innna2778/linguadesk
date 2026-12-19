@@ -100,3 +100,27 @@ Google Play services AuthorizationClient 请求 `drive.readonly`，不使用嵌�
 
 ## RC10 · Android system text-to-speech
 The Android-only overlay routes course playback to Android TextToSpeech through the trusted native bridge. The seven supported locales are matched by language; rate, pitch, cancellation, and completion retain the existing controls. Install the required voice data through the voice settings dialog if the chosen engine lacks a language. Offline voice data is preferred when available. No microphone access or app-managed cloud TTS service is added. Web production and Drive progress are unchanged. Device voice availability and audible output still require real-device testing.
+
+## RC11 · Local neural TTS and Oasis night
+Piper Mihai now uses the official Sherpa-ONNX 1.12.39 Android AAR, pinned by the
+release asset SHA-256. Run `python3 android/tools/prepare_neural_voice.py`
+before a local Gradle build; CI additionally validates and synthesizes two
+Romanian phrases from the exact downloadable model package using the matching
+Linux Python runtime. No generated audio file is saved. The voice settings
+dialog offers explicit install/remove (67.2 MB compressed; the former browser
+download is not the native package). Model data stays in the app-private
+no-backup directory. The native session is reused, warms on opening a Romanian
+lesson when Piper is selected, and unloads after 120 seconds idle or memory
+pressure. The user chooses Piper explicitly; system TTS and bundled fallback
+remain available. PCM is transient; speed is passed to the native model.
+Mihai is the sole enabled allowlisted model; future models need their own
+configuration, license review, digest and pronunciation/inference checks.
+See `android/third-party` for upstream sources and licenses. This is a private
+personal preview using the pre-2.x phonemizer integration; public distribution
+requires separate license review.
+
+Frutiger Oasis night mode uses six reusable 128px procedural Canvas sprites
+(jade, cyan, ivory), bounded softly drifting pearls and fireflies, and lake
+glints. The Android overlay short-circuits the legacy Oasis nighttime
+particle pass; Aero Coast, Oasis daytime and web production are unchanged.
+The sprite cache is graphical RAM only, not speech audio storage.

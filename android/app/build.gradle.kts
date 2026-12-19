@@ -9,8 +9,8 @@ android {
         applicationId = "com.linguadesk"
         minSdk = 26
         targetSdk = 35
-        versionCode = 12
-        versionName = "1.0.0-rc.10"
+        versionCode = 13
+        versionName = "1.0.0-rc.11"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
@@ -50,6 +50,7 @@ val prepareWeb by tasks.registering(Exec::class) {
     inputs.file(File(rootDir, "app/src/main/res/mipmap-xxxhdpi/ic_linguadesk.png"))
     inputs.file(File(repo, "index.html"))
     inputs.dir(File(rootDir, "web"))
+    inputs.dir(File(rootDir, "third-party"))
     inputs.file(File(rootDir, "tools/prepare_web.py"))
     inputs.file(File(rootDir, "tools/render_music.py"))
     outputs.dir(output)
@@ -68,6 +69,9 @@ val renderMusic by tasks.registering(Exec::class) {
 android.sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/linguadeskMusic"))
 tasks.named("preBuild") { dependsOn(prepareWeb, renderMusic) }
 dependencies {
+    // Official, SHA256-pinned AAR downloaded by tools/prepare_neural_voice.py.
+    implementation(files(rootProject.file(".gradle/ld-native-deps/sherpa-onnx-static-link-onnxruntime-1.12.39.aar")))
+    implementation("org.apache.commons:commons-compress:1.27.1")
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.activity:activity-ktx:1.10.1")
     implementation("androidx.webkit:webkit:1.12.1")

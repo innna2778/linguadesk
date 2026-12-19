@@ -27,7 +27,9 @@ try {
    const call=(ok,value,error)=>this.onmessage({data:JSON.stringify({id:req.id,ok,value,error})});
    if(req.method==='ttsVoices')call(true,{ready:true,voices,availability:{}});
    else if(req.method==='ttsStop'){if(pending){const old=pending;pending=null;old(false,null,'stopped')}call(true,true)}
-   else if(req.method==='ttsSpeak')pending=call;
+   else if(req.method==='ttsSpeak'||req.method==='piperSpeak')pending=call;
+   else if(req.method==='piperStatus')call(true,{id:'ro_RO-mihai-medium',installed:true,ready:true});
+   else if(req.method==='piperWarm')call(true,true);
    else throw Error(req.method);
  }};
  const m=await import(pathToFileURL(join(tmp,'voice.js')));
@@ -55,5 +57,18 @@ try {
  assert.equal(errors.at(-1),'missing de-DE');assert.equal(globalThis.bundled.length,1);
  m.saveVoiceSettings('ro',{engine:'bundled'});speak('Bună','ro');assert.equal(bundled.at(-1).lang,'ro');
  speak('x','math');assert.equal(errors.at(-1),'没有可朗读的文字或语言');
+ const model=await m.refreshPiperModel();assert.equal(model.installed,true);
+ m.saveVoiceSettings('ro',{engine:'piper',rate:.8});
+ assert.equal(m.resolveVoice('ro').engine,'piper-native');
+ const old=requests.length;m.prewarmPiper('de');assert.equal(requests.length,old);
+ m.prewarmPiper('ro');assert.deepEqual(requests.at(-1).args,{id:'ro_RO-mihai-medium'});
+ assert.equal(requests.at(-1).method,'piperWarm');
+ const before=ends;
+ speak('Cum ajung?','ro');assert.equal(requests.at(-1).method,'piperSpeak');
+ assert.deepEqual(requests.at(-1).args,{id:'ro_RO-mihai-medium',text:'Cum ajung?',rate:.8});
+ assert.equal(ends,before);pending(true,true);pending=null;await tick();assert.equal(ends,before+1);
+ speak('Bună','ro');m.stopVoice();await tick();assert.equal(errors.at(-1),'没有可朗读的文字或语言');
+ speak('Mihai','ro');pending(false,null,'model missing');pending=null;await tick();assert.equal(errors.at(-1),'model missing');
+ console.log('PASS: native Mihai uses model-specific RPC, no implicit download or Web Worker, actual completion and cancellation');
  console.log('PASS: native TTS locale matching, pending completion, rate/pitch, cancellation, error, explicit engine and fallback');
 } finally {await rm(tmp,{recursive:true,force:true})}

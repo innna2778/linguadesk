@@ -21,6 +21,10 @@ jobs:
       - name: Prepare audio build dependencies
         run: |
           python3 -m pip install numpy imageio-ffmpeg
+      - name: Verify native runtime and exact Mihai real inference
+        run: |
+          python3 -m pip install --only-binary=:all: sherpa-onnx==1.12.39
+          python3 android/tools/prepare_neural_voice.py --model-smoke
       - name: Verify web overlay
         run: |
           python3 android/tools/prepare_web.py --repo . --output /tmp/ld-android-assets
@@ -30,6 +34,7 @@ jobs:
           node android/tests/sandbox-merge.test.mjs
           node android/tests/wallpaper-overlay.test.mjs
           node android/tests/night-effects.test.mjs
+          node android/tests/oasis-night-rc11.test.mjs /tmp/ld-android-assets
           python3 android/tests/glass-layout.test.py /tmp/ld-android-assets
           python3 android/tests/reading-gestures.test.py /tmp/ld-android-assets
           node android/tests/reading-touch.test.mjs /tmp/ld-android-assets
@@ -86,16 +91,16 @@ jobs:
           test "$actual_sha1" = "$pinned_sha1"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" > "$RUNNER_TEMP/ld-package.txt"
           grep -q "^package: name='com.linguadesk' " "$RUNNER_TEMP/ld-package.txt"
-          grep -q "versionCode='12' versionName='1.0.0-rc.10'" "$RUNNER_TEMP/ld-package.txt"
+          grep -q "versionCode='13' versionName='1.0.0-rc.11'" "$RUNNER_TEMP/ld-package.txt"
           printf 'Verified release package com.linguadesk and matching SHA-256: %s\n' "$actual"
-          cp "$APK" "$RUNNER_TEMP/LinguaDesk-Android-1.0.0-rc.10.apk"
-          (cd "$RUNNER_TEMP"; sha256sum LinguaDesk-Android-1.0.0-rc.10.apk > LinguaDesk-Android-1.0.0-rc.10.apk.sha256)
+          cp "$APK" "$RUNNER_TEMP/LinguaDesk-Android-1.0.0-rc.11.apk"
+          (cd "$RUNNER_TEMP"; sha256sum LinguaDesk-Android-1.0.0-rc.11.apk > LinguaDesk-Android-1.0.0-rc.11.apk.sha256)
       - name: Upload verified signed candidate
         if: github.ref == 'refs/heads/android/rc8-performance'
         uses: actions/upload-artifact@v4
         with:
           name: linguadesk-android-fixed-signed-rc
           path: |
-            ${{ runner.temp }}/LinguaDesk-Android-1.0.0-rc.10.apk
-            ${{ runner.temp }}/LinguaDesk-Android-1.0.0-rc.10.apk.sha256
+            ${{ runner.temp }}/LinguaDesk-Android-1.0.0-rc.11.apk
+            ${{ runner.temp }}/LinguaDesk-Android-1.0.0-rc.11.apk.sha256
           if-no-files-found: error
