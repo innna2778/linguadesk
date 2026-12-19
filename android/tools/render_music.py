@@ -4,13 +4,17 @@ No network or external recordings. Same pitches, envelope, instruments, pans,
 tempo, variation and texture; circular tails avoid cutting notes at the loop.
 """
 from pathlib import Path
-import argparse, json, subprocess, re, wave, tempfile
+import argparse, json, subprocess, re, wave, tempfile, shutil
 import numpy as np
 
 def render(repo, output):
     js=(Path(repo)/"release-166/js/immersion-global-fullscreen-238.js").read_text()
     code="\n".join(re.search(r"const "+key+r"=\{.*?\n\};",js,re.S)[0] for key in ("themes","scores","instruments"))
     data=json.loads(subprocess.check_output(["node","-e",code+"\nconsole.log(JSON.stringify({themes,scores,instruments}))"]))
+    encoder=shutil.which("ffmpeg")
+    if not encoder:
+        import imageio_ffmpeg
+        encoder=imageio_ffmpeg.get_ffmpeg_exe()
     sr=44100; output=Path(output); output.mkdir(parents=True,exist_ok=True)
     for i,(key,score) in enumerate(data["scores"].items()):
         beat=60/score["bpm"]; barlen=beat*4; loop=round(barlen*8*sr)
@@ -53,7 +57,7 @@ def render(repo, output):
             with wave.open(str(wav),"wb") as out:
                 out.setparams((2,2,sr,loop,"NONE","not compressed"));out.writeframes((pcm*32767).astype("<i2").tobytes())
             dest=output/(key+".ogg")
-            subprocess.run(["ffmpeg","-v","error","-y","-i",str(wav),"-c:a","libvorbis","-q:a","5",str(dest)],check=True)
+            subprocess.run([encoder,"-v","error","-y","-i",str(wav),"-c:a","libvorbis","-q:a","5",str(dest)],check=True)
         print(key,round(loop/sr,2),dest.stat().st_size,flush=True)
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--repo",required=True);p.add_argument("--output",required=True);a=p.parse_args();render(a.repo,a.output)

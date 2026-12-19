@@ -20,8 +20,7 @@ jobs:
           gradle-version: '8.10.2'
       - name: Prepare audio build dependencies
         run: |
-          python3 -m pip install numpy
-          command -v ffmpeg
+          python3 -m pip install numpy imageio-ffmpeg
       - name: Verify web overlay
         run: |
           python3 android/tools/prepare_web.py --repo . --output /tmp/ld-android-assets
