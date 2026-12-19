@@ -17,7 +17,8 @@ setup=r"""
 let frames=new Map(),sequence=0,clock=performance.now();
 window.requestAnimationFrame=fn=>{frames.set(++sequence,fn);return sequence};
 window.cancelAnimationFrame=id=>frames.delete(id);
-function flush(){for(let i=0;i<40&&frames.size;i++){clock+=17;const callbacks=[...frames.values()];frames.clear();for(const f of callbacks)f(clock)}}
+function step(){clock+=17;const callbacks=[...frames.values()];frames.clear();for(const f of callbacks)f(clock)}
+function flush(){for(let i=0;i<40&&frames.size;i++)step()}
 try{localStorage.setItem('linguadesk_sidebar_compact_v1','1');localStorage.setItem('ld-reader-mode-v1','"paged"');localStorage.removeItem('ld-reader-position-v1')}catch{}
 """
 tests=r"""
@@ -59,9 +60,38 @@ try{
  swipe(side,-120,0,'pointercancel');ok(near(width(side),opened),'cancel returns to original drawer');
  swipe(side,-145);ok(near(width(side),start)&&shell.dataset.rail==='compact','left closes');
  swipe(side,8,120);ok(near(width(side),start),'vertical scroll not captured');
- toggle.click();flush();ok(shell.dataset.rail==='expanded','manual toggle works');
+ const veil=document.getElementById('ld-layout-veil');
+ ok(!!veil&&veil.hidden&&getComputedStyle(veil).pointerEvents==='none','veil initially hidden and never intercepts input');
+ toggle.click();
+ let changed=0,previous=shell.dataset.rail,covered=false,visible=false;
+ for(let i=0;i<40&&frames.size;i++){
+   step();
+   if(!veil.hidden)visible=true;
+   if(previous!==shell.dataset.rail){changed++;previous=shell.dataset.rail;covered=!veil.hidden&&Number(veil.style.opacity)>=.9;}
+   if(shell.dataset.rail==='compact')ok(near(width(main),contentWidth),'content width held until commit');
+ }
+ ok(shell.dataset.rail==='expanded','manual toggle works');
+ ok(changed===1,'one layout commit only');
+ ok(small?!visible:covered,'wide commit covered, narrow no veil');
+ ok(veil.hidden&&!shell.hasAttribute('data-layout-veil'),'veil cleans up after reveal');
  if(small){scrim.click();flush()}else{toggle.click();flush()}
  ok(shell.dataset.rail==='compact'&&scrim.hidden,'manual close works');
+ // Interrupt the settling animation and the reveal; final layout must match the
+ // last requested state, with no persistent overlay or invisible click shield.
+ toggle.click();for(let i=0;i<12;i++)step();toggle.click();flush();
+ ok(shell.dataset.rail==='compact'&&veil.hidden,'rapid reversal settles without stale veil');
+ toggle.click();for(let i=0;i<40&&shell.dataset.rail==='compact';i++)step();
+ toggle.click();flush();ok(shell.dataset.rail==='compact'&&veil.hidden,'reveal interruption safe');
+ document.documentElement.dataset.ldPerfTransition='off';toggle.click();
+ visible=false;for(let i=0;i<40&&frames.size;i++){step();if(!veil.hidden)visible=true}
+ ok(!visible&&shell.dataset.rail==='expanded','diagnostic off bypasses veil');
+ toggle.click();flush();delete document.documentElement.dataset.ldPerfTransition;
+ if(!small){
+   const themes=['frutiger','fluent','aero','ancient-forest','volcanic-lava','golden-autumn','lunar-surface','christmas-eve','starry-universe'];
+   const palette=new Set();for(const theme of themes){document.documentElement.dataset.theme=theme;palette.add(getComputedStyle(veil).getPropertyValue('--ld-veil-accent').trim())}
+   ok(palette.size===9,'nine theme-specific veil palette values');
+   document.documentElement.dataset.theme='aero';
+ }
 
  mountReader(document.querySelector('#lesson'),'gesture-fixture');flush();
  const host=document.querySelector('.ldr-pages'),deck=host.querySelector('.ldr-deck'),pages=[...deck.querySelectorAll('.ldr-page')];

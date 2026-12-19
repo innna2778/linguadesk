@@ -88,3 +88,7 @@ perf=(p/"release-166/css/performance-rc8.css").read_text()
 assert "clip-path:inset" in perf and "data-ld-perf-blur" in perf
 assert 'id="ld-perf-on"' in html and 'id="immersion-background"' in html
 print("PASS: drawer, reader, diagnostics and native music bridge")
+
+assert "ld-layout-veil" in perf and "coverVeil" in nav and "revealVeil" in nav
+assert "ld-perf-transition" in html
+print("PASS: theme veil, diagnostic bypass and single-commit transition wiring")

@@ -17,8 +17,8 @@
   const on=document.getElementById('ld-perf-on');
   function update(){stop();if(on?.checked&&!document.hidden){hud.hidden=false;hud.textContent='测量中…';raf=requestAnimationFrame(step);import('./native-bridge.js').then(m=>m.nativeRpc('hardwareStatus')).then(v=>hardware=v.accelerated?'是':'否').catch(()=>hardware='未知')}}
   on?.addEventListener('change',update);document.addEventListener('visibilitychange',update);
-  for(const [id,key] of [['ld-perf-blur','ldPerfBlur'],['ld-perf-particles','ldPerfParticles'],['ld-perf-wallpaper','ldPerfWallpaper']]){
-   const el=document.getElementById(id);el?.addEventListener('change',()=>{if(el.checked)root.dataset[key]='off';else delete root.dataset[key];if(key==='ldPerfParticles')document.dispatchEvent(new Event('ld-perf-effects'))})
+  for(const [id,key] of [['ld-perf-blur','ldPerfBlur'],['ld-perf-particles','ldPerfParticles'],['ld-perf-wallpaper','ldPerfWallpaper'],['ld-perf-transition','ldPerfTransition']]){
+   const el=document.getElementById(id);el?.addEventListener('change',()=>{if(el.checked)root.dataset[key]='off';else delete root.dataset[key];if(key==='ldPerfParticles')document.dispatchEvent(new Event('ld-perf-effects'));if(key==='ldPerfTransition')document.dispatchEvent(new Event('ld-perf-layout-transition'))})
   }
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup()

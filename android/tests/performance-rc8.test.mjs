@@ -18,7 +18,7 @@ const fixture=async(name,root)=>{
  await writeFile(path,'<!doctype html><html data-theme="aero" data-mode="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+links+'</head><body><div class="shell"><aside id="learning-sidebar" class="sidebar"><button id="sidebar-toggle">☰</button><div class="brand">LinguaDesk</div><nav id="nav">'+Array.from({length:8},(_,i)=>'<button class="navitem" data-page="home"><span class="navicon">⌂</span><span class="nav-label">课程 '+i+'</span></button>').join('')+'</nav><div class="asidefoot">本机</div></aside><div id="sidebar-scrim" class="sidebar-scrim" hidden></div><main><header class="topbar">设置</header><div class="content"><article id="lesson" class="lessonview"><h1>长课</h1>'+long+'</article></div></main></div><script>localStorage.setItem("linguadesk_sidebar_compact_v1","1");localStorage.setItem("ld-reader-mode-v1",JSON.stringify("vertical"));'+nav+'\n'+reader+'\nmountReader(document.querySelector("#lesson"),"perf");window.fixtureReady=true;</script></body></html>');
  return path;
 };
-const variants=[['RC7',await fixture('rc7',repo)],['RC8',await fixture('rc8',optimized)]];
+const variants=[['RC8',await fixture('rc8',repo)],['RC9',await fixture('rc9',optimized)]];
 const browser=spawn(process.env.CHROME_BIN||'google-chrome',['--headless','--no-sandbox','--no-first-run','--disable-background-networking','--allow-file-access-from-files','--remote-debugging-port=0','--user-data-dir='+join(tmp,'profile'),'about:blank'],{stdio:['ignore','ignore','pipe']});
 let error='';browser.stderr.on('data',x=>error+=x);let ws;
 try{
@@ -40,7 +40,7 @@ try{
   assert(await ev('window.fixtureReady===true'));
   await sleep(400);
   const before=await metrics();
-  const drawer=await ev(`(async()=>{const frames=[],wait=ms=>new Promise(r=>setTimeout(r,ms));let run=true,last=0;function loop(t){if(last)frames.push(t-last);last=t;if(run)requestAnimationFrame(loop)}requestAnimationFrame(loop);for(let i=0;i<6;i++){document.getElementById('sidebar-toggle').click();await wait(350)}run=false;return frames})()`);
+  const drawer=await ev(`(async()=>{const frames=[],wait=ms=>new Promise(r=>setTimeout(r,ms));let run=true,last=0;function loop(t){if(last)frames.push(t-last);last=t;if(run)requestAnimationFrame(loop)}requestAnimationFrame(loop);for(let i=0;i<6;i++){document.getElementById('sidebar-toggle').click();await wait(500)}run=false;return frames})()`);
   const middle=await metrics();
   const scroll=await ev(`(async()=>{const frames=[];let last=0;for(let i=0;i<120;i++){const t=await new Promise(requestAnimationFrame);if(last)frames.push(t-last);last=t;window.scrollTo(0,i*70)}return frames})()`);
   const after=await metrics();

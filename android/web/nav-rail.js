@@ -10,8 +10,38 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const key = 'linguadesk_sidebar_compact_v1';
   let compact = false, openedOnSmall = false;
-  let progress = 0, animation = 0, gesture = null, suppressClickUntil = 0, distance=0, committed=0;
+  let progress = 0, animation = 0, gesture = null, suppressClickUntil = 0, distance=0, committed=0, railNarrow=62;
   const main=shell.querySelector("main");
+  // A fixed, non-interactive sheet outside the moving/reflowing grid. Only its
+  // opacity and translate3d are animated. No DOM snapshots or animated filters.
+  const veil=document.createElement('div');
+  veil.id='ld-layout-veil';veil.hidden=true;veil.setAttribute('aria-hidden','true');
+  veil.setAttribute('inert',''); document.body.append(veil);
+  const canVeil=()=>!!main&&!small.matches&&!reduced.matches&&!document.hidden&&
+    document.documentElement.dataset.ldPerfTransition!=='off'&&!blocked();
+  function hideVeil(){
+    veil.hidden=true;veil.style.opacity='0';veil.style.transform='translate3d(0,0,0)';
+    delete veil.dataset.phase;delete shell.dataset.layoutVeil;
+  }
+  function coverVeil(amount){
+    if(veil.hidden){veil.hidden=false;veil.style.left=railNarrow+'px';veil.dataset.phase='cover';shell.dataset.layoutVeil='true';}
+    veil.style.opacity=String(.95*clamp(amount));
+    veil.style.transform='translate3d(0,0,0)';
+  }
+  function revealVeil(){
+    veil.dataset.phase='reveal';
+    let begin=null;
+    const frame=now=>{
+      if(begin===null)begin=now;
+      if(!canVeil()){animation=0;hideVeil();return}
+      const t=clamp((now-begin)/180),y=105*(1-Math.pow(1-t,2.2));
+      veil.style.transform='translate3d(0,'+y+'%,0)';
+      veil.style.opacity=String(.95*(1-t*.55));
+      if(t<1)animation=requestAnimationFrame(frame);
+      else{animation=0;hideVeil()}
+    };
+    animation=requestAnimationFrame(frame);
+  }
   try { compact = localStorage.getItem(key) === '1'; } catch { /* optional local preference */ }
   const clamp = v => Math.max(0, Math.min(1, v));
   const expanded = () => small.matches ? openedOnSmall : !compact;
@@ -25,7 +55,7 @@
   shell.append(probe);
   function travel() {
     probe.style.width='var(--rail-width)';
-    const narrow=probe.getBoundingClientRect().width;
+    const narrow=railNarrow=probe.getBoundingClientRect().width;
     probe.style.width='var(--rail-expanded-width)';
     return Math.max(1,probe.getBoundingClientRect().width-narrow);
   }
@@ -33,7 +63,7 @@
     progress=clamp(value);
     sidebar.style.setProperty('--ld-drawer-progress',String(progress));
     scrim.style.setProperty('--ld-drawer-progress',String(progress));
-    main?.style.setProperty('--ld-main-shift',((progress-committed)*distance)+'px');
+    if(!small.matches)main?.style.setProperty('--ld-main-shift',((progress-committed)*distance)+'px');
     scrim.hidden=!(small.matches && progress>0.001);
   }
   function renderState() {
@@ -46,21 +76,35 @@
   function commit(){committed=progress; shell.dataset.rail=committed>=.5?"expanded":"compact";main?.style.removeProperty("--ld-main-shift");}
   function stopAnimation() {
     if(animation)cancelAnimationFrame(animation);
-    animation=0;delete shell.dataset.railMoving;
+    animation=0;delete shell.dataset.railMoving;hideVeil();
   }
   function settle(open, instant=false) {
     stopAnimation();
     const target=open?1:0,start=progress,delta=target-start;distance=travel();
-    if(instant||reduced.matches||Math.abs(delta)<.002){updateProgress(target);commit();return}
+    // Only conceal a genuine desktop layout commit; canceled drags, compact
+    // phone overlays and system reduced-motion changes never flash a sheet.
+    const transition=!instant&&target!==committed&&canVeil();
+    if(instant||reduced.matches||(!transition&&Math.abs(delta)<.002)){updateProgress(target);commit();return}
     shell.dataset.railMoving='true';
-    const duration=150+Math.abs(delta)*125;
+    const duration=Math.abs(delta)<.002?90:150+Math.abs(delta)*125;
     let started=null;
     const tick=now=>{
       if(started===null)started=now;
-      const t=clamp((now-started)/duration);
+      const elapsed=now-started,t=clamp(elapsed/duration);
       updateProgress(start+delta*(1-Math.pow(1-t,3)));
+      // Fade the tinted sheet into the final 90 ms of the existing motion,
+      // so there is no additional wait before the single layout commit.
+      if(transition&&canVeil()&&elapsed>=duration-90){
+        const phase=clamp((elapsed-duration+90)/90);
+        coverVeil(phase*phase*(3-2*phase));
+      }else if(!veil.hidden)hideVeil();
       if(t<1)animation=requestAnimationFrame(tick);
-      else {animation=0;delete shell.dataset.railMoving;updateProgress(target);commit()}
+      else {
+        animation=0;
+        updateProgress(target);
+        commit();delete shell.dataset.railMoving;
+        if(!veil.hidden&&canVeil())revealVeil();else hideVeil();
+      }
     };
     animation=requestAnimationFrame(tick);
   }
@@ -146,5 +190,6 @@
   new MutationObserver(()=>{if(blocked()){cancelGesture(false);settle(expanded(),true)}}).observe(document.documentElement,{attributes:true,attributeFilter:['data-immersion-focus']});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelGesture(false);settle(expanded(),true)}});
   reduced.addEventListener('change',()=>{if(reduced.matches){cancelGesture(false);settle(expanded(),true)}});
+  document.addEventListener('ld-perf-layout-transition',()=>{if(!canVeil())hideVeil()});
   renderState();updateProgress(expanded()?1:0);commit();toggle.hidden=false;
 })();

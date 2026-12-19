@@ -32,3 +32,33 @@ background:#10243be6;color:#fff;border:1px solid #ffffff60;border-radius:8px;fon
  .shell[data-rail][data-rail-moving],.shell[data-rail][data-rail-dragging]{overflow-x:clip}
 }
 .ldr-deck[data-turning] .ldr-page[data-turn-role]{isolation:isolate}
+
+/* RC9 · Flowing theme light. A single fixed texture; only translation and
+   opacity change, no backdrop blur, raster capture, filter or grid animation.
+   The surface is close to the theme's own glass tone, never a white flash. */
+:root{--ld-veil-accent:#62d7d0;--ld-veil-secondary:#a8f2f1}
+:root[data-theme="frutiger"]{--ld-veil-accent:#60d8ad;--ld-veil-secondary:#a9f4d8}
+:root[data-theme="fluent"]{--ld-veil-accent:#75b6ef;--ld-veil-secondary:#c8abff}
+:root[data-theme="aero"]{--ld-veil-accent:#33c6e9;--ld-veil-secondary:#9dedff}
+:root[data-theme="ancient-forest"]{--ld-veil-accent:#91b66a;--ld-veil-secondary:#d6df9f}
+:root[data-theme="volcanic-lava"]{--ld-veil-accent:#f0804b;--ld-veil-secondary:#ffc076}
+:root[data-theme="golden-autumn"]{--ld-veil-accent:#e2ad53;--ld-veil-secondary:#f6d69c}
+:root[data-theme="lunar-surface"]{--ld-veil-accent:#a0bddd;--ld-veil-secondary:#d4e8ff}
+:root[data-theme="christmas-eve"]{--ld-veil-accent:#b9dafa;--ld-veil-secondary:#f6d7a9}
+:root[data-theme="starry-universe"]{--ld-veil-accent:#9e8bf3;--ld-veil-secondary:#a6d2ff}
+#ld-layout-veil{
+  position:fixed;inset:0 0 0 62px;z-index:14;overflow:hidden;pointer-events:none;
+  contain:strict;will-change:opacity,transform;opacity:0;
+  background:
+    radial-gradient(ellipse at 84% 18%,color-mix(in srgb,var(--ld-veil-secondary) 17%,transparent),transparent 63%),
+    radial-gradient(ellipse at 16% 78%,color-mix(in srgb,var(--ld-veil-accent) 18%,transparent),transparent 61%),
+    linear-gradient(160deg,color-mix(in srgb,var(--gr-surface,#173449) 94%,var(--ld-veil-accent)),var(--gr-surface,#173449));
+}
+#ld-layout-veil::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--ld-veil-secondary) 50%,transparent) 0%,color-mix(in srgb,var(--ld-veil-accent) 10%,transparent) 4%,transparent 17%);
+}
+#ld-layout-veil[hidden]{display:none}
+.shell[data-rail][data-layout-veil]>.sidebar{z-index:15}
+@media(max-width:700px),(prefers-reduced-motion:reduce){#ld-layout-veil{display:none!important}}
+:root[data-ld-perf-transition="off"] #ld-layout-veil{display:none!important}
