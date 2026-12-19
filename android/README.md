@@ -124,3 +124,15 @@ Frutiger Oasis night mode uses six reusable 128px procedural Canvas sprites
 glints. The Android overlay short-circuits the legacy Oasis nighttime
 particle pass; Aero Coast, Oasis daytime and web production are unchanged.
 The sprite cache is graphical RAM only, not speech audio storage.
+
+### RC12: ambient effects and offline wallpaper quality
+All nine themes and both modes have local full-resolution backgrounds. Twelve
+new original generated scenic assets retain the established palettes; the two
+existing managed forest originals are copied byte-for-byte. Four other
+original classic assets are retained. The lunar daytime scene depicts a black
+airless sky and bright sunlit regolith, not an atmospheric blue sky.
+Aero Coast day/night and Oasis night are preserved; fifteen other ambient
+routes now render palette-specific reusable sprites, not the legacy particle
+primitives. Reduced motion, visibility and diagnostics still stop animation;
+the existing 30fps draw cap is retained. No learning data or web production
+source changes. Android wallpaper policy rejects sub-HD remote overrides.

@@ -9,8 +9,8 @@ android {
         applicationId = "com.linguadesk"
         minSdk = 26
         targetSdk = 35
-        versionCode = 13
-        versionName = "1.0.0-rc.11"
+        versionCode = 14
+        versionName = "1.0.0-rc.12"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
@@ -50,6 +50,7 @@ val prepareWeb by tasks.registering(Exec::class) {
     inputs.file(File(rootDir, "app/src/main/res/mipmap-xxxhdpi/ic_linguadesk.png"))
     inputs.file(File(repo, "index.html"))
     inputs.dir(File(rootDir, "web"))
+    inputs.dir(File(rootDir, "wallpapers-rc12"))
     inputs.dir(File(rootDir, "third-party"))
     inputs.file(File(rootDir, "tools/prepare_web.py"))
     inputs.file(File(rootDir, "tools/render_music.py"))

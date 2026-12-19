@@ -2,7 +2,7 @@
 """Generate the isolated Android web bundle from the checked-out production engine.
 Fail closed if an upstream source anchor changes; never write into the root site."""
 from pathlib import Path
-import argparse, shutil, re
+import argparse, shutil, re, json
 
 def replace_once(text, old, new):
     if text.count(old) != 1:
@@ -27,22 +27,35 @@ def prepare(repo, output):
     for p in (root/"android/web").glob("*.mjs"): (js/(p.stem+".js")).write_text(p.read_text(encoding="utf-8").replace(".mjs", ".js"),encoding="utf-8")
     shutil.copyfile(js/"voice-settings-android.js",js/"voice-settings-233.js")
     shutil.copytree(root/"android/third-party",out/"third-party")
+    # RC12: every theme/mode has a local full-resolution fallback.
+    shutil.copytree(root/"android/wallpapers-rc12",out/"release-166/assets/wallpapers/rc12")
+    shutil.copyfile(root/"android/web/wallpaper-rc12.css",out/"release-166/css/wallpaper-rc12.css")
+    classic=js/"classic-scenes-232.js"
+    classic_text=classic.read_text(encoding="utf-8")
+    match=re.search(r"const refs=(\{.*\});",classic_text)
+    if not match: raise RuntimeError("Classic scene manifest changed")
+    scenes=json.loads(match.group(1))
+    for key,title in (("frutiger/light","水岸绿洲 · 日间"),("fluent/dark","极光浮梦 · 夜间")):
+        if not scenes[key]["url"].startswith("https://"): raise RuntimeError("Classic ref changed: "+key)
+        url="release-166/assets/wallpapers/rc12/"+key.replace("/","-")+".webp"
+        scenes[key]={"url":url,"source":url,"title":"LinguaDesk 原创 · "+title,"position":"50% 50%"}
+    classic.write_text(classic_text[:match.start(1)]+json.dumps(scenes,ensure_ascii=False,separators=(",",":"))+classic_text[match.end(1):],encoding="utf-8")
     # Deliberately no web service worker or remote scripts; app update replaces APK assets.
     index=(root/"index.html").read_text(encoding="utf-8")
     index=replace_once(index,'<link rel="icon" href="icons/icon.svg?v=aero8" type="image/svg+xml">','<link rel="icon" href="icons/linguadesk-native-brand.png" type="image/png">')
     if index.count('src="icons/icon.svg?v=aero8"')!=2: raise RuntimeError("Android brand anchors changed")
     index=index.replace('src="icons/icon.svg?v=aero8"','src="icons/linguadesk-native-brand.png"')
-    index=replace_once(index,'<script defer src="release-166/js/immersion-global-fullscreen-238.js"></script>','<script defer src="release-166/js/night-effects-rc3.js"></script>\n  <script defer src="release-166/js/oasis-night-rc11.js"></script>\n  <script defer src="release-166/js/immersion-global-fullscreen-238.js"></script>')
+    index=replace_once(index,'<script defer src="release-166/js/immersion-global-fullscreen-238.js"></script>','<script defer src="release-166/js/night-effects-rc3.js"></script>\n  <script defer src="release-166/js/oasis-night-rc11.js"></script>\n  <script defer src="release-166/js/theme-motion-rc12.js"></script>\n  <script defer src="release-166/js/immersion-global-fullscreen-238.js"></script>')
 
     csp="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' data: blob: https:; worker-src 'self' blob:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'"
     index=replace_once(index,'<meta charset="utf-8">','<meta charset="utf-8">\n  <meta http-equiv="Content-Security-Policy" content="'+csp+'">')
     index=re.sub(r'<link rel="manifest"[^>]*>','',index)
-    index=index.replace('LinguaDesk · v2.3.8','LinguaDesk Android · 1.0.0 RC11')
+    index=index.replace('LinguaDesk · v2.3.8','LinguaDesk Android · 1.0.0 RC12')
     index=replace_once(index,'<button class="btn secondary" id="voice-reset" type="button">恢复默认</button>','<button class="btn secondary" id="voice-reset" type="button">恢复默认</button><button class="btn secondary" id="voice-native-settings" type="button">系统语音包设置</button>')
     index=replace_once(index,'<p id="voice-status"','<fieldset id="voice-model-panel" hidden><legend>离线神经语音 · Mihai</legend><p id="voice-model-status" class="small muted" role="status">正在检查模型…</p><div class="row wrap"><button class="btn secondary" id="voice-model-install" type="button">安装原生模型</button><button class="btn secondary" id="voice-model-remove" type="button" hidden>删除模型</button></div><p class="small muted">下载后实时离线合成；不保存朗读音频。</p></fieldset><p id="voice-status"')
     index=index.replace('>进入系统全屏</button>',' disabled>Android 原生全屏</button>')
     index=replace_once(index,'<script type="module" src="release-166/js/app-release234.js"></script>', '<script type="module" src="release-166/js/app-release234.js"></script>\n  <script type="module" src="release-166/js/wallpaper-overlay.js"></script>')
-    index=replace_once(index,'</head>','<link rel="stylesheet" href="release-166/css/performance-rc8.css">\n<script defer src="release-166/js/performance-rc8.js"></script>\n</head>')
+    index=replace_once(index,'</head>','<link rel="stylesheet" href="release-166/css/performance-rc8.css">\n<link rel="stylesheet" href="release-166/css/wallpaper-rc12.css">\n<script defer src="release-166/js/performance-rc8.js"></script>\n</head>')
     index=replace_once(index,'<label for="immersion-volume">','<label><input type="checkbox" id="immersion-background" checked> 后台继续播放主题音乐</label><label for="immersion-volume">')
     index=replace_once(index,'主题音乐（主动开启，不自动播放）','主题音乐')
     index=replace_once(index,'<p id="immersion-status"','<fieldset><legend>渲染诊断（仅本机）</legend><label><input type="checkbox" id="ld-perf-on"> FPS 与帧耗时</label><label><input type="checkbox" id="ld-perf-blur"> 暂停磨砂滤镜</label><label><input type="checkbox" id="ld-perf-particles"> 暂停动态粒子</label><label><input type="checkbox" id="ld-perf-wallpaper"> 暂时隐藏壁纸</label><label><input type="checkbox" id="ld-perf-transition"> 暂停布局流光过渡</label></fieldset><p id="immersion-status"')
@@ -88,6 +101,19 @@ async function refreshNativeMusic(){
     # Coalesce resize events; preserve DPR and original particles.
     t=replace_once(t,"window.addEventListener('resize',resize,{passive:true});","let resizeFrame=0;window.addEventListener('resize',()=>{if(resizeFrame)return;resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;resize()})},{passive:true});")
     t=replace_once(t,"// Aero has a dedicated day/night filled-particle layer; no legacy line or ring.","// Android-only Oasis night sprite layer. Aero and Oasis day unchanged.\n if(id==='frutiger'&&dark&&globalThis.LinguaOasisNightEffects?.draw(paint,now,w,h)){frame=requestAnimationFrame(draw);return;}\n // Aero has a dedicated day/night filled-particle layer; no legacy line or ring.")
+    # Remove legacy simple particle renderer from the Android bundle.
+    t=region(t,"function draw(now){","function motionUpdate(){","""function draw(now){
+ frame=0;const id=theme(),spec=themes[id];if(!paint||!spec||!settings.motion||reduce.matches||document.hidden||root.dataset.ldPerfParticles==='off')return;
+ if(last&&now-last<31){frame=requestAnimationFrame(draw);return;}
+ last=now;paint.clearRect(0,0,w,h);const dark=root.dataset.mode==='dark';
+ if(id==='frutiger'&&dark&&globalThis.LinguaOasisNightEffects?.draw(paint,now,w,h)){frame=requestAnimationFrame(draw);return;}
+ if(id==='aero'){globalThis.LinguaCoastEffects?.draw(paint,now,w,h,dark);frame=requestAnimationFrame(draw);return;}
+ globalThis.LinguaThemeMotionRC12?.draw(paint,id,now,w,h,dark);
+ frame=requestAnimationFrame(draw);
+}
+""")
+    for old,new in (("上浮气泡与水面波纹","晶透折射气泡"),("流动极光与微光薄雾","层叠极光与晶芒"),("静谧月尘","月面局部反光"),("旋转落叶","有叶脉的枫叶"),("缓缓飘雪","六角雪晶与暖光")):
+        t=replace_once(t,old,new)
     file.write_text(t,encoding="utf-8")
     # Android-only performance overlays; keep all root web sources unchanged.
     for name in ("nav-rail.js","dual-reader-234.js"):

@@ -43,6 +43,9 @@ internal object WallpaperPolicy {
     fun isWebP(bytes: ByteArray): Boolean = bytes.size >= 12 &&
         String(bytes, 0, 4, Charsets.US_ASCII) == "RIFF" &&
         String(bytes, 8, 4, Charsets.US_ASCII) == "WEBP"
+    fun acceptableDimensions(width: Int, height: Int): Boolean =
+        width in 720..4096 && height in 720..4096 &&
+        maxOf(width, height) >= 1280 && width.toLong() * height <= 16_000_000
     fun matches(entry: Entry, bytes: ByteArray): Boolean =
         bytes.size == entry.bytes && isWebP(bytes) && sha256(bytes) == entry.sha256
     fun readLimited(input: InputStream, max: Int): ByteArray {
@@ -70,7 +73,7 @@ internal class WallpaperStore(context: Context) {
     @Synchronized
     private fun read(key: String): ByteArray? = try {
         file(key).openRead().use { WallpaperPolicy.readLimited(it, WallpaperPolicy.MAX_BYTES) }
-            .takeIf(WallpaperPolicy::isWebP)
+            .takeIf(WallpaperPolicy::isWebP)?.takeIf(::hasQuality)
     } catch (_: Exception) { null }
 
     @Synchronized
@@ -109,11 +112,13 @@ internal class WallpaperStore(context: Context) {
             return connection.inputStream.use { WallpaperPolicy.readLimited(it, limit) }
         } finally { connection.disconnect() }
     }
-    private fun decodable(data: ByteArray): Boolean {
+    private fun hasQuality(data: ByteArray): Boolean {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
-        if (bounds.outMimeType != "image/webp" || bounds.outWidth !in 1..4096 ||
-            bounds.outHeight !in 1..4096 || bounds.outWidth.toLong() * bounds.outHeight > 16_000_000) return false
+        return bounds.outMimeType == "image/webp" && WallpaperPolicy.acceptableDimensions(bounds.outWidth, bounds.outHeight)
+    }
+    private fun decodable(data: ByteArray): Boolean {
+        if (!hasQuality(data)) return false
         val sample = BitmapFactory.Options().apply { inSampleSize = 4 }
         val bitmap = BitmapFactory.decodeByteArray(data, 0, data.size, sample) ?: return false
         bitmap.recycle()

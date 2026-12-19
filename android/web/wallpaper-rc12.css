@@ -1,0 +1,15 @@
+/* Android full-resolution offline imagery; keep original palette variables. */
+:root[data-theme="ancient-forest"][data-mode="light"]{--concept-art:url("../assets/wallpapers/rc12/ancient-forest-light.webp");}
+:root[data-theme="ancient-forest"][data-mode="dark"]{--concept-art:url("../assets/wallpapers/rc12/ancient-forest-dark.webp");}
+:root[data-theme="volcanic-lava"][data-mode="light"]{--concept-art:url("../assets/wallpapers/rc12/volcanic-lava-light.webp");}
+:root[data-theme="volcanic-lava"][data-mode="dark"]{--concept-art:url("../assets/wallpapers/rc12/volcanic-lava-dark.webp");}
+:root[data-theme="golden-autumn"][data-mode="light"]{--concept-art:url("../assets/wallpapers/rc12/golden-autumn-light.webp");}
+:root[data-theme="golden-autumn"][data-mode="dark"]{--concept-art:url("../assets/wallpapers/rc12/golden-autumn-dark.webp");}
+:root[data-theme="lunar-surface"][data-mode="light"]{--concept-art:url("../assets/wallpapers/rc12/lunar-surface-light.webp");}
+:root[data-theme="lunar-surface"][data-mode="dark"]{--concept-art:url("../assets/wallpapers/rc12/lunar-surface-dark.webp");}
+:root[data-theme="christmas-eve"][data-mode="light"]{--concept-art:url("../assets/wallpapers/rc12/christmas-eve-light.webp");}
+:root[data-theme="christmas-eve"][data-mode="dark"]{--concept-art:url("../assets/wallpapers/rc12/christmas-eve-dark.webp");}
+:root[data-theme="starry-universe"][data-mode="light"]{--concept-art:url("../assets/wallpapers/rc12/starry-universe-light.webp");}
+:root[data-theme="starry-universe"][data-mode="dark"]{--concept-art:url("../assets/wallpapers/rc12/starry-universe-dark.webp");}
+:root[data-theme="frutiger"][data-mode="light"]{--classic-photo:url("../assets/wallpapers/rc12/frutiger-light.webp");--classic-position:50% 50%;}
+:root[data-theme="fluent"][data-mode="dark"]{--classic-photo:url("../assets/wallpapers/rc12/fluent-dark.webp");--classic-position:50% 50%;}
