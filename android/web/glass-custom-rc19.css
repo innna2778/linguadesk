@@ -6,7 +6,7 @@
   --ld-user-glass:linear-gradient(145deg,var(--ld-user-sheen),transparent 70%),var(--ld-user-fill);
   --ld-user-frost:blur(var(--ld-user-blur,10px));
 }
-:root[data-theme][data-mode][data-ld-glass="custom"] :is(.lesson-card,.panel,.stat,.vocab,.dialogline,.testcard,.notice,.shortcard,.cardface,.math-step,.ld-grammar-card,.ld-archive-card,.rich-sentence,.rich-mouth,.rich-listen,.ld-lesson-illustration,.topbar,.bottomnav,.ldr-toolbar,.ldr-rail,.ldr-pages,.ldr-footer){
+:root[data-theme][data-mode][data-ld-glass="custom"] :is(.lesson-card,.panel,.stat,.vocab,.dialogline,.testcard,.notice,.shortcard,.cardface,.math-step,.ld-grammar-card,.ld-archive-card,.rich-sentence,.rich-mouth,.rich-listen,.ld-lesson-illustration,.topbar,.bottomnav,.ldr-toolbar,.ldr-rail,.ldr-pages,.ldr-footer):not(#theme-dialog,#voice-dialog,#modal){
   background:var(--ld-user-glass);
   -webkit-backdrop-filter:var(--ld-user-frost);
   backdrop-filter:var(--ld-user-frost);
@@ -23,7 +23,7 @@
   background:var(--ld-user-glass);
   color:var(--ld-user-ink);
 }
-:root[data-theme][data-mode][data-ld-glass="custom"] :is(.lesson-card,.panel,.stat,.vocab,.dialogline,.testcard,.notice,.shortcard,.cardface,.math-step,.ld-grammar-card,.ld-archive-card,.rich-sentence,.rich-mouth,.rich-listen,.ld-lesson-illustration,.topbar,.bottomnav,.ldr-toolbar,.ldr-rail,.ldr-pages,.ldr-footer) .muted{color:var(--ld-user-muted)}
+:root[data-theme][data-mode][data-ld-glass="custom"] :is(.lesson-card,.panel,.stat,.vocab,.dialogline,.testcard,.notice,.shortcard,.cardface,.math-step,.ld-grammar-card,.ld-archive-card,.rich-sentence,.rich-mouth,.rich-listen,.ld-lesson-illustration,.topbar,.bottomnav,.ldr-toolbar,.ldr-rail,.ldr-pages,.ldr-footer):not(#theme-dialog,#voice-dialog,#modal) .muted{color:var(--ld-user-muted)}
 :root[data-theme][data-mode][data-ld-glass="custom"] .ldr-active[data-reader-mode=paged] .ldr-pages{background:var(--ld-user-glass)}
 :root[data-theme][data-mode][data-ld-glass="custom"] :is(.shell > .sidebar,.hero){
   background:var(--ld-user-glass)!important;

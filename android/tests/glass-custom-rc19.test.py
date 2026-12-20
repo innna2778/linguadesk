@@ -45,7 +45,8 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,d
         def edit(id,value):
             page.locator('#'+id).evaluate('(e,v)=>{e.value=v;e.dispatchEvent(new Event("input",{bubbles:true}));e.dispatchEvent(new Event("change",{bubbles:true}))}',value)
         edit('ld-glass-color','#4488cc');edit('ld-glass-transparency','42');edit('ld-glass-blur','8')
-        page.wait_for_function("document.documentElement.dataset.ldGlass==='custom' && getComputedStyle(document.querySelector('.stat')).backdropFilter==='blur(8px)'")
+        page.wait_for_function("document.documentElement.dataset.ldGlass==='custom'")
+        page.wait_for_function("document.querySelector('#ld-glass-blur-value').textContent==='8 px'")
         for selector in ('.sidebar','.hero','.topbar','.stat','.vocab','.panel','.ldr-toolbar','.ldr-pages','.ldr-footer','.ld-glass-sample'):
             result=page.locator(selector).evaluate('(e)=>{const s=getComputedStyle(e);return [s.backgroundColor,s.backdropFilter]}')
             assert result==['rgba(68, 136, 204, 0.58)','blur(8px)'],(selector,result)
