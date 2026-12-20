@@ -60,7 +60,7 @@ def prepare(repo, output):
     csp="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' data: blob: https:; worker-src 'self' blob:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'"
     index=replace_once(index,'<meta charset="utf-8">','<meta charset="utf-8">\n  <meta http-equiv="Content-Security-Policy" content="'+csp+'">')
     index=re.sub(r'<link rel="manifest"[^>]*>','',index)
-    index=index.replace('LinguaDesk · v2.3.8','LinguaDesk Android · 1.0.0 RC15')
+    index=index.replace('LinguaDesk · v2.3.8','LinguaDesk Android · 1.0.0 RC16')
     index=replace_once(index,'<button class="btn secondary" id="voice-reset" type="button">恢复默认</button>','<button class="btn secondary" id="voice-reset" type="button">恢复默认</button><button class="btn secondary" id="voice-native-settings" type="button">系统语音包设置</button>')
     index=replace_once(index,'<p id="voice-status"','<fieldset id="voice-model-panel" hidden><legend id="voice-model-title">离线神经语音</legend><p id="voice-model-status" class="small muted" role="status">正在检查模型…</p><div class="row wrap"><button class="btn secondary" id="voice-model-install" type="button">安装原生模型</button><button class="btn secondary" id="voice-model-remove" type="button" hidden>删除模型</button></div><p class="small muted">下载后实时离线合成；不保存朗读音频。</p></fieldset><p id="voice-status"')
     index=index.replace('>进入系统全屏</button>',' disabled>Android 原生全屏</button>')

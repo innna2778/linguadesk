@@ -47,6 +47,26 @@ def extract_model(tar,out,name_of_model):
             with tf.extractfile(e) as source,p.open("wb") as dest:
                 while data:=source.read(65536):dest.write(data)
             assert p.stat().st_size==e.size
+def rough_pitch(samples,rate):
+    """Median periodic-frame F0 estimate for a low-register comparison, not a voice quality score."""
+    import numpy as np
+    stride=max(1,round(rate/8000))
+    x=np.asarray(samples,dtype=np.float64)[::stride]
+    fs=rate/stride
+    n=int(.048*fs); hop=int(.020*fs)
+    lo=max(2,int(fs/350));hi=min(n//2,int(fs/65))
+    rmsmax=max(float(np.sqrt(np.mean(x*x))),.0001);values=[]
+    for start in range(0,len(x)-n,hop):
+        f=x[start:start+n].copy();f-=f.mean()
+        if np.sqrt(np.mean(f*f))<max(.003,rmsmax*.35):continue
+        ac=np.array([np.dot(f[:-k],f[k:])/(np.linalg.norm(f[:-k])*np.linalg.norm(f[k:])+1e-12) for k in range(lo,hi+1)])
+        peaks=[i for i in range(1,len(ac)-1) if ac[i]>=ac[i-1] and ac[i]>ac[i+1] and ac[i]>.62]
+        if not peaks:continue
+        best=max(ac[i] for i in peaks)
+        peak=next(i for i in peaks if ac[i]>=best*.92)
+        values.append(fs/(lo+peak))
+    return float(np.median(values)) if len(values)>=3 else None
+
 def main():
     aar=ROOT/".gradle/ld-native-deps"/AAR
     fetch("https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.5/"+AAR,aar,37749854,AAR_SHA)
@@ -94,7 +114,7 @@ def main():
                 voice_style=str(folder/"voice.bin")),num_threads=2,debug=False,provider="cpu"))
         assert cfg.validate()
         engine=sherpa_onnx.OfflineTts(cfg)
-        gen=sherpa_onnx.GenerationConfig();gen.sid=0;gen.num_steps=8;gen.speed=.92;gen.extra["lang"]="ja"
+        gen=sherpa_onnx.GenerationConfig();gen.sid=5;gen.num_steps=8;gen.speed=.92;gen.extra["lang"]="ja"
         for text in ("いちりある。","ふに落ちない。","そうとも限らない。","いちがいには言えない。"):
             start=time.perf_counter();a=engine.generate(text,gen)
             samples=np.asarray(a.samples)
@@ -102,4 +122,16 @@ def main():
             assert float(np.max(np.abs(samples)))>0.0001
             print("PASS: Supertonic Japanese real inference",text,len(samples),a.sample_rate,
                   f"{time.perf_counter()-start:.2f}s (host only; no acoustic reading certification)")
+        # Exercise every actual speaker, report approximate F0 for male voice selection.
+        for sid in range(10):
+            gen.sid=sid
+            pitch=[]
+            for phrase in ("あなたの意見にもいちりある。","ゆっくり話してください。今日はいい天気ですね。"):
+                a=engine.generate(phrase,gen);samples=np.asarray(a.samples)
+                assert samples.size>1000 and np.isfinite(samples).all() and np.max(np.abs(samples))>.0001
+                f=rough_pitch(samples,a.sample_rate)
+                if f is not None:pitch.append(f)
+            label=("F"+str(sid+1)) if sid<5 else ("M"+str(sid-4))
+            print("VOICE_PRESET",label,"sid",sid,"approx_f0_hz",round(float(np.median(pitch)),1) if pitch else "n/a",
+                  "(two host phrases; not a perceptual rating)",flush=True)
 if __name__=="__main__":main()

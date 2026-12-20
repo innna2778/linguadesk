@@ -77,7 +77,7 @@ try {
  assert.equal(m.resolveVoice('ja').engine,'piper-native');
  speak('一理ある','ja');
  assert.equal(requests.at(-1).method,'piperSpeak');
- assert.deepEqual(requests.at(-1).args,{id:'ja-supertonic-3-int8',text:'いちりある',rate:.92});
+ assert.deepEqual(requests.at(-1).args,{id:'ja-supertonic-3-int8',text:'いちりある',rate:.92,sid:5});
  pending(true,true);pending=null;await tick();
  m.saveVoiceSettings('ja',{engine:'system'});
  speak('一理ある','ja');assert.equal(requests.at(-1).method,'ttsSpeak');assert.equal(requests.at(-1).args.text,'いちりある');
@@ -85,6 +85,21 @@ try {
  m.saveVoiceSettings('ja',{engine:'supertonic'});
  speak('そうとも限らない','ja');pending(false,null,'Japanese model failure');pending=null;await tick();
  assert.equal(errors.at(-1),'Japanese model failure');assert.equal(requests.at(-1).method,'piperSpeak');
+ assert.deepEqual(m.JAPANESE_SPEAKERS.map(x=>x.sid),[5,6,7,8,9,0,1,2,3,4]);
+ assert.equal(m.getVoiceSettings('ja').speaker,5);
+ for(const s of m.JAPANESE_SPEAKERS){
+  m.saveVoiceSettings('ja',{speaker:s.sid});speak('一理ある','ja');
+  assert.equal(requests.at(-1).args.sid,s.sid);
+  pending(true,true);pending=null;await tick();
+ }
+ m.saveVoiceSettings('ja',{speaker:8,engine:'system',voice:'native:ja-local'});
+ speak('一理ある','ja');assert.equal(requests.at(-1).method,'ttsSpeak');assert.equal(requests.at(-1).args.voice,'ja-local');
+ pending(true,true);pending=null;await tick();
+ m.saveVoiceSettings('ja',{engine:'supertonic'});speak('一理ある','ja');assert.equal(requests.at(-1).args.sid,8);
+ pending(true,true);pending=null;await tick();
+ assert.equal(m.getVoiceSettings('ja').voice,'native:ja-local');
+ m.saveVoiceSettings('ja',{speaker:99});assert.equal(m.getVoiceSettings('ja').speaker,5);
+ console.log('PASS: 10 voice presets, default male M1, independent system voice preference, speaker bounds');
  console.log('PASS: Japanese correction in both engines, explicit system override, neural auto-priority, no silent fallback');
  console.log('PASS: native Mihai uses model-specific RPC, no implicit download or Web Worker, actual completion and cancellation');
  console.log('PASS: native TTS locale matching, pending completion, rate/pitch, cancellation, error, explicit engine and fallback');

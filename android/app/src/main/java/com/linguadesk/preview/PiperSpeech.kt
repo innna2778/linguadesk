@@ -234,7 +234,7 @@ internal class PiperSpeech(context: Context, private val spec: NeuralVoiceSpec =
             ), numThreads = 2, debug = false, provider = "cpu"
         ))
         val tts = OfflineTts(config = config)
-        val valid = if (spec.family == "supertonic") tts.sampleRate() in 16000..48000 && tts.numSpeakers() >= 1
+        val valid = if (spec.family == "supertonic") tts.sampleRate() in 16000..48000 && tts.numSpeakers() == 10
             else tts.sampleRate() == 22050 && tts.numSpeakers() == 1
         if (!valid) { tts.release(); error("模型采样率或说话人配置不符合预期") }
         session = tts; ready = true; stage = "ready"; installError = ""
@@ -242,8 +242,8 @@ internal class PiperSpeech(context: Context, private val spec: NeuralVoiceSpec =
         return tts
     }
 
-    fun speak(id: String, text: String, speed: Double, callback: (String?) -> Unit) {
-        if (closed || id != spec.id || text.isBlank() || text.length > 4000 || !speed.isFinite()) {
+    fun speak(id: String, text: String, speed: Double, sid: Int, callback: (String?) -> Unit) {
+        if (closed || id != spec.id || text.isBlank() || text.length > 4000 || !speed.isFinite() || (if (spec.family == "supertonic") sid !in 0..9 else sid != 0)) {
             callback("无效的原生语音请求"); return
         }
         if (!installed() || installing.get()) { callback("请先在语音设置中安装 ${spec.name} 模型（约 ${spec.archiveBytes/1000000} MB）"); return }
@@ -258,7 +258,7 @@ internal class PiperSpeech(context: Context, private val spec: NeuralVoiceSpec =
                 for (chunk in chunks(text)) {
                     check(active(ticket) && SystemClock.elapsedRealtime()-start < 155000L) { "朗读已停止或超时" }
                     val audio = if (spec.family == "supertonic") tts.generateWithConfig(chunk, GenerationConfig(
-                        sid=0, speed=speed.coerceIn(.7,1.25).toFloat(), numSteps=8, extra=mapOf("lang" to "ja")
+                        sid=sid, speed=speed.coerceIn(.7,1.25).toFloat(), numSteps=8, extra=mapOf("lang" to "ja")
                     )) else tts.generate(chunk, sid = 0, speed = speed.coerceIn(.5,1.25).toFloat())
                     if (!active(ticket)) error("朗读已停止")
                     check(audio.samples.isNotEmpty() && audio.sampleRate == tts.sampleRate()) { "原生模型未返回有效音频" }

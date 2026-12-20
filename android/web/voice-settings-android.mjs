@@ -5,6 +5,12 @@ const nativeAvailable=!!globalThis.LinguaNative;
 const MIHAI='ro_RO-mihai-medium', JAPANESE='ja-supertonic-3-int8';
 const models={ro:{id:MIHAI,name:'Piper Mihai',engine:'piper',mb:67},ja:{id:JAPANESE,name:'Supertonic 3',engine:'supertonic',mb:129}};
 const modelSnapshots={};
+// The upstream voice.bin exporter sorts F1..F5 then M1..M5 (sid 0..9).
+export const JAPANESE_SPEAKERS=[5,6,7,8,9,0,1,2,3,4].map(sid=>({
+ sid,name:sid>=5?'男声 M'+(sid-4):'女声 F'+(sid+1)
+}));
+const defaultJapaneseSpeaker=5;
+const japaneseSpeaker=sid=>JAPANESE_SPEAKERS.find(v=>v.sid===sid)||JAPANESE_SPEAKERS[0];
 export async function refreshPiperModel(lang='ro'){
  const l=langBase(lang),m=models[l];if(!nativeAvailable||!m)return null;
  try{const result=await nativeRpc('piperStatus',{id:m.id});if(result?.id!==m.id)return null;modelSnapshots[l]=result;return result}catch{return null}
@@ -36,7 +42,7 @@ const hasFallback=l=>l==='ro'||l==='de';
 let stored={};try{const v=JSON.parse(localStorage.getItem(KEY)||'{}');if(v&&typeof v==='object'&&!Array.isArray(v))stored=v}catch{}
 export function getVoiceSettings(lang){
  const l=langBase(lang),p=stored[l]||{};const allowed=['auto','system',...(hasFallback(l)?['bundled']:[]),...(models[l]?[models[l].engine]:[])];
- return {engine:allowed.includes(p.engine)?p.engine:'auto',voice:typeof p.voice==='string'?p.voice:'',rate:Number.isFinite(p.rate)?clamp(p.rate,.5,1.25):l==='ja'?.92:l==='ro'?1:.85,pitch:Number.isFinite(p.pitch)?clamp(p.pitch,.7,1.3):1}
+ return {engine:allowed.includes(p.engine)?p.engine:'auto',voice:typeof p.voice==='string'?p.voice:'',speaker:Number.isInteger(p.speaker)&&p.speaker>=0&&p.speaker<=9?p.speaker:defaultJapaneseSpeaker,rate:Number.isFinite(p.rate)?clamp(p.rate,.5,1.25):l==='ja'?.92:l==='ro'?1:.85,pitch:Number.isFinite(p.pitch)?clamp(p.pitch,.7,1.3):1}
 }
 export function saveVoiceSettings(lang,patch){const l=langBase(lang);if(!Object.hasOwn(locales,l))return;stored[l]={...getVoiceSettings(l),...patch};stored[l]=getVoiceSettings(l);try{localStorage.setItem(KEY,JSON.stringify(stored))}catch{};window.dispatchEvent(new CustomEvent('ld-voice-settings',{detail:{lang:l}}))}
 export function matchingVoices(lang){const l=langBase(lang);if(nativeAvailable)return (nativeSnapshot?.voices||[]).filter(v=>langBase(v.lang)===l).map(v=>({voiceURI:'native:'+v.id,nativeId:v.id,name:v.name+(v.network?'（需联网）':''),lang:v.lang}));return (globalThis.speechSynthesis?.getVoices?.()||[]).filter(v=>langBase(v.lang)===l).sort((a,b)=>Number(b.lang.toLowerCase()===locales[l]?.toLowerCase())-Number(a.lang.toLowerCase()===locales[l]?.toLowerCase())||Number(b.default)-Number(a.default))}
@@ -66,8 +72,9 @@ export function speakVoice(text,lang,{rate,pitch,onEnd=()=>{},onError=()=>{},onS
  const finish=(error)=>{if(!active())return;clearTimer();release?.();release=null;if(error)onError(String(error));else onEnd()};
  const fallback=(message)=>{if(!active())return;if(p.engine==='auto'&&hasFallback(l)){onStatus(message+'；正在使用 eSpeak 应急音色（机械音）');playBundled(text,l,{rate:speed,onLoading:onStatus,onEnd:()=>finish(),onError:finish})}else finish(message)};
  if(chosen.engine==='piper-native'){
-  const model=models[l];onStatus(model.name+' · 原生实时合成');
-  void nativeRpc('piperSpeak',{id:model.id,text:spoken,rate:l==='ja'?Math.max(.7,speed):speed}).then(()=>finish()).catch(e=>{if(active())finish(e.message||model.name+' 原生合成失败')});
+  const model=models[l];const speaker=l==='ja'?japaneseSpeaker(p.speaker):null;
+  onStatus(model.name+(speaker?' · '+speaker.name:'')+' · 原生实时合成');
+  void nativeRpc('piperSpeak',{id:model.id,text:spoken,rate:l==='ja'?Math.max(.7,speed):speed,...(speaker?{sid:speaker.sid}:{})}).then(()=>finish()).catch(e=>{if(active())finish(e.message||model.name+' 原生合成失败')});
   return;
  }
  if(chosen.engine==='piper'){finish('请使用 Android 原生版本的离线模型');return}
@@ -86,7 +93,31 @@ export function bindVoiceSettings(cancel=stopVoice){
  const add=(el,v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;el.append(o)};
  for(const [k,v] of Object.entries(names))add(lang,k,v);lang.value='ro';
  const write=(text)=>{status.textContent=text};
- function render(){const l=lang.value,p=getVoiceSettings(l);eng.replaceChildren();add(eng,'auto',nativeAvailable?(l==='ja'?'自动 · 已安装神经模型优先':'自动 · Android 系统优先'):'自动 · 系统优先');add(eng,'system',nativeAvailable?'仅 Android 系统语音':'仅系统语音');if(models[l]&&nativeAvailable)add(eng,models[l].engine,models[l].name+' · 原生离线');if(hasFallback(l))add(eng,'bundled','eSpeak · 应急机械音');eng.value=p.engine;voice.replaceChildren();add(voice,'','自动匹配');const options=voiceOptions(l);for(const v of options)add(voice,v.id,v.name);voice.value=options.some(v=>v.id===p.voice)?p.voice:'';voice.disabled=!options.length||['piper','supertonic','bundled'].includes(p.engine)||resolveVoice(l,p).engine==='piper-native';rate.value=p.rate;pitch.value=p.pitch;$('voice-rate-value').textContent=p.rate.toFixed(2)+'×';$('voice-pitch-value').textContent=p.pitch.toFixed(2);pitch.disabled=['piper','supertonic','bundled'].includes(p.engine)||!['system','native'].includes(resolveVoice(l,p).engine);sample.textContent=examples[l];const resolved=resolveVoice(l,p);write('检测到 '+options.length+' 个同语言系统音色 · 当前：'+(resolved.engine==='native'?(!nativeSnapshot?'等待系统语音检测':!nativeSnapshot.ready?'系统语音引擎未就绪':resolved.voice?.name||(nativeSnapshot.availability?.[locales[l]]?.available?'Android 自动匹配':'请安装对应语言语音包')):resolved.engine==='system'?resolved.voice.name:resolved.engine==='piper-native'?models[l].name+' · 实时离线合成':resolved.engine==='bundled'?'eSpeak 应急音色':'暂无可用音色'))}
+ function render(){
+  const l=lang.value,p=getVoiceSettings(l),resolved=resolveVoice(l,p);
+  eng.replaceChildren();
+  add(eng,'auto',nativeAvailable?(l==='ja'?'自动 · 已安装神经模型优先':'自动 · Android 系统优先'):'自动 · 系统优先');
+  add(eng,'system',nativeAvailable?'仅 Android 系统语音':'仅系统语音');
+  if(models[l]&&nativeAvailable)add(eng,models[l].engine,models[l].name+' · 原生离线');
+  if(hasFallback(l))add(eng,'bundled','eSpeak · 应急机械音');eng.value=p.engine;
+  voice.replaceChildren();
+  const isJapaneseNeural=l==='ja'&&resolved.engine==='piper-native',options=voiceOptions(l);
+  if(isJapaneseNeural){
+   for(const sp of JAPANESE_SPEAKERS)add(voice,'neural:'+sp.sid,sp.name+(sp.sid===defaultJapaneseSpeaker?' · 默认':''));
+   voice.value='neural:'+p.speaker;voice.disabled=false;
+  }else{
+   add(voice,'','自动匹配');for(const v of options)add(voice,v.id,v.name);
+   voice.value=options.some(v=>v.id===p.voice)?p.voice:'';
+   voice.disabled=!options.length||['piper','supertonic','bundled'].includes(p.engine)||resolved.engine==='piper-native';
+  }
+  rate.value=p.rate;pitch.value=p.pitch;$('voice-rate-value').textContent=p.rate.toFixed(2)+'×';$('voice-pitch-value').textContent=p.pitch.toFixed(2);
+  pitch.disabled=!['system','native'].includes(resolved.engine);
+  sample.textContent=examples[l];
+  const description=resolved.engine==='native'?(!nativeSnapshot?'等待系统语音检测':!nativeSnapshot.ready?'系统语音引擎未就绪':resolved.voice?.name||(nativeSnapshot.availability?.[locales[l]]?.available?'Android 自动匹配':'请安装对应语言语音包')):
+   resolved.engine==='system'?resolved.voice.name:resolved.engine==='piper-native'?models[l].name+(isJapaneseNeural?' · '+japaneseSpeaker(p.speaker).name:'')+' · 实时离线合成':
+   resolved.engine==='bundled'?'eSpeak 应急音色':'暂无可用音色';
+  write((isJapaneseNeural?'5 种男声 · 5 种女声 · 可切换试听':'检测到 '+options.length+' 个同语言系统音色')+' · 当前：'+description);
+ }
  const modelPanel=$('voice-model-panel'),modelState=$('voice-model-status'),modelInstall=$('voice-model-install'),modelRemove=$('voice-model-remove');
  function paintModel(){
   if(!modelPanel)return;
@@ -122,6 +153,6 @@ export function bindVoiceSettings(cancel=stopVoice){
  window.addEventListener('ld-tts-resume',refresh);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
  refresh();void refreshPiperModel('ja');$('voice-close').addEventListener('click',()=>modal.close());modal.addEventListener('close',()=>{clearInterval(modelTimer);modelTimer=0;cancel()});
- lang.addEventListener('change',()=>{cancel();render();paintModel();void pollModel();prewarmPiper(lang.value)});eng.addEventListener('change',()=>update({engine:eng.value}));voice.addEventListener('change',()=>update({voice:voice.value}));rate.addEventListener('input',()=>update({rate:Number(rate.value)}));pitch.addEventListener('input',()=>update({pitch:Number(pitch.value)}));
+ lang.addEventListener('change',()=>{cancel();render();paintModel();void pollModel();prewarmPiper(lang.value)});eng.addEventListener('change',()=>update({engine:eng.value}));voice.addEventListener('change',()=>{if(lang.value==='ja'&&voice.value.startsWith('neural:'))update({speaker:Number(voice.value.slice(7))});else update({voice:voice.value})});rate.addEventListener('input',()=>update({rate:Number(rate.value)}));pitch.addEventListener('input',()=>update({pitch:Number(pitch.value)}));
  $('voice-preview').addEventListener('click',()=>speakVoice(examples[lang.value],lang.value,{onStatus:write,onEnd:()=>write('试听完成'),onError:write}));$('voice-stop').addEventListener('click',()=>{cancel();write('已停止')});$('voice-reset').addEventListener('click',()=>{cancel();delete stored[lang.value];saveVoiceSettings(lang.value,{});render()});globalThis.speechSynthesis?.addEventListener('voiceschanged',()=>{if(modal.open)render()});render()
 }

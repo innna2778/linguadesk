@@ -258,7 +258,7 @@ class MainActivity : ComponentActivity() {
                 if(engine==null){respond(false,error="未知语音模型");return}
                 nativeSpeech.stop()
                 if(engine===piperSpeech)japaneseSpeech.stop() else piperSpeech.stop()
-                engine.speak(args.optString("id"),args.optString("text"),args.optDouble("rate",1.0)) { error ->
+                engine.speak(args.optString("id"),args.optString("text"),args.optDouble("rate",1.0),args.optInt("sid",if(engine===japaneseSpeech)5 else 0)) { error ->
                     if(error==null)respond(true,true)else respond(false,error=error)
                 }
             }
