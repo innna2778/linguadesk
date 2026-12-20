@@ -9,8 +9,8 @@ android {
         applicationId = "com.linguadesk"
         minSdk = 26
         targetSdk = 35
-        versionCode = 19
-        versionName = "1.0.0-rc.17"
+        versionCode = 20
+        versionName = "1.0.0-rc.18"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
@@ -69,11 +69,17 @@ val renderMusic by tasks.registering(Exec::class) {
         "--repo", repo.absolutePath, "--output", output.get().dir("music").asFile.absolutePath)
 }
 android.sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/linguadeskMusic"))
+android.sourceSets["main"].assets.srcDir(rootProject.file(".gradle/ld-voicevox/assets"))
+android.sourceSets["main"].jniLibs.srcDir(rootProject.file(".gradle/ld-voicevox/jni"))
 tasks.named("preBuild") { dependsOn(prepareWeb, renderMusic) }
 dependencies {
     // Official, SHA256-pinned AAR downloaded by tools/prepare_neural_voice.py.
     implementation(files(rootProject.file(".gradle/ld-native-deps/sherpa-onnx-static-link-onnxruntime-1.13.5.aar")))
     implementation("org.apache.commons:commons-compress:1.27.1")
+    implementation(files(rootProject.file(".gradle/ld-voicevox/voicevoxcore-android.aar")))
+    implementation("com.google.code.gson:gson:2.11.0")
+    implementation("jakarta.annotation:jakarta.annotation-api:2.1.1")
+    implementation("jakarta.validation:jakarta.validation-api:3.0.2")
     // Offline Japanese morphological readings; only used by Japanese neural TTS.
     implementation("com.atilika.kuromoji:kuromoji-ipadic:0.9.0")
     implementation("androidx.core:core-ktx:1.15.0")
@@ -98,4 +104,3 @@ val checkReleaseSigning by tasks.registering {
 tasks.matching { it.name == "preReleaseBuild" }.configureEach {
     dependsOn(checkReleaseSigning)
 }
-

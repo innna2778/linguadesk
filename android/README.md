@@ -170,3 +170,9 @@ native speech, data stores and cloud publication are unchanged.
 - 日语神经语音采用 Kuromoji IPADIC 离线形态分析，将有词典读音的汉字词转换为假名，已知异常词优先纠音；不改课程显示内容，未识别词保留原文。词典异常时使用明确词汇纠音，不能保证所有多音字、专名和音高重音。
 - 日语合成使用模型默认的 5 步推理、本机 2–4 个工作线程；播放线程与单一 JNI 合成线程分离，预合成后续句子，使用单一 AudioTrack 连续输出。短文本 PCM 缓存上限 12 MiB，按音色、读音和速度区分，仅存在进程内存；日语模型热保留 8 分钟，内存压力时释放。
 - 实际首音、后续句间停顿和听感必须由 Android 真机验证；罗马尼亚语 Mihai 保持原路线。
+
+### RC18 — VOICEVOX 日语专用离线语音
+- 新增 VOICEVOX Core 0.16.3 / VVM 0.16.4，官方音色：青山龍星（普通、熱血、不機嫌、喜び、しっとり、かなしみ、囁き），麒ヶ島宗麟（普通）。旧 Supertonic 仍可手动选择，不再自动优先；原 RC17 显式 Supertonic 设置迁移至 VOICEVOX，原音色 ID 留存。
+- 语音设置内确认条款后从官方 GitHub 下载 12.vvm、15.vvm 和 Open JTalk 字典（合计约 148 MB）；模型权重不随 APK 分发。VVM 及 Java runtime 以官方 SHA256 校验，字典哈希由固定版本发行包的构建校验产生并写入 APK。两位角色署名及完整条款随 APK，青山龍星仅针对个人用户；公司参与使用需另行取得原权利方确认。
+- 由 Open JTalk 做语境文字分析、语法助词以及音调处理；仅保留已经确认的特殊词汇覆写，不全量转换成假名。单一合成线程、并行下一句合成与连续 PCM 输出、12 MiB 内存缓存及 8 分钟模型热保留。
+- 本地构建前执行 `python3 android/tools/prepare_neural_voice.py` 和 `python3 android/tools/prepare_voicevox.py`，CI 使用 `--model-smoke` 实测八个音色及助词读音。Android 端 VOICEVOX 支持 ARM64/x86_64；真机性能与声学听感需实际验收。

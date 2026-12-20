@@ -13,7 +13,7 @@ try {
  await copyFile(bridge,join(tmp,'native-bridge.js'));
  await mkdir(join(tmp,'ro-voice'));
  await writeFile(join(tmp,'ro-voice/player.js'),"export function playBundled(text,lang,{onEnd}){globalThis.bundled.push({text,lang});onEnd()} export function cancelBundled(){}");
- let pending=null, requests=[], ends=0, errors=[], jaInstalled=false;
+ let pending=null, requests=[], ends=0, errors=[], jaInstalled=false, vvInstalled=false;
  const storage=new Map();
  globalThis.window=globalThis;
  globalThis.localStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)};
@@ -27,9 +27,10 @@ try {
    const call=(ok,value,error)=>this.onmessage({data:JSON.stringify({id:req.id,ok,value,error})});
    if(req.method==='ttsVoices')call(true,{ready:true,voices,availability:{}});
    else if(req.method==='ttsStop'){if(pending){const old=pending;pending=null;old(false,null,'stopped')}call(true,true)}
-   else if(req.method==='ttsSpeak'||req.method==='piperSpeak')pending=call;
+   else if(req.method==='ttsSpeak'||req.method==='piperSpeak'||req.method==='voicevoxSpeak')pending=call;
    else if(req.method==='piperStatus')call(true,req.args.id==='ja-supertonic-3-int8'?{id:req.args.id,installed:jaInstalled,ready:jaInstalled}:{id:'ro_RO-mihai-medium',installed:true,ready:true});
-   else if(req.method==='piperWarm')call(true,true);
+   else if(req.method==='voicevoxStatus')call(true,{id:'ja-voicevox-016',installed:vvInstalled,ready:vvInstalled});
+   else if(req.method==='piperWarm'||req.method==='voicevoxWarm')call(true,true);
    else throw Error(req.method);
  }};
  const m=await import(pathToFileURL(join(tmp,'voice.js')));
@@ -75,6 +76,18 @@ try {
  assert.equal(m.japaneseSpeechText('一人あるいは二人。'), '一人あるいは二人。');
  assert.equal(m.resolveVoice('ja').engine,'native');
  jaInstalled=true;await m.refreshPiperModel('ja');
+ assert.equal(m.resolveVoice('ja').engine,'native','old model must not silently take precedence');
+ vvInstalled=true;await m.refreshPiperModel('ja');
+ assert.equal(m.resolveVoice('ja').engine,'voicevox-native');
+ assert.deepEqual(m.VOICEVOX_STYLES.map(x=>x.sid),[13,81,82,83,84,85,86,53]);
+ for(const v of m.VOICEVOX_STYLES){
+  m.saveVoiceSettings('ja',{voicevoxStyle:v.sid});
+  speak('では、嫋やか。','ja');
+  assert.equal(requests.at(-1).method,'voicevoxSpeak');
+  assert.deepEqual(requests.at(-1).args,{text:'では、嫋やか。',rate:.92,sid:v.sid});
+  pending(true,true);pending=null;await tick();
+ }
+ m.saveVoiceSettings('ja',{engine:'supertonic'});await m.refreshPiperModel('ja');
  assert.equal(m.resolveVoice('ja').engine,'piper-native');
  speak('一理ある','ja');
  assert.equal(requests.at(-1).method,'piperSpeak');
@@ -100,6 +113,7 @@ try {
  pending(true,true);pending=null;await tick();
  assert.equal(m.getVoiceSettings('ja').voice,'native:ja-local');
  m.saveVoiceSettings('ja',{speaker:99});assert.equal(m.getVoiceSettings('ja').speaker,5);
+ console.log('PASS: VOICEVOX eight styles, original text (particles intact), new auto priority, explicit legacy opt-in');
  console.log('PASS: 10 voice presets, default male M1, independent system voice preference, speaker bounds');
  console.log('PASS: Japanese correction in both engines, explicit system override, neural auto-priority, no silent fallback');
  console.log('PASS: native Mihai uses model-specific RPC, no implicit download or Web Worker, actual completion and cancellation');
