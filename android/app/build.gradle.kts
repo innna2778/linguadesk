@@ -9,8 +9,8 @@ android {
         applicationId = "com.linguadesk"
         minSdk = 26
         targetSdk = 35
-        versionCode = 20
-        versionName = "1.0.0-rc.18"
+        versionCode = 21
+        versionName = "1.0.0-rc.19"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {

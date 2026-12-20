@@ -60,7 +60,7 @@ def prepare(repo, output):
     csp="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' data: blob: https:; worker-src 'self' blob:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'"
     index=replace_once(index,'<meta charset="utf-8">','<meta charset="utf-8">\n  <meta http-equiv="Content-Security-Policy" content="'+csp+'">')
     index=re.sub(r'<link rel="manifest"[^>]*>','',index)
-    index=index.replace('LinguaDesk · v2.3.8','LinguaDesk Android · 1.0.0 RC18')
+    index=index.replace('LinguaDesk · v2.3.8','LinguaDesk Android · 1.0.0 RC19')
     index=replace_once(index,'<button class="btn secondary" id="voice-reset" type="button">恢复默认</button>','<button class="btn secondary" id="voice-reset" type="button">恢复默认</button><button class="btn secondary" id="voice-native-settings" type="button">系统语音包设置</button>')
     index=replace_once(index,'<p id="voice-status"','<fieldset id="voice-model-panel" hidden><legend id="voice-model-title">离线神经语音</legend><p id="voice-model-status" class="small muted" role="status">正在检查模型…</p><div class="row wrap"><button class="btn secondary" id="voice-model-install" type="button">安装原生模型</button><button class="btn secondary" id="voice-model-remove" type="button" hidden>删除模型</button></div><p class="small muted">下载后实时离线合成；不保存朗读音频。</p><p id="voicevox-credit" class="small muted" hidden>VOICEVOX:青山龍星 / VOICEVOX:麒ヶ島宗麟 · 个人使用；遵守各角色利用规约。<a href="https://github.com/VOICEVOX/voicevox_vvm/blob/0.16.4/README.md">完整使用条款</a></p></fieldset><p id="voice-status"')
     index=index.replace('>进入系统全屏</button>',' disabled>Android 原生全屏</button>')
@@ -71,6 +71,11 @@ def prepare(repo, output):
     index=replace_once(index,'<p id="immersion-status"','<fieldset><legend>渲染诊断（仅本机）</legend><label><input type="checkbox" id="ld-perf-on"> FPS 与帧耗时</label><label><input type="checkbox" id="ld-perf-blur"> 暂停磨砂滤镜</label><label><input type="checkbox" id="ld-perf-particles"> 暂停动态粒子</label><label><input type="checkbox" id="ld-perf-wallpaper"> 暂时隐藏壁纸</label><label><input type="checkbox" id="ld-perf-transition"> 暂停布局流光过渡</label></fieldset><p id="immersion-status"')
     shutil.copyfile(root/"android/web/performance-rc8.css",out/"release-166/css/performance-rc8.css")
     shutil.copyfile(root/"android/web/performance-rc8.js",js/"performance-rc8.js")
+    # RC19: separate local-only glass controls. Loaded after the existing palette.
+    glass_dir=root/"android/web"
+    index=replace_once(index,'<label class="theme-click-sound">',(glass_dir/"glass-custom-rc19.html").read_text(encoding="utf-8")+'<label class="theme-click-sound">')
+    index=replace_once(index,'</head>','<link rel="stylesheet" href="release-166/css/glass-custom-rc19.css">\n<script type="module" src="release-166/js/glass-custom-rc19.js"></script>\n</head>')
+    shutil.copyfile(glass_dir/"glass-custom-rc19.css",out/"release-166/css/glass-custom-rc19.css")
     (out/"index.html").write_text(index,encoding="utf-8")
     # Keep latest ambience and focus features, hand native full screen to Activity.
     file=js/"immersion-global-fullscreen-238.js"

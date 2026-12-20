@@ -1,0 +1,18 @@
+<fieldset id="ld-glass-settings" class="ld-glass-settings">
+  <legend>玻璃外观</legend>
+  <div class="ld-glass-header">
+    <label><input type="checkbox" id="ld-glass-enable"> 自定义玻璃</label>
+    <button type="button" class="btn secondary" id="ld-glass-reset">恢复当前默认</button>
+  </div>
+  <p id="ld-glass-scope" class="small muted"></p>
+  <div id="ld-glass-preview" aria-label="玻璃效果实时预览">
+    <div class="ld-glass-sample"><strong>LinguaDesk</strong><span>玻璃效果实时预览</span></div>
+  </div>
+  <div id="ld-glass-controls">
+    <label class="ld-glass-color-row" for="ld-glass-color"><span>玻璃颜色 <output id="ld-glass-color-value">#E0FBFF</output></span><input type="color" id="ld-glass-color" value="#e0fbff"></label>
+    <label for="ld-glass-transparency">透明度 <output id="ld-glass-transparency-value">35%</output><input type="range" id="ld-glass-transparency" min="0" max="100" step="1" value="35"></label>
+    <label for="ld-glass-blur">模糊程度 <output id="ld-glass-blur-value">17 px</output><input type="range" id="ld-glass-blur" min="0" max="30" step="1" value="17"></label>
+  </div>
+  <p class="small muted">透明度 0% 为实色，100% 为无底色；0 px 不模糊。设置按主题和昼夜分别保存，仅应用内玻璃，保留壁纸与主题点缀。高模糊可能降低帧率。</p>
+  <p id="ld-glass-diagnostic" class="small muted" role="status" hidden>磨砂滤镜诊断已暂停模糊，关闭诊断后恢复您的设置。</p>
+</fieldset>
