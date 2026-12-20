@@ -13,7 +13,7 @@ try {
  await copyFile(bridge,join(tmp,'native-bridge.js'));
  await mkdir(join(tmp,'ro-voice'));
  await writeFile(join(tmp,'ro-voice/player.js'),"export function playBundled(text,lang,{onEnd}){globalThis.bundled.push({text,lang});onEnd()} export function cancelBundled(){}");
- let pending=null, requests=[], ends=0, errors=[];
+ let pending=null, requests=[], ends=0, errors=[], jaInstalled=false;
  const storage=new Map();
  globalThis.window=globalThis;
  globalThis.localStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)};
@@ -28,7 +28,7 @@ try {
    if(req.method==='ttsVoices')call(true,{ready:true,voices,availability:{}});
    else if(req.method==='ttsStop'){if(pending){const old=pending;pending=null;old(false,null,'stopped')}call(true,true)}
    else if(req.method==='ttsSpeak'||req.method==='piperSpeak')pending=call;
-   else if(req.method==='piperStatus')call(true,{id:'ro_RO-mihai-medium',installed:true,ready:true});
+   else if(req.method==='piperStatus')call(true,req.args.id==='ja-supertonic-3-int8'?{id:req.args.id,installed:jaInstalled,ready:jaInstalled}:{id:'ro_RO-mihai-medium',installed:true,ready:true});
    else if(req.method==='piperWarm')call(true,true);
    else throw Error(req.method);
  }};
@@ -45,7 +45,7 @@ try {
  assert.deepEqual(requests.at(-1).args,{text:'안녕하세요',locale:'ko-KR',voice:'ko-local',rate:.75,pitch:1.1});
  assert.equal(ends,0);
  pending(true,true);pending=null;await tick();assert.equal(ends,1);
- speak('一理ある','ja');assert.equal(requests.at(-1).args.locale,'ja-JP');
+ speak('一理ある','ja');assert.equal(requests.at(-1).args.locale,'ja-JP');assert.equal(requests.at(-1).args.text,'いちりある');
  speak('저는','ko');await tick();assert.deepEqual(errors,[]);
  assert.equal(requests.at(-1).args.locale,'ko-KR');
  m.stopVoice();await tick();assert.deepEqual(errors,[]);
@@ -69,6 +69,23 @@ try {
  assert.equal(ends,before);pending(true,true);pending=null;await tick();assert.equal(ends,before+1);
  speak('Bună','ro');m.stopVoice();await tick();assert.equal(errors.at(-1),'没有可朗读的文字或语言');
  speak('Mihai','ro');pending(false,null,'model missing');pending=null;await tick();assert.equal(errors.at(-1),'model missing');
+ assert.equal(m.japaneseSpeechText('彼の主張には一理ある。腑に落ちない。'), '彼の主張にはいちりある。ふに落ちない。');
+ assert.equal(m.japaneseSpeechText('一概には言えない。ひとりで帰る。'), 'いちがいには言えない。ひとりで帰る。');
+ assert.equal(m.japaneseSpeechText('一人あるいは二人。'), '一人あるいは二人。');
+ assert.equal(m.resolveVoice('ja').engine,'native');
+ jaInstalled=true;await m.refreshPiperModel('ja');
+ assert.equal(m.resolveVoice('ja').engine,'piper-native');
+ speak('一理ある','ja');
+ assert.equal(requests.at(-1).method,'piperSpeak');
+ assert.deepEqual(requests.at(-1).args,{id:'ja-supertonic-3-int8',text:'いちりある',rate:.92});
+ pending(true,true);pending=null;await tick();
+ m.saveVoiceSettings('ja',{engine:'system'});
+ speak('一理ある','ja');assert.equal(requests.at(-1).method,'ttsSpeak');assert.equal(requests.at(-1).args.text,'いちりある');
+ pending(true,true);pending=null;await tick();
+ m.saveVoiceSettings('ja',{engine:'supertonic'});
+ speak('そうとも限らない','ja');pending(false,null,'Japanese model failure');pending=null;await tick();
+ assert.equal(errors.at(-1),'Japanese model failure');assert.equal(requests.at(-1).method,'piperSpeak');
+ console.log('PASS: Japanese correction in both engines, explicit system override, neural auto-priority, no silent fallback');
  console.log('PASS: native Mihai uses model-specific RPC, no implicit download or Web Worker, actual completion and cancellation');
  console.log('PASS: native TTS locale matching, pending completion, rate/pitch, cancellation, error, explicit engine and fallback');
 } finally {await rm(tmp,{recursive:true,force:true})}

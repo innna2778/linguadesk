@@ -39,6 +39,12 @@ class MainActivity : ComponentActivity() {
     private lateinit var web: WebView
     private lateinit var nativeSpeech: NativeSpeech
     private lateinit var piperSpeech: PiperSpeech
+    private lateinit var japaneseSpeech: PiperSpeech
+    private fun neuralSpeech(id: String): PiperSpeech? = when(id) {
+        "", PiperSpeech.MIHAI.id -> piperSpeech
+        PiperSpeech.JAPANESE.id -> japaneseSpeech
+        else -> null
+    }
     private val io=Executors.newSingleThreadExecutor()
     private val wallpaperIo=Executors.newFixedThreadPool(2)
     private lateinit var wallpapers: WallpaperStore
@@ -86,6 +92,7 @@ class MainActivity : ComponentActivity() {
         WindowCompat.setDecorFitsSystemWindows(window,false)
         wallpapers=WallpaperStore(this)
         piperSpeech=PiperSpeech(this)
+        japaneseSpeech=PiperSpeech(this,PiperSpeech.JAPANESE)
         nativeSpeech=NativeSpeech(this)
         nativeSpeech.warm()
         web=WebView(this)
@@ -128,7 +135,7 @@ class MainActivity : ComponentActivity() {
                 }
                 return true
             }
-            override fun onPageStarted(view: WebView,url: String?,favicon: android.graphics.Bitmap?){ready=false;nativeSpeech.stop();piperSpeech.stop();super.onPageStarted(view,url,favicon)}
+            override fun onPageStarted(view: WebView,url: String?,favicon: android.graphics.Bitmap?){ready=false;nativeSpeech.stop();piperSpeech.stop();japaneseSpeech.stop();super.onPageStarted(view,url,favicon)}
             override fun onPageFinished(view: WebView,url: String?) {
                 super.onPageFinished(view,url);publishSystemMode()
             }
@@ -190,7 +197,7 @@ class MainActivity : ComponentActivity() {
         }
     }
     override fun onResume(){super.onResume();WidgetStore.refresh(this);ThemeMusicService.foregroundUi=true;if(::web.isInitialized){web.onResume();hideBars();publishSystemMode();web.evaluateJavascript("window.LinguaWallpaper && window.LinguaWallpaper.refresh(); window.dispatchEvent(new Event('ld-tts-resume'))",null)}}
-    override fun onPause(){ThemeMusicService.foregroundUi=false;if(::nativeSpeech.isInitialized)nativeSpeech.stop();if(::piperSpeech.isInitialized)piperSpeech.stop();if(::web.isInitialized)web.onPause();super.onPause()}
+    override fun onPause(){ThemeMusicService.foregroundUi=false;if(::nativeSpeech.isInitialized)nativeSpeech.stop();if(::piperSpeech.isInitialized)piperSpeech.stop();if(::japaneseSpeech.isInitialized)japaneseSpeech.stop();if(::web.isInitialized)web.onPause();super.onPause()}
     override fun onWindowFocusChanged(hasFocus:Boolean){super.onWindowFocusChanged(hasFocus);if(hasFocus){hideBars();if(::web.isInitialized){publishSystemMode();web.evaluateJavascript("window.LinguaImmersion?.refreshMusic?.()",null)}}}
     private fun finishAuth(ok:Boolean,message:String){val callback=pendingAuth;pendingAuth=null;sandboxAuth=false;callback?.invoke(ok,message);hideBars()}
     private fun finishAuthorization(result:AuthorizationResult){
@@ -234,18 +241,24 @@ class MainActivity : ComponentActivity() {
             "musicSet" -> try{ThemeMusicService.configure(this,args);respond(true,true)}catch(_:Exception){respond(false,error="原生音乐暂不可用，请返回学习台后重试")}
             "musicStatus" -> respond(true,ThemeMusicService.state())
             "ttsVoices" -> nativeSpeech.info { respond(true,it) }
-            "ttsSpeak" -> {piperSpeech.stop();nativeSpeech.speak(args.optString("text"),args.optString("locale"),args.optString("voice"),
+            "ttsSpeak" -> {piperSpeech.stop();japaneseSpeech.stop();nativeSpeech.speak(args.optString("text"),args.optString("locale"),args.optString("voice"),
                 args.optDouble("rate",1.0),args.optDouble("pitch",1.0)) { error ->
                 if(error==null)respond(true,true)else respond(false,error=error)
             }}
-            "ttsStop" -> {nativeSpeech.stop();piperSpeech.stop();respond(true,true)}
-            "piperStatus" -> respond(true,piperSpeech.status())
-            "piperInstall" -> if(piperSpeech.install(args.optString("id")))respond(true,true)else respond(false,error="模型安装正在进行或请求无效")
-            "piperRemove" -> if(piperSpeech.remove(args.optString("id")))respond(true,true)else respond(false,error="模型正在使用或请求无效")
-            "piperWarm" -> {piperSpeech.warm(args.optString("id"));respond(true,true)}
+            "ttsStop" -> {nativeSpeech.stop();piperSpeech.stop();japaneseSpeech.stop();respond(true,true)}
+            "piperStatus" -> neuralSpeech(args.optString("id"))?.let { respond(true,it.status()) } ?: respond(false,error="未知语音模型")
+            "piperInstall" -> if(neuralSpeech(args.optString("id"))?.install(args.optString("id"))==true)respond(true,true)else respond(false,error="模型安装正在进行或请求无效")
+            "piperRemove" -> if(neuralSpeech(args.optString("id"))?.remove(args.optString("id"))==true)respond(true,true)else respond(false,error="模型正在使用或请求无效")
+            "piperWarm" -> {
+                val engine=neuralSpeech(args.optString("id"))
+                if(engine==null)respond(false,error="未知语音模型") else { engine.warm(args.optString("id"));respond(true,true) }
+            }
             "piperSpeak" -> {
+                val engine=neuralSpeech(args.optString("id"))
+                if(engine==null){respond(false,error="未知语音模型");return}
                 nativeSpeech.stop()
-                piperSpeech.speak(args.optString("id"),args.optString("text"),args.optDouble("rate",1.0)) { error ->
+                if(engine===piperSpeech)japaneseSpeech.stop() else piperSpeech.stop()
+                engine.speak(args.optString("id"),args.optString("text"),args.optDouble("rate",1.0)) { error ->
                     if(error==null)respond(true,true)else respond(false,error=error)
                 }
             }
@@ -305,9 +318,9 @@ class MainActivity : ComponentActivity() {
             else->respond(false,error="不支持的原生操作")
         }
     }
-    override fun onTrimMemory(level:Int){super.onTrimMemory(level);if(level>=android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND && ::piperSpeech.isInitialized)piperSpeech.trim()}
+    override fun onTrimMemory(level:Int){super.onTrimMemory(level);if(level>=android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND && ::piperSpeech.isInitialized){piperSpeech.trim();japaneseSpeech.trim()}}
     override fun onDestroy(){
-        destroyed=true;if(::piperSpeech.isInitialized)piperSpeech.close();if(::nativeSpeech.isInitialized)nativeSpeech.close();drive.disconnect();io.shutdownNow();wallpaperIo.shutdownNow()
+        destroyed=true;if(::piperSpeech.isInitialized)piperSpeech.close();if(::japaneseSpeech.isInitialized)japaneseSpeech.close();if(::nativeSpeech.isInitialized)nativeSpeech.close();drive.disconnect();io.shutdownNow();wallpaperIo.shutdownNow()
         if(::web.isInitialized){systemModeBootstrap?.remove();web.stopLoading();web.destroy()}
         super.onDestroy()
     }

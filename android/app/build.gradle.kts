@@ -9,8 +9,8 @@ android {
         applicationId = "com.linguadesk"
         minSdk = 26
         targetSdk = 35
-        versionCode = 16
-        versionName = "1.0.0-rc.14"
+        versionCode = 17
+        versionName = "1.0.0-rc.15"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
@@ -71,7 +71,7 @@ android.sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/li
 tasks.named("preBuild") { dependsOn(prepareWeb, renderMusic) }
 dependencies {
     // Official, SHA256-pinned AAR downloaded by tools/prepare_neural_voice.py.
-    implementation(files(rootProject.file(".gradle/ld-native-deps/sherpa-onnx-static-link-onnxruntime-1.12.39.aar")))
+    implementation(files(rootProject.file(".gradle/ld-native-deps/sherpa-onnx-static-link-onnxruntime-1.13.5.aar")))
     implementation("org.apache.commons:commons-compress:1.27.1")
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.activity:activity-ktx:1.10.1")

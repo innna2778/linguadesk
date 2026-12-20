@@ -11,6 +11,8 @@ import com.k2fsa.sherpa.onnx.OfflineTts
 import com.k2fsa.sherpa.onnx.OfflineTtsConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsSupertonicModelConfig
+import com.k2fsa.sherpa.onnx.GenerationConfig
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
 import org.json.JSONObject
@@ -32,7 +34,7 @@ internal data class NeuralVoiceSpec(
     val url: String get() = "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/$folder.tar.bz2"
 }
 
-internal class PiperSpeech(context: Context) {
+internal class PiperSpeech(context: Context, private val spec: NeuralVoiceSpec = MIHAI) {
     companion object {
         // One allowlisted full-precision voice. Add independently validated models via the catalog.
         val MIHAI = NeuralVoiceSpec(
@@ -40,7 +42,14 @@ internal class PiperSpeech(context: Context) {
             "vits-piper-ro_RO-mihai-medium", "ro_RO-mihai-medium.onnx", 67182137L,
             "cfbee3cdc25cf063339f69e189f4d93cc3be6610d267567537323ced3cf87f4d"
         )
-        private const val MAX_EXPANDED = 220L * 1024 * 1024
+        val JAPANESE = NeuralVoiceSpec(
+            "ja-supertonic-3-int8", "ja-JP", "Supertonic 3", "supertonic",
+            "sherpa-onnx-supertonic-3-tts-int8-2026-05-11", "", 128774318L,
+            "82fa96f91c4ef8abaae3a14a3f4153facf88bed821d1f7331cec2700f432c427"
+        )
+        private val SUPER_FILES = listOf("duration_predictor.int8.onnx","text_encoder.int8.onnx",
+            "vector_estimator.int8.onnx","vocoder.int8.onnx","tts.json","unicode_indexer.bin","voice.bin")
+        private const val MAX_EXPANDED = 400L * 1024 * 1024
         private const val IDLE_SECONDS = 120L
     }
     private val root = File(context.applicationContext.noBackupFilesDir, "neural-voices")
@@ -64,42 +73,45 @@ internal class PiperSpeech(context: Context) {
     private var session: OfflineTts? = null
 
     private fun directory(spec: NeuralVoiceSpec) = File(root, spec.id)
+    private fun validFiles(dir: File, spec: NeuralVoiceSpec) =
+        if (spec.family == "supertonic") SUPER_FILES.all { File(dir,it).let { f -> f.isFile && f.length() > 0 } }
+        else File(dir, spec.model).let { it.isFile && it.length() > 10_000_000L } &&
+            File(dir, "tokens.txt").let { it.isFile && it.length() > 0L } &&
+            File(dir, "espeak-ng-data").isDirectory
     private fun complete(dir: File, spec: NeuralVoiceSpec) =
         File(dir, ".verified-model").let { it.isFile && runCatching { it.readText() == spec.archiveSha256 }.getOrDefault(false) } &&
-        File(dir, spec.model).let { it.isFile && it.length() > 10_000_000L } &&
-        File(dir, "tokens.txt").let { it.isFile && it.length() > 0L } &&
-        File(dir, "espeak-ng-data").isDirectory
+        validFiles(dir,spec)
 
-    private fun installed() = complete(directory(MIHAI), MIHAI)
+    private fun installed() = complete(directory(spec), spec)
 
     fun status(): JSONObject = JSONObject()
-        .put("id", MIHAI.id).put("lang", MIHAI.lang).put("name", MIHAI.name)
-        .put("family", MIHAI.family).put("archiveBytes", MIHAI.archiveBytes)
+        .put("id", spec.id).put("lang", spec.lang).put("name", spec.name)
+        .put("family", spec.family).put("archiveBytes", spec.archiveBytes)
         .put("installed", installed()).put("ready", ready).put("busy", installing.get())
         .put("stage", stage).put("progress", progress).put("error", installError)
         .put("initMs", initMs).put("firstAudioMs", firstAudioMs)
 
     fun install(id: String): Boolean {
-        if (closed || id != MIHAI.id || installing.get()) return false
+        if (closed || id != spec.id || installing.get()) return false
         if (installed()) { warm(id); return true }
         if (!installing.compareAndSet(false, true)) return false
         stage = "downloading"; progress = 0; installError = ""
         downloader.execute {
-            val archive = File(root, ".mihai-download.part")
-            val temp = File(root, ".mihai-extract")
+            val archive = File(root, ".${spec.id}-download.part")
+            val temp = File(root, ".${spec.id}-extract")
             try {
                 check(root.mkdirs() || root.isDirectory)
-                check(root.usableSpace > 260L * 1024 * 1024) { "手机剩余空间不足（需约 260 MB 临时空间）" }
+                check(root.usableSpace > spec.archiveBytes + MAX_EXPANDED) { "手机剩余空间不足（需约 ${(spec.archiveBytes+MAX_EXPANDED)/1000000} MB 临时空间）" }
                 temp.deleteRecursively(); archive.delete()
-                download(MIHAI, archive)
+                download(spec, archive)
                 stage = "verifying"
-                extract(MIHAI, archive, temp)
-                val unpacked = File(temp, MIHAI.folder)
-                check(File(unpacked, MIHAI.model).isFile && File(unpacked,"tokens.txt").isFile && File(unpacked,"espeak-ng-data").isDirectory) { "模型包结构不兼容" }
-                File(unpacked,".verified-model").writeText(MIHAI.archiveSha256)
-                check(complete(unpacked, MIHAI)) { "模型包不完整" }
+                extract(spec, archive, temp)
+                val unpacked = File(temp, spec.folder)
+                check(validFiles(unpacked,spec)) { "模型包结构不兼容" }
+                File(unpacked,".verified-model").writeText(spec.archiveSha256)
+                check(complete(unpacked, spec)) { "模型包不完整" }
                 check(!closed) { "安装已停止" }
-                val target = directory(MIHAI)
+                val target = directory(spec)
                 check(!installed()) { "模型已经安装" }
                 if (target.exists()) check(target.deleteRecursively()) { "无法清理损坏的模型" }
                 check(unpacked.renameTo(target)) { "无法完成模型安装" }
@@ -109,7 +121,7 @@ internal class PiperSpeech(context: Context) {
                 stage = "error"; installError = e.message?.take(180) ?: "下载失败，请重试"
             } finally {
                 activeDownload = null; archive.delete(); temp.deleteRecursively(); installing.set(false)
-                if (!closed && installed()) warm(MIHAI.id)
+                if (!closed && installed()) warm(spec.id)
             }
         }
         return true
@@ -189,7 +201,7 @@ internal class PiperSpeech(context: Context) {
     }
 
     fun warm(id: String) {
-        if (closed || id != MIHAI.id || !installed() || ready || !warming.compareAndSet(false,true)) return
+        if (closed || id != spec.id || !installed() || ready || !warming.compareAndSet(false,true)) return
         worker.execute {
             try { if (!closed && !installing.get()) engine() }
             catch (e: Exception) { stage = "error"; installError = e.message?.take(180) ?: "原生初始化失败" }
@@ -200,31 +212,41 @@ internal class PiperSpeech(context: Context) {
 
     private fun engine(): OfflineTts {
         session?.let { return it }
-        check(installed()) { "请先在语音设置中安装原生 Mihai 模型（约 67 MB）" }
+        check(installed()) { "请先在语音设置中安装 ${spec.name} 模型（约 ${spec.archiveBytes/1000000} MB）" }
         stage = "warming"
         val start = SystemClock.elapsedRealtime()
-        val dir = directory(MIHAI)
-        val config = OfflineTtsConfig(model = OfflineTtsModelConfig(
+        val dir = directory(spec)
+        val config = if (spec.family == "supertonic") OfflineTtsConfig(model = OfflineTtsModelConfig(
+            supertonic = OfflineTtsSupertonicModelConfig(
+                durationPredictor = File(dir,"duration_predictor.int8.onnx").absolutePath,
+                textEncoder = File(dir,"text_encoder.int8.onnx").absolutePath,
+                vectorEstimator = File(dir,"vector_estimator.int8.onnx").absolutePath,
+                vocoder = File(dir,"vocoder.int8.onnx").absolutePath,
+                ttsJson = File(dir,"tts.json").absolutePath,
+                unicodeIndexer = File(dir,"unicode_indexer.bin").absolutePath,
+                voiceStyle = File(dir,"voice.bin").absolutePath
+            ), numThreads=2, debug=false, provider="cpu"
+        )) else OfflineTtsConfig(model = OfflineTtsModelConfig(
             vits = OfflineTtsVitsModelConfig(
-                model = File(dir, MIHAI.model).absolutePath,
+                model = File(dir, spec.model).absolutePath,
                 tokens = File(dir,"tokens.txt").absolutePath,
                 dataDir = File(dir,"espeak-ng-data").absolutePath
             ), numThreads = 2, debug = false, provider = "cpu"
         ))
         val tts = OfflineTts(config = config)
-        if (tts.sampleRate() != 22050 || tts.numSpeakers() != 1) {
-            tts.release(); error("Mihai 模型采样率或说话人配置不符合预期")
-        }
+        val valid = if (spec.family == "supertonic") tts.sampleRate() in 16000..48000 && tts.numSpeakers() >= 1
+            else tts.sampleRate() == 22050 && tts.numSpeakers() == 1
+        if (!valid) { tts.release(); error("模型采样率或说话人配置不符合预期") }
         session = tts; ready = true; stage = "ready"; installError = ""
         initMs = SystemClock.elapsedRealtime()-start
         return tts
     }
 
     fun speak(id: String, text: String, speed: Double, callback: (String?) -> Unit) {
-        if (closed || id != MIHAI.id || text.isBlank() || text.length > 4000 || !speed.isFinite()) {
+        if (closed || id != spec.id || text.isBlank() || text.length > 4000 || !speed.isFinite()) {
             callback("无效的原生语音请求"); return
         }
-        if (!installed() || installing.get()) { callback("请先在语音设置中安装原生 Mihai 模型（约 67 MB）"); return }
+        if (!installed() || installing.get()) { callback("请先在语音设置中安装 ${spec.name} 模型（约 ${spec.archiveBytes/1000000} MB）"); return }
         val ticket = epoch.incrementAndGet(); idleVersion.incrementAndGet()
         val start = SystemClock.elapsedRealtime()
         worker.execute {
@@ -235,9 +257,11 @@ internal class PiperSpeech(context: Context) {
                 stage = "speaking"; var first = true
                 for (chunk in chunks(text)) {
                     check(active(ticket) && SystemClock.elapsedRealtime()-start < 155000L) { "朗读已停止或超时" }
-                    val audio = tts.generate(chunk, sid = 0, speed = speed.coerceIn(.5,1.25).toFloat())
+                    val audio = if (spec.family == "supertonic") tts.generateWithConfig(chunk, GenerationConfig(
+                        sid=0, speed=speed.coerceIn(.7,1.25).toFloat(), numSteps=8, extra=mapOf("lang" to "ja")
+                    )) else tts.generate(chunk, sid = 0, speed = speed.coerceIn(.5,1.25).toFloat())
                     if (!active(ticket)) error("朗读已停止")
-                    check(audio.samples.isNotEmpty() && audio.sampleRate == 22050) { "原生模型未返回有效音频" }
+                    check(audio.samples.isNotEmpty() && audio.sampleRate == tts.sampleRate()) { "原生模型未返回有效音频" }
                     if (first) { firstAudioMs = SystemClock.elapsedRealtime()-start; first = false }
                     play(audio.samples,audio.sampleRate,ticket,start+155000L)
                 }
@@ -253,6 +277,11 @@ internal class PiperSpeech(context: Context) {
 
     private fun chunks(text: String): List<String> {
         // Short clauses bound transient PCM size and avoid synthesizing an entire long lesson.
+        if (spec.family == "supertonic") {
+            // Separate at Japanese sentence punctuation, not whitespace or arbitrary kanji boundaries.
+            return text.trim().split(Regex("(?<=[。！？!?；;])")).filter { it.isNotBlank() }
+                .flatMap { if (it.length <= 150) listOf(it) else it.chunked(150) }
+        }
         val out = mutableListOf<String>()
         var b = StringBuilder()
         for (word in text.trim().split(Regex("\\s+"))) {
@@ -309,10 +338,10 @@ internal class PiperSpeech(context: Context) {
     fun stop() { epoch.incrementAndGet(); idleVersion.incrementAndGet(); if (!closed) unloadLater() }
 
     fun remove(id: String): Boolean {
-        if (closed || id != MIHAI.id || !installing.compareAndSet(false,true)) return false
+        if (closed || id != spec.id || !installing.compareAndSet(false,true)) return false
         stop()
         worker.execute {
-            try { release(); check(directory(MIHAI).deleteRecursively() || !directory(MIHAI).exists()); progress = 0; installError = ""; stage = "idle" }
+            try { release(); check(directory(spec).deleteRecursively() || !directory(spec).exists()); progress = 0; installError = ""; stage = "idle" }
             catch (e: Exception) { stage = "error"; installError = "无法删除模型" }
             finally { installing.set(false) }
         }

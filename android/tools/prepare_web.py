@@ -60,9 +60,9 @@ def prepare(repo, output):
     csp="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' data: blob: https:; worker-src 'self' blob:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'"
     index=replace_once(index,'<meta charset="utf-8">','<meta charset="utf-8">\n  <meta http-equiv="Content-Security-Policy" content="'+csp+'">')
     index=re.sub(r'<link rel="manifest"[^>]*>','',index)
-    index=index.replace('LinguaDesk · v2.3.8','LinguaDesk Android · 1.0.0 RC14')
+    index=index.replace('LinguaDesk · v2.3.8','LinguaDesk Android · 1.0.0 RC15')
     index=replace_once(index,'<button class="btn secondary" id="voice-reset" type="button">恢复默认</button>','<button class="btn secondary" id="voice-reset" type="button">恢复默认</button><button class="btn secondary" id="voice-native-settings" type="button">系统语音包设置</button>')
-    index=replace_once(index,'<p id="voice-status"','<fieldset id="voice-model-panel" hidden><legend>离线神经语音 · Mihai</legend><p id="voice-model-status" class="small muted" role="status">正在检查模型…</p><div class="row wrap"><button class="btn secondary" id="voice-model-install" type="button">安装原生模型</button><button class="btn secondary" id="voice-model-remove" type="button" hidden>删除模型</button></div><p class="small muted">下载后实时离线合成；不保存朗读音频。</p></fieldset><p id="voice-status"')
+    index=replace_once(index,'<p id="voice-status"','<fieldset id="voice-model-panel" hidden><legend id="voice-model-title">离线神经语音</legend><p id="voice-model-status" class="small muted" role="status">正在检查模型…</p><div class="row wrap"><button class="btn secondary" id="voice-model-install" type="button">安装原生模型</button><button class="btn secondary" id="voice-model-remove" type="button" hidden>删除模型</button></div><p class="small muted">下载后实时离线合成；不保存朗读音频。</p></fieldset><p id="voice-status"')
     index=index.replace('>进入系统全屏</button>',' disabled>Android 原生全屏</button>')
     index=replace_once(index,'<script type="module" src="release-166/js/app-release234.js"></script>', '<script type="module" src="release-166/js/app-release234.js"></script>\n  <script type="module" src="release-166/js/wallpaper-overlay.js"></script>')
     index=replace_once(index,'</head>','<link rel="stylesheet" href="release-166/css/performance-rc8.css">\n<link rel="stylesheet" href="release-166/css/wallpaper-rc12.css">\n<script defer src="release-166/js/performance-rc8.js"></script>\n</head>')
@@ -150,7 +150,7 @@ async function api(path,options={}){
     t=file.read_text(encoding="utf-8")
     t=replace_once(t,"import {speakVoice,bindVoiceSettings} from './voice-settings-233.js';","import {speakVoice,bindVoiceSettings,prewarmPiper} from './voice-settings-233.js';")
     t=replace_once(t,"activeLesson=l;render();if(!l)toast","activeLesson=l;render();if(l)prewarmPiper(l.lang);if(!l)toast")
-    t=replace_once(t,"罗马尼亚语可试用 Piper Mihai，eSpeak 为应急音色。Piper 首次需联网","罗马尼亚语支持原生 Piper Mihai，eSpeak 为应急音色。Mihai 模型安装后可离线实时合成")
+    t=replace_once(t,"罗马尼亚语可试用 Piper Mihai，eSpeak 为应急音色。Piper 首次需联网","日语支持 Supertonic 3，罗马尼亚语支持 Piper Mihai。模型安装后离线实时合成；日语使用易错读音校正")
     t="import {nativeRpc} from './native-bridge.js';\nimport {publishWidget} from './widget-bridge.js';\nlet nativeWidgetReady=false;\n"+t
     t=replace_once(t,"let authConfig=JSON.parse(localStorage.getItem(DRIVE_CONFIG_KEY)||'{}');","let authConfig={clientId:'android-native',publicationRead:true};")
     t=replace_once(t,"function updateBadge(){","function updateBadge(){if(nativeWidgetReady){publishNativeWidget();void offerSandboxProgress().catch(()=>{});}")
