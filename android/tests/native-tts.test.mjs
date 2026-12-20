@@ -71,6 +71,7 @@ try {
  speak('Mihai','ro');pending(false,null,'model missing');pending=null;await tick();assert.equal(errors.at(-1),'model missing');
  assert.equal(m.japaneseSpeechText('彼の主張には一理ある。腑に落ちない。'), '彼の主張にはいちりある。ふに落ちない。');
  assert.equal(m.japaneseSpeechText('一概には言えない。ひとりで帰る。'), 'いちがいには言えない。ひとりで帰る。');
+ assert.equal(m.japaneseSpeechText('嫋やか。淑やか。奥ゆかしい。慎ましい。気品がある。'),'たおやか。しとやか。おくゆかしい。つつましい。きひんがある。');
  assert.equal(m.japaneseSpeechText('一人あるいは二人。'), '一人あるいは二人。');
  assert.equal(m.resolveVoice('ja').engine,'native');
  jaInstalled=true;await m.refreshPiperModel('ja');

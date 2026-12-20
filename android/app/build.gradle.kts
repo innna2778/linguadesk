@@ -9,8 +9,8 @@ android {
         applicationId = "com.linguadesk"
         minSdk = 26
         targetSdk = 35
-        versionCode = 18
-        versionName = "1.0.0-rc.16"
+        versionCode = 19
+        versionName = "1.0.0-rc.17"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
@@ -40,6 +40,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    packaging { resources { merges += setOf("META-INF/LICENSE", "META-INF/NOTICE", "META-INF/LICENSE.txt", "META-INF/NOTICE.txt", "META-INF/DEPENDENCIES") } }
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/linguadeskAssets"))
 }
 val prepareWeb by tasks.registering(Exec::class) {
@@ -73,6 +74,8 @@ dependencies {
     // Official, SHA256-pinned AAR downloaded by tools/prepare_neural_voice.py.
     implementation(files(rootProject.file(".gradle/ld-native-deps/sherpa-onnx-static-link-onnxruntime-1.13.5.aar")))
     implementation("org.apache.commons:commons-compress:1.27.1")
+    // Offline Japanese morphological readings; only used by Japanese neural TTS.
+    implementation("com.atilika.kuromoji:kuromoji-ipadic:0.9.0")
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.activity:activity-ktx:1.10.1")
     implementation("androidx.webkit:webkit:1.12.1")

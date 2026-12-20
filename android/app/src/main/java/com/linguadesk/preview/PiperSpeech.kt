@@ -22,11 +22,12 @@ import java.net.URL
 import java.security.MessageDigest
 import java.util.concurrent.ScheduledThreadPoolExecutor
 import java.util.concurrent.Executors
+import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
-/** Local model packages only. No generated audio is written to disk, uploaded or retained. */
+/** Local model packages only. Generated Japanese PCM uses a bounded process-memory cache; never stored on disk or uploaded. */
 internal data class NeuralVoiceSpec(
     val id: String, val lang: String, val name: String, val family: String,
     val folder: String, val model: String, val archiveBytes: Long, val archiveSha256: String
@@ -51,11 +52,15 @@ internal class PiperSpeech(context: Context, private val spec: NeuralVoiceSpec =
             "vector_estimator.int8.onnx","vocoder.int8.onnx","tts.json","unicode_indexer.bin","voice.bin")
         private const val MAX_EXPANDED = 400L * 1024 * 1024
         private const val IDLE_SECONDS = 120L
+        private const val JAPANESE_IDLE_SECONDS = 480L
+        private const val JAPANESE_STEPS = 5
+        private const val PCM_CACHE_LIMIT = 12 * 1024 * 1024
     }
     private val root = File(context.applicationContext.noBackupFilesDir, "neural-voices")
     private val main = Handler(Looper.getMainLooper())
-    private val worker = ScheduledThreadPoolExecutor(1) { task -> Thread(task,"LD-neural-voice").apply { priority = Thread.NORM_PRIORITY-1 } }.apply { removeOnCancelPolicy = true; setExecuteExistingDelayedTasksAfterShutdownPolicy(false) }
+    private val worker = ScheduledThreadPoolExecutor(1) { task -> Thread(task,"LD-neural-voice").apply { priority = if (spec.family == "supertonic") Thread.NORM_PRIORITY else Thread.NORM_PRIORITY-1 } }.apply { removeOnCancelPolicy = true; setExecuteExistingDelayedTasksAfterShutdownPolicy(false) }
     private val downloader = Executors.newSingleThreadExecutor()
+    private val audioWorker = Executors.newSingleThreadExecutor { task -> Thread(task,"LD-Japanese-playback") }
     private val epoch = AtomicLong(0)
     private val installing = AtomicBoolean(false)
     private val warming = AtomicBoolean(false)
@@ -71,6 +76,15 @@ internal class PiperSpeech(context: Context, private val spec: NeuralVoiceSpec =
     @Volatile private var activeDownload: HttpURLConnection? = null
     // Only the single synthesis executor may access/release this native pointer.
     private var session: OfflineTts? = null
+    private var planner: JapaneseSpeechPlanner? = null
+    private data class PcmKey(val text: String, val speaker: Int, val speed: Float)
+    private val pcmCache = LinkedHashMap<PcmKey, FloatArray>(16,.75f,true)
+    private var cacheBytes = 0
+    @Volatile private var cachedChunks = 0
+    @Volatile private var generatedChunks = 0
+    @Volatile private var underflows = 0
+    @Volatile private var readingWarning = ""
+
 
     private fun directory(spec: NeuralVoiceSpec) = File(root, spec.id)
     private fun validFiles(dir: File, spec: NeuralVoiceSpec) =
@@ -90,6 +104,8 @@ internal class PiperSpeech(context: Context, private val spec: NeuralVoiceSpec =
         .put("installed", installed()).put("ready", ready).put("busy", installing.get())
         .put("stage", stage).put("progress", progress).put("error", installError)
         .put("initMs", initMs).put("firstAudioMs", firstAudioMs)
+        .put("cachedChunks", cachedChunks).put("generatedChunks", generatedChunks).put("underflows", underflows)
+        .put("readingWarning", readingWarning)
 
     fun install(id: String): Boolean {
         if (closed || id != spec.id || installing.get()) return false
@@ -201,7 +217,9 @@ internal class PiperSpeech(context: Context, private val spec: NeuralVoiceSpec =
     }
 
     fun warm(id: String) {
-        if (closed || id != spec.id || !installed() || ready || !warming.compareAndSet(false,true)) return
+        if (closed || id != spec.id || !installed()) return
+        if (ready) { unloadLater(); return }
+        if (!warming.compareAndSet(false,true)) return
         worker.execute {
             try { if (!closed && !installing.get()) engine() }
             catch (e: Exception) { stage = "error"; installError = e.message?.take(180) ?: "原生初始化失败" }
@@ -225,7 +243,7 @@ internal class PiperSpeech(context: Context, private val spec: NeuralVoiceSpec =
                 ttsJson = File(dir,"tts.json").absolutePath,
                 unicodeIndexer = File(dir,"unicode_indexer.bin").absolutePath,
                 voiceStyle = File(dir,"voice.bin").absolutePath
-            ), numThreads=2, debug=false, provider="cpu"
+            ), numThreads=Runtime.getRuntime().availableProcessors().coerceIn(2,4), debug=false, provider="cpu"
         )) else OfflineTtsConfig(model = OfflineTtsModelConfig(
             vits = OfflineTtsVitsModelConfig(
                 model = File(dir, spec.model).absolutePath,
@@ -237,7 +255,13 @@ internal class PiperSpeech(context: Context, private val spec: NeuralVoiceSpec =
         val valid = if (spec.family == "supertonic") tts.sampleRate() in 16000..48000 && tts.numSpeakers() == 10
             else tts.sampleRate() == 22050 && tts.numSpeakers() == 1
         if (!valid) { tts.release(); error("模型采样率或说话人配置不符合预期") }
-        session = tts; ready = true; stage = "ready"; installError = ""
+        session = tts
+        if (spec.family == "supertonic") {
+            try { planner = JapaneseSpeechPlanner(); readingWarning = "" }
+            catch (e: Exception) { readingWarning = "离线读音词典不可用；已保留明确词汇纠音" }
+            catch (_: LinkageError) { readingWarning = "离线读音词典不可用；已保留明确词汇纠音" }
+        }
+        ready = true; stage = "ready"; installError = ""
         initMs = SystemClock.elapsedRealtime()-start
         return tts
     }
@@ -254,16 +278,18 @@ internal class PiperSpeech(context: Context, private val spec: NeuralVoiceSpec =
             try {
                 check(active(ticket)) { "朗读已停止" }
                 val tts = engine()
-                stage = "speaking"; var first = true
-                for (chunk in chunks(text)) {
+                if (spec.family == "supertonic") {
+                    speakJapanese(tts,text,speed.coerceIn(.7,1.25).toFloat(),sid,ticket,start)
+                } else {
+                    stage = "speaking"; var first = true
+                    for (chunk in chunks(text)) {
                     check(active(ticket) && SystemClock.elapsedRealtime()-start < 155000L) { "朗读已停止或超时" }
-                    val audio = if (spec.family == "supertonic") tts.generateWithConfig(chunk, GenerationConfig(
-                        sid=sid, speed=speed.coerceIn(.7,1.25).toFloat(), numSteps=8, extra=mapOf("lang" to "ja")
-                    )) else tts.generate(chunk, sid = 0, speed = speed.coerceIn(.5,1.25).toFloat())
+                    val audio = tts.generate(chunk, sid = 0, speed = speed.coerceIn(.5,1.25).toFloat())
                     if (!active(ticket)) error("朗读已停止")
                     check(audio.samples.isNotEmpty() && audio.sampleRate == tts.sampleRate()) { "原生模型未返回有效音频" }
                     if (first) { firstAudioMs = SystemClock.elapsedRealtime()-start; first = false }
                     play(audio.samples,audio.sampleRate,ticket,start+155000L)
+                }
                 }
                 if (!active(ticket)) error("朗读已停止")
             } catch (e: Exception) { failure = e.message?.take(180) ?: "原生合成失败" }
@@ -275,13 +301,116 @@ internal class PiperSpeech(context: Context, private val spec: NeuralVoiceSpec =
         }
     }
 
-    private fun chunks(text: String): List<String> {
-        // Short clauses bound transient PCM size and avoid synthesizing an entire long lesson.
-        if (spec.family == "supertonic") {
-            // Separate at Japanese sentence punctuation, not whitespace or arbitrary kanji boundaries.
-            return text.trim().split(Regex("(?<=[。！？!?；;])")).filter { it.isNotBlank() }
-                .flatMap { if (it.length <= 150) listOf(it) else it.chunked(150) }
+    // Only the synthesis worker accesses this cache or the JNI session.
+    private fun japanesePcm(tts: OfflineTts, text: String, sid: Int, speed: Float): FloatArray {
+        val key = PcmKey(text,sid,speed)
+        pcmCache[key]?.let { cachedChunks++; return it }
+        val audio = tts.generateWithConfig(text, GenerationConfig(
+            sid=sid, speed=speed, numSteps=JAPANESE_STEPS, extra=mapOf("lang" to "ja")
+        ))
+        check(audio.samples.isNotEmpty() && audio.sampleRate==tts.sampleRate()) { "原生模型未返回有效音频" }
+        val samples = audio.samples
+        generatedChunks++
+        val bytes = samples.size.toLong()*4
+        if (bytes <= PCM_CACHE_LIMIT) {
+            while (cacheBytes.toLong()+bytes>PCM_CACHE_LIMIT && pcmCache.isNotEmpty()) {
+                val iterator=pcmCache.entries.iterator(); val entry=iterator.next()
+                cacheBytes-=entry.value.size*4; iterator.remove()
+            }
+            pcmCache[key]=samples; cacheBytes+=bytes.toInt()
         }
+        return samples
+    }
+
+    /** Bounded producer/consumer queue: next sentence can synthesize while current one plays.
+     * One JNI caller, one continuous PCM stream, no wait for earlier audio on the synthesis path.
+     * Completion is returned only when the final submitted audio actually drains. */
+    private fun speakJapanese(tts: OfflineTts, text: String, speed: Float, sid: Int, ticket: Long, start: Long) {
+        val deadline = start+155000L
+        val queue = ArrayBlockingQueue<FloatArray>(2)
+        val done = AtomicBoolean(false)
+        val abort = AtomicBoolean(false)
+        val rate = tts.sampleRate()
+        firstAudioMs=0; cachedChunks=0; generatedChunks=0; underflows=0
+        stage="synthesizing"
+        val normalized = try { planner?.normalize(text) ?: JapaneseSpeechPlanner.explicit(text) }
+        catch (_: Exception) {
+            readingWarning="离线读音词典处理异常；已保留明确词汇纠音"
+            JapaneseSpeechPlanner.explicit(text)
+        }
+        val chunks = JapaneseSpeechPlanner.chunks(normalized)
+        check(chunks.isNotEmpty()) { "没有可朗读的文字" }
+        fun live() = active(ticket) && !abort.get() && SystemClock.elapsedRealtime()<deadline
+        val playback = audioWorker.submit {
+            try {
+                playJapaneseStream(queue,done,rate,ticket,start,deadline,abort)
+            } catch (e: Exception) { abort.set(true); throw e }
+        }
+        try {
+            for (chunk in chunks) {
+                check(live()) { "朗读已停止或超时" }
+                val pcm = japanesePcm(tts,chunk,sid,speed)
+                check(live()) { "朗读已停止或超时" }
+                while (!queue.offer(pcm,50,TimeUnit.MILLISECONDS)) {
+                    if (playback.isDone) playback.get()
+                    check(live()) { "朗读已停止或超时" }
+                }
+            }
+            done.set(true)
+            playback.get((deadline-SystemClock.elapsedRealtime()).coerceAtLeast(1),TimeUnit.MILLISECONDS)
+            check(live()) { "朗读已停止或超时" }
+        } finally {
+            abort.set(true); done.set(true); queue.clear()
+            // The consumer uses nonblocking writes and short polling; wait briefly for release.
+            if (!playback.isDone) runCatching { playback.get(500,TimeUnit.MILLISECONDS) }
+        }
+    }
+
+    private fun playJapaneseStream(queue: ArrayBlockingQueue<FloatArray>, done: AtomicBoolean, rate: Int,
+                                   ticket: Long, start: Long, deadline: Long, abort: AtomicBoolean) {
+        fun live() = active(ticket) && !abort.get() && SystemClock.elapsedRealtime()<deadline
+        var track: AudioTrack? = null
+        var submitted=0L
+        var waiting=false
+        try {
+            while (live()) {
+                // Check done before poll so no last-chunk offer can race with termination.
+                if (done.get() && queue.isEmpty()) break
+                val samples=queue.poll(30,TimeUnit.MILLISECONDS)
+                if (samples==null) {
+                    val t=track
+                    if(t!=null && submitted>0 && !done.get() &&
+                        (t.playbackHeadPosition.toLong() and 0xffffffffL)>=submitted && !waiting) {
+                        waiting=true; underflows++; stage="synthesizing"
+                    }
+                    continue
+                }
+                if (!live()) break
+                waiting=false
+                val t=track ?: createTrack(rate).also {
+                    track=it
+                    it.play()
+                    firstAudioMs=SystemClock.elapsedRealtime()-start
+                }
+                stage="playing"
+                var offset=0
+                while (offset<samples.size && live()) {
+                    val n=t.write(samples,offset,minOf(2048,samples.size-offset),AudioTrack.WRITE_NON_BLOCKING)
+                    check(n>=0) { "原生音频写入失败" }
+                    if(n==0) Thread.sleep(5) else { offset+=n; submitted+=n }
+                }
+            }
+            track?.let { t ->
+                while (live() && (t.playbackHeadPosition.toLong() and 0xffffffffL)<submitted) Thread.sleep(8)
+            }
+            check(live()) { "朗读已停止或超时" }
+        } finally {
+            track?.let { t -> runCatching { t.pause(); t.flush(); t.stop() }; t.release() }
+        }
+    }
+
+    private fun chunks(text: String): List<String> {
+        // Preserve Mihai's existing chunking/playback policy.
         val out = mutableListOf<String>()
         var b = StringBuilder()
         for (word in text.trim().split(Regex("\\s+"))) {
@@ -296,7 +425,7 @@ internal class PiperSpeech(context: Context, private val spec: NeuralVoiceSpec =
 
     private fun active(ticket: Long) = !closed && epoch.get() == ticket
 
-    private fun play(samples: FloatArray, rate: Int, ticket: Long, deadline: Long) {
+    private fun createTrack(rate: Int): AudioTrack {
         val channel = AudioFormat.CHANNEL_OUT_MONO
         val encoding = AudioFormat.ENCODING_PCM_FLOAT
         val minimum = AudioTrack.getMinBufferSize(rate,channel,encoding)
@@ -305,8 +434,13 @@ internal class PiperSpeech(context: Context, private val spec: NeuralVoiceSpec =
             .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
             .setAudioFormat(AudioFormat.Builder().setSampleRate(rate).setChannelMask(channel).setEncoding(encoding).build())
             .setTransferMode(AudioTrack.MODE_STREAM).setBufferSizeInBytes(maxOf(minimum,rate/4*4)).build()
+        if (track.state!=AudioTrack.STATE_INITIALIZED) { track.release(); error("原生音频轨初始化失败") }
+        return track
+    }
+
+    private fun play(samples: FloatArray, rate: Int, ticket: Long, deadline: Long) {
+        val track=createTrack(rate)
         try {
-            check(track.state == AudioTrack.STATE_INITIALIZED)
             if (!active(ticket)) return
             track.play()
             var offset = 0
@@ -324,6 +458,7 @@ internal class PiperSpeech(context: Context, private val spec: NeuralVoiceSpec =
 
     private fun release() {
         val old = session; session = null; ready = false
+        planner=null; pcmCache.clear(); cacheBytes=0
         runCatching { old?.release() }
         stage = if (installed()) "installed" else "idle"
     }
@@ -332,7 +467,7 @@ internal class PiperSpeech(context: Context, private val spec: NeuralVoiceSpec =
         if (closed) return
         val v = idleVersion.incrementAndGet()
         idleTask?.cancel(false)
-        idleTask = worker.schedule({ if (!closed && v == idleVersion.get()) release() },IDLE_SECONDS,TimeUnit.SECONDS)
+        idleTask = worker.schedule({ if (!closed && v == idleVersion.get()) release() },if (spec.family=="supertonic") JAPANESE_IDLE_SECONDS else IDLE_SECONDS,TimeUnit.SECONDS)
     }
 
     fun stop() { epoch.incrementAndGet(); idleVersion.incrementAndGet(); if (!closed) unloadLater() }
@@ -353,7 +488,7 @@ internal class PiperSpeech(context: Context, private val spec: NeuralVoiceSpec =
     }
 
     fun close() {
-        closed = true; epoch.incrementAndGet(); activeDownload?.disconnect(); downloader.shutdownNow()
+        closed = true; epoch.incrementAndGet(); activeDownload?.disconnect(); downloader.shutdownNow(); audioWorker.shutdownNow()
         worker.execute { release() }; worker.shutdown()
     }
 }

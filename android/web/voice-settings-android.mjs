@@ -24,7 +24,9 @@ export function prewarmPiper(lang){
 // Only unambiguous lexical phrases are rewritten for speech; display/lesson data is untouched.
 export function japaneseSpeechText(text){
  return text.normalize('NFC').replace(/一理(?=(?:が|は|も)?(?:ある|あった|あり|ない|なかった|なく))/g,'いちり')
-  .replace(/腑に(?=落ち)/g,'ふに').replace(/一概に/g,'いちがいに');
+  .replace(/腑に(?=落ち)/g,'ふに').replace(/一概に/g,'いちがいに')
+  .replace(/嫋やか/g,'たおやか').replace(/淑やか/g,'しとやか').replace(/奥ゆかし/g,'おくゆかし')
+  .replace(/慎まし/g,'つつまし').replace(/気品/g,'きひん');
 }
 
 let nativeSnapshot=null, nativeRefresh=null;
@@ -73,7 +75,7 @@ export function speakVoice(text,lang,{rate,pitch,onEnd=()=>{},onError=()=>{},onS
  const fallback=(message)=>{if(!active())return;if(p.engine==='auto'&&hasFallback(l)){onStatus(message+'；正在使用 eSpeak 应急音色（机械音）');playBundled(text,l,{rate:speed,onLoading:onStatus,onEnd:()=>finish(),onError:finish})}else finish(message)};
  if(chosen.engine==='piper-native'){
   const model=models[l];const speaker=l==='ja'?japaneseSpeaker(p.speaker):null;
-  onStatus(model.name+(speaker?' · '+speaker.name:'')+' · 原生实时合成');
+  onStatus(model.name+(speaker?' · '+speaker.name:'')+' · 正在合成，随后连续播放');
   void nativeRpc('piperSpeak',{id:model.id,text:spoken,rate:l==='ja'?Math.max(.7,speed):speed,...(speaker?{sid:speaker.sid}:{})}).then(()=>finish()).catch(e=>{if(active())finish(e.message||model.name+' 原生合成失败')});
   return;
  }
@@ -124,8 +126,8 @@ export function bindVoiceSettings(cancel=stopVoice){
   const m=models[lang.value],show=nativeAvailable&&!!m;modelPanel.hidden=!show;if(!show)return;
   const title=$('voice-model-title');if(title)title.textContent='离线神经语音 · '+m.name;
   const s=modelSnapshots[lang.value];
-  const label=!s?'正在检查模型…':s.error?'模型状态：'+s.error:s.busy?(s.stage==='downloading'?'下载模型 '+s.progress+'%':s.stage==='verifying'?'校验并安装模型…':'正在处理…'):s.ready?(s.stage==='speaking'?'正在实时合成':'已就绪 · 原生实时合成'):s.stage==='warming'?'正在初始化原生模型…':s.installed?'已安装 · 点击即可实时合成':'未安装 · 单独下载约 '+m.mb+' MB';
-  modelState.textContent=label;
+  const label=!s?'正在检查模型…':s.error?'模型状态：'+s.error:s.busy?(s.stage==='downloading'?'下载模型 '+s.progress+'%':s.stage==='verifying'?'校验并安装模型…':'正在处理…'):s.ready?(['speaking','synthesizing'].includes(s.stage)?'正在合成…':s.stage==='playing'?'正在连续播放':'已就绪 · 原生实时合成'):s.stage==='warming'?'正在初始化原生模型…':s.installed?'已安装 · 点击即可实时合成':'未安装 · 单独下载约 '+m.mb+' MB';
+  modelState.textContent=label+(s?.readingWarning?" · "+s.readingWarning:"")+(lang.value==="ja"&&s?.firstAudioMs>0?" · 最近首段启动 "+(s.firstAudioMs/1000).toFixed(2)+" 秒 · 缓存 "+(s.cachedChunks||0)+" 段 · 句间等待 "+(s.underflows||0)+" 次":"");
   modelInstall.hidden=!!s?.installed;modelInstall.disabled=!s||!!s.busy;
   modelRemove.hidden=!s?.installed;modelRemove.disabled=!s||!!s.busy;
  }

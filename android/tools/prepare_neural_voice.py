@@ -111,17 +111,23 @@ def main():
                 vocoder=str(folder/"vocoder.int8.onnx"),
                 tts_json=str(folder/"tts.json"),
                 unicode_indexer=str(folder/"unicode_indexer.bin"),
-                voice_style=str(folder/"voice.bin")),num_threads=2,debug=False,provider="cpu"))
+                voice_style=str(folder/"voice.bin")),num_threads=4,debug=False,provider="cpu"))
         assert cfg.validate()
         engine=sherpa_onnx.OfflineTts(cfg)
-        gen=sherpa_onnx.GenerationConfig();gen.sid=5;gen.num_steps=8;gen.speed=.92;gen.extra["lang"]="ja"
-        for text in ("いちりある。","ふに落ちない。","そうとも限らない。","いちがいには言えない。"):
+        gen=sherpa_onnx.GenerationConfig();gen.sid=5;gen.num_steps=5;gen.speed=.92;gen.extra["lang"]="ja"
+        for text in ("いちりある。","ふにおちない。","そうともかぎらない。","いちがいにはいえない。","たおやか。","しとやか。","おくゆかしい。","つつましい。","きひんがある。"):
             start=time.perf_counter();a=engine.generate(text,gen)
             samples=np.asarray(a.samples)
             assert 16000<=a.sample_rate<=48000 and samples.size>1000 and np.isfinite(samples).all()
             assert float(np.max(np.abs(samples)))>0.0001
             print("PASS: Supertonic Japanese real inference",text,len(samples),a.sample_rate,
                   f"{time.perf_counter()-start:.2f}s (host only; no acoustic reading certification)")
+        for steps in (8,5):
+            gen.num_steps=steps
+            start=time.perf_counter();a=engine.generate("たおやかなひとです。",gen)
+            assert len(a.samples)>1000 and np.isfinite(a.samples).all()
+            print("HOST_STEP_COMPARISON",steps,round((time.perf_counter()-start)*1000),"ms",flush=True)
+        gen.num_steps=5
         # Exercise every actual speaker, report approximate F0 for male voice selection.
         for sid in range(10):
             gen.sid=sid
