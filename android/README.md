@@ -176,3 +176,7 @@ native speech, data stores and cloud publication are unchanged.
 - 语音设置内确认条款后从官方 GitHub 下载 12.vvm、15.vvm 和 Open JTalk 字典（合计约 148 MB）；模型权重不随 APK 分发。VVM 及 Java runtime 以官方 SHA256 校验，字典哈希由固定版本发行包的构建校验产生并写入 APK。两位角色署名及完整条款随 APK，青山龍星仅针对个人用户；公司参与使用需另行取得原权利方确认。
 - 由 Open JTalk 做语境文字分析、语法助词以及音调处理；仅保留已经确认的特殊词汇覆写，不全量转换成假名。单一合成线程、并行下一句合成与连续 PCM 输出、12 MiB 内存缓存及 8 分钟模型热保留。
 - 本地构建前执行 `python3 android/tools/prepare_neural_voice.py` 和 `python3 android/tools/prepare_voicevox.py`，CI 使用 `--model-smoke` 实测八个音色及助词读音。Android 端 VOICEVOX 支持 ARM64/x86_64；真机性能与声学听感需实际验收。
+
+### RC20 — 竖向阅读移除外层玻璃底
+- 将自定义玻璃的 `.ldr-pages` 表面限制于横向翻页，竖向容器/内容页保持透明，独立圆角卡片及工具栏继续继承用户的玻璃设定。
+- 扩展 Chromium 回归，检查模式切换、不同宽度、减少透明度无障碍模式以及 18 套日夜主题；不改变课程、阅读存档、语音或同步逻辑。

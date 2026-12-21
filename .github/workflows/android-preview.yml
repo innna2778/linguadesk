@@ -21,7 +21,7 @@ jobs:
       - name: Prepare audio build dependencies
         run: |
           python3 -m pip install numpy imageio-ffmpeg pillow playwright
-      - name: Verify RC19 glass customization (real Chromium)
+      - name: Verify RC19/RC20 glass customization and vertical reading (real Chromium)
         run: |
           python3 android/tools/prepare_web.py --repo . --output /tmp/ld-android-assets
           python3 android/tests/glass-custom-rc19.test.py /tmp/ld-android-assets
@@ -102,16 +102,16 @@ jobs:
           test "$actual_sha1" = "$pinned_sha1"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" > "$RUNNER_TEMP/ld-package.txt"
           grep -q "^package: name='com.linguadesk' " "$RUNNER_TEMP/ld-package.txt"
-          grep -q "versionCode='21' versionName='1.0.0-rc.19'" "$RUNNER_TEMP/ld-package.txt"
+          grep -q "versionCode='22' versionName='1.0.0-rc.20'" "$RUNNER_TEMP/ld-package.txt"
           printf 'Verified release package com.linguadesk and matching SHA-256: %s\n' "$actual"
-          cp "$APK" "$RUNNER_TEMP/LinguaDesk-Android-1.0.0-rc.19.apk"
-          (cd "$RUNNER_TEMP"; sha256sum LinguaDesk-Android-1.0.0-rc.19.apk > LinguaDesk-Android-1.0.0-rc.19.apk.sha256)
+          cp "$APK" "$RUNNER_TEMP/LinguaDesk-Android-1.0.0-rc.20.apk"
+          (cd "$RUNNER_TEMP"; sha256sum LinguaDesk-Android-1.0.0-rc.20.apk > LinguaDesk-Android-1.0.0-rc.20.apk.sha256)
       - name: Upload verified signed candidate
         if: github.ref == 'refs/heads/android/rc8-performance'
         uses: actions/upload-artifact@v4
         with:
           name: linguadesk-android-fixed-signed-rc
           path: |
-            ${{ runner.temp }}/LinguaDesk-Android-1.0.0-rc.19.apk
-            ${{ runner.temp }}/LinguaDesk-Android-1.0.0-rc.19.apk.sha256
+            ${{ runner.temp }}/LinguaDesk-Android-1.0.0-rc.20.apk
+            ${{ runner.temp }}/LinguaDesk-Android-1.0.0-rc.20.apk.sha256
           if-no-files-found: error
