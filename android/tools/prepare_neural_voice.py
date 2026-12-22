@@ -90,7 +90,7 @@ def main():
         assert cfg.validate()
         start=time.perf_counter();engine=sherpa_onnx.OfflineTts(cfg)
         print(f"Host model initialization: {(time.perf_counter()-start)*1000:.0f} ms (not Android timing)")
-        for text in ("Bună dimineața!","Cum ajung înainte?"):
+        for text in ("Bună dimineața!","Cum ajung înainte?","Mă cheamă Alex.","Ma cheama Alex","Sunt din China.","Încântat!","Sunt din China. Încântat!"):
             start=time.perf_counter();a=engine.generate(text,sid=0,speed=1.0)
             print(f"Host synthesis: {(time.perf_counter()-start)*1000:.0f} ms (not Android timing)")
             samples=np.asarray(a.samples)
@@ -141,3 +141,4 @@ def main():
             print("VOICE_PRESET",label,"sid",sid,"approx_f0_hz",round(float(np.median(pitch)),1) if pitch else "n/a",
                   "(two host phrases; not a perceptual rating)",flush=True)
 if __name__=="__main__":main()
+

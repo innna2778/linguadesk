@@ -119,6 +119,26 @@ export function speakVoice(text,lang,{rate,pitch,onEnd=()=>{},onError=()=>{},onS
  if(chosen.engine==='unavailable'){finish('浏览器未提供 '+locales[l]+' 音色。请检查系统语音包或选择其他引擎。');return}
  try{const v=chosen.voice,u=new SpeechSynthesisUtterance(spoken);u.voice=v;u.lang=v.lang;u.rate=speed;u.pitch=hi;u.onend=()=>finish();u.onerror=e=>{if(!active())return;if(e.error==='canceled'||e.error==='interrupted')finish('朗读已停止');else fallback('系统语音播放失败：'+e.error)};onStatus('正在朗读 · '+v.name);globalThis.speechSynthesis.speak(u)}catch(e){fallback('系统语音无法启动')}
 }
+// A bounded native Piper batch keeps one PCM output and prefetches upcoming
+// model chunks; each batch reports its actual current line.
+export function usesPiperSequence(lang){
+ return langBase(lang)==='ro'&&resolveVoice('ro').engine==='piper-native'
+}
+export function speakPiperSequence(lines,{onStatus=()=>{},onLine=()=>{},onEnd=()=>{},onError=()=>{}}={}){
+ // The new native sequence atomically supersedes the prior Piper ticket.
+ // Avoid a second separate ttsStop command at every natural batch boundary.
+ token++;clearTimer();try{globalThis.speechSynthesis?.cancel()}catch{}cancelBundled();release?.();release=null;
+ const id=token,active=()=>id===token;
+ if(!usesPiperSequence('ro')||!Array.isArray(lines)||!lines.length||lines.length>20||lines.some(x=>typeof x!=='string'||!x.trim()||x.length>4000)||lines.reduce((n,x)=>n+x.length,0)>4000){onError('无效的 Piper 连续朗读请求');return}
+ const prefs=getVoiceSettings('ro');release=window.LinguaImmersion?.beginSpeech()||(()=>{});
+ const finish=err=>{if(!active())return;clearTimer();release?.();release=null;if(err)onError(String(err));else onEnd()};
+ onStatus('Piper Mihai · 准备对话 1/'+lines.length);
+ void nativeRpc('piperSpeakSequence',{id:MIHAI,lines:lines.map(t=>t.normalize('NFC')),rate:prefs.rate},info=>{
+  if(!active()||!Number.isInteger(info?.line)||info.line<0||info.line>=lines.length)return;
+  const stage=info.stage==='retrying'?'音频轨重连，重播当前片段':info.stage==='playing'?'正在播放':'正在合成';
+  onLine(info.line,info.stage);onStatus('Piper Mihai · '+stage+' '+(info.line+1)+'/'+lines.length+'：'+lines[info.line]);
+ }).then(()=>finish()).catch(e=>finish(e.message||'Piper 连续朗读失败'));
+}
 export function bindVoiceSettings(cancel=stopVoice){
  const $=id=>document.getElementById(id),modal=$('voice-dialog'),launcher=$('voice-launcher');if(!modal||!launcher)return;
  const lang=$('voice-lang'),eng=$('voice-engine'),voice=$('voice-voice'),rate=$('voice-rate'),pitch=$('voice-pitch'),status=$('voice-status'),sample=$('voice-sample');
@@ -195,3 +215,4 @@ export function bindVoiceSettings(cancel=stopVoice){
  lang.addEventListener('change',()=>{cancel();render();paintModel();void pollModel();prewarmPiper(lang.value)});eng.addEventListener('change',()=>update({engine:eng.value}));voice.addEventListener('change',()=>{if(lang.value==='ja'&&voice.value.startsWith('voicevox:'))update({voicevoxStyle:Number(voice.value.slice(9))});else if(lang.value==='ja'&&voice.value.startsWith('neural:'))update({speaker:Number(voice.value.slice(7))});else update({voice:voice.value})});rate.addEventListener('input',()=>update({rate:Number(rate.value)}));pitch.addEventListener('input',()=>update({pitch:Number(pitch.value)}));
  $('voice-preview').addEventListener('click',()=>speakVoice(examples[lang.value],lang.value,{onStatus:write,onEnd:()=>write('试听完成'),onError:write}));$('voice-stop').addEventListener('click',()=>{cancel();write('已停止')});$('voice-reset').addEventListener('click',()=>{cancel();delete stored[lang.value];saveVoiceSettings(lang.value,{});render()});globalThis.speechSynthesis?.addEventListener('voiceschanged',()=>{if(modal.open)render()});render()
 }
+

@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -27,7 +28,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
-/** Local model packages only. Generated Japanese PCM uses a bounded process-memory cache; never stored on disk or uploaded. */
+/** Local model packages only. Generated Romanian and Japanese PCM uses a bounded process-memory cache; never stored on disk or uploaded. */
 internal data class NeuralVoiceSpec(
     val id: String, val lang: String, val name: String, val family: String,
     val folder: String, val model: String, val archiveBytes: Long, val archiveSha256: String
@@ -60,7 +61,7 @@ internal class PiperSpeech(context: Context, private val spec: NeuralVoiceSpec =
     private val main = Handler(Looper.getMainLooper())
     private val worker = ScheduledThreadPoolExecutor(1) { task -> Thread(task,"LD-neural-voice").apply { priority = if (spec.family == "supertonic") Thread.NORM_PRIORITY else Thread.NORM_PRIORITY-1 } }.apply { removeOnCancelPolicy = true; setExecuteExistingDelayedTasksAfterShutdownPolicy(false) }
     private val downloader = Executors.newSingleThreadExecutor()
-    private val audioWorker = Executors.newSingleThreadExecutor { task -> Thread(task,"LD-Japanese-playback") }
+    private val audioWorker = Executors.newSingleThreadExecutor { task -> Thread(task,"LD-neural-playback") }
     private val epoch = AtomicLong(0)
     private val installing = AtomicBoolean(false)
     private val warming = AtomicBoolean(false)
@@ -270,6 +271,10 @@ internal class PiperSpeech(context: Context, private val spec: NeuralVoiceSpec =
         if (closed || id != spec.id || text.isBlank() || text.length > 4000 || !speed.isFinite() || (if (spec.family == "supertonic") sid !in 0..9 else sid != 0)) {
             callback("无效的原生语音请求"); return
         }
+        if (spec.family != "supertonic") {
+            speakSequence(id, listOf(text), speed, { _, _ -> }, callback)
+            return
+        }
         if (!installed() || installing.get()) { callback("请先在语音设置中安装 ${spec.name} 模型（约 ${spec.archiveBytes/1000000} MB）"); return }
         val ticket = epoch.incrementAndGet(); idleVersion.incrementAndGet()
         val start = SystemClock.elapsedRealtime()
@@ -278,19 +283,7 @@ internal class PiperSpeech(context: Context, private val spec: NeuralVoiceSpec =
             try {
                 check(active(ticket)) { "朗读已停止" }
                 val tts = engine()
-                if (spec.family == "supertonic") {
-                    speakJapanese(tts,text,speed.coerceIn(.7,1.25).toFloat(),sid,ticket,start)
-                } else {
-                    stage = "speaking"; var first = true
-                    for (chunk in chunks(text)) {
-                    check(active(ticket) && SystemClock.elapsedRealtime()-start < 155000L) { "朗读已停止或超时" }
-                    val audio = tts.generate(chunk, sid = 0, speed = speed.coerceIn(.5,1.25).toFloat())
-                    if (!active(ticket)) error("朗读已停止")
-                    check(audio.samples.isNotEmpty() && audio.sampleRate == tts.sampleRate()) { "原生模型未返回有效音频" }
-                    if (first) { firstAudioMs = SystemClock.elapsedRealtime()-start; first = false }
-                    play(audio.samples,audio.sampleRate,ticket,start+155000L)
-                }
-                }
+                speakJapanese(tts,text,speed.coerceIn(.7,1.25).toFloat(),sid,ticket,start)
                 if (!active(ticket)) error("朗读已停止")
             } catch (e: Exception) { failure = e.message?.take(180) ?: "原生合成失败" }
             catch (_: LinkageError) { failure = "原生语音库无法加载" }
@@ -298,6 +291,147 @@ internal class PiperSpeech(context: Context, private val spec: NeuralVoiceSpec =
                 stage = if (ready) "ready" else if (installed()) "installed" else "idle"
                 unloadLater(); main.post { callback(failure) }
             }
+        }
+    }
+
+    private data class RomanianPart(val line: Int, val samples: ShortArray)
+
+    // A single native request covers a bounded batch of lines. Repeated clicks
+    // invalidate old tickets; the current inference is never run concurrently.
+    fun speakSequence(id: String, lines: List<String>, speed: Double,
+                      progress: (Int, String) -> Unit, callback: (String?) -> Unit) {
+        if (closed || id != spec.id || spec.family != "piper-vits" || lines.isEmpty() ||
+            lines.size > 20 || lines.any { it.isBlank() || it.length > 4000 } ||
+            lines.sumOf { it.length } > 4000 || !speed.isFinite()) {
+            callback("无效的 Piper 连续朗读请求"); return
+        }
+        if (!installed() || installing.get()) {
+            callback("请先在语音设置中安装 ${spec.name} 模型（约 ${spec.archiveBytes/1000000} MB）"); return
+        }
+        val ticket = epoch.incrementAndGet(); idleVersion.incrementAndGet()
+        val start = SystemClock.elapsedRealtime()
+        fun notify(line: Int, state: String) {
+            main.post { if (active(ticket)) progress(line,state) }
+        }
+        worker.execute {
+            var failure: String? = null
+            try {
+                check(active(ticket)) { "朗读已停止" }
+                notify(0,"synthesizing")
+                val tts = engine()
+                speakRomanian(tts,lines,speed.coerceIn(.5,1.25).toFloat(),ticket,start,::notify)
+                check(active(ticket)) { "朗读已停止" }
+            } catch (e: Exception) { failure = e.cause?.message?.take(180) ?: e.message?.take(180) ?: "Piper 连续朗读失败" }
+            catch (_: LinkageError) { failure = "原生语音库无法加载" }
+            finally {
+                stage = if (ready) "ready" else if (installed()) "installed" else "idle"
+                unloadLater()
+                main.post { callback(failure) }
+            }
+        }
+    }
+
+    private fun romanianPcm(tts: OfflineTts, text: String, speed: Float): ShortArray {
+        val key = PcmKey(text,0,speed)
+        val samples = pcmCache[key]?.also { cachedChunks++ } ?: run {
+            val audio = tts.generate(text,sid=0,speed=speed)
+            check(audio.samples.isNotEmpty() && audio.sampleRate==tts.sampleRate() &&
+                audio.samples.all { it.isFinite() }) { "Piper 未返回有效音频" }
+            val pcm=audio.samples; generatedChunks++
+            rememberPcm(key,pcm)
+            pcm
+        }
+        return ShortArray(samples.size) { i -> (samples[i].coerceIn(-1f,1f)*32767f).toInt().toShort() }
+    }
+
+    private fun speakRomanian(tts: OfflineTts, lines: List<String>, speed: Float, ticket: Long,
+                              start: Long, notify: (Int,String) -> Unit) {
+        val deadline = start+155000L
+        val queue = ArrayBlockingQueue<RomanianPart>(2)
+        val done = AtomicBoolean(false)
+        val abort = AtomicBoolean(false)
+        val rate = tts.sampleRate()
+        firstAudioMs=0; cachedChunks=0; generatedChunks=0; underflows=0
+        fun live() = active(ticket) && !abort.get() && SystemClock.elapsedRealtime()<deadline
+        val playback = audioWorker.submit {
+            try {
+                PiperPcmPlayer({ romanianSink(rate) },{SystemClock.elapsedRealtime()},{Thread.sleep(it)},::live,rate).use { player ->
+                    var lastLine = -1
+                    while (live()) {
+                        if (done.get() && queue.isEmpty()) break
+                        val part = queue.poll(30,TimeUnit.MILLISECONDS) ?: continue
+                        if (!live()) break
+                        if (lastLine != part.line) {
+                            if (firstAudioMs==0L) firstAudioMs=SystemClock.elapsedRealtime()-start
+                            lastLine=part.line
+                        }
+                        stage="playing"; notify(part.line,"playing")
+                        player.play(part.samples) {
+                            underflows++; notify(part.line,"retrying")
+                        }
+                    }
+                    check(live()) { "Piper 朗读已停止或超时" }
+                }
+            } catch (e: Exception) { abort.set(true); throw e }
+        }
+        try {
+            for ((idx,line) in lines.withIndex()) {
+                for (chunk in chunks(line)) {
+                    if (playback.isDone) playback.get()
+                    check(live()) { "Piper 朗读已停止或超时" }
+                    if (firstAudioMs==0L) { stage="synthesizing"; notify(idx,"synthesizing") }
+                    val pcm = romanianPcm(tts,chunk,speed)
+                    if (playback.isDone) playback.get()
+                    check(live()) { "Piper 朗读已停止或超时" }
+                    while (!queue.offer(RomanianPart(idx,pcm),50,TimeUnit.MILLISECONDS)) {
+                        if (playback.isDone) playback.get()
+                        check(live()) { "Piper 朗读已停止或超时" }
+                    }
+                }
+            }
+            done.set(true)
+            playback.get((deadline-SystemClock.elapsedRealtime()).coerceAtLeast(1),TimeUnit.MILLISECONDS)
+            check(active(ticket)) { "朗读已停止" }
+        } finally {
+            abort.set(true); done.set(true); queue.clear()
+            if (!playback.isDone) runCatching { playback.get(500,TimeUnit.MILLISECONDS) }
+        }
+    }
+
+    private fun romanianSink(rate: Int): PiperPcmSink {
+        val channel=AudioFormat.CHANNEL_OUT_MONO
+        val encoding=AudioFormat.ENCODING_PCM_16BIT
+        val minimum=AudioTrack.getMinBufferSize(rate,channel,encoding)
+        check(minimum>0) { "设备不支持 Piper PCM 格式" }
+        val track=AudioTrack.Builder()
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+            .setAudioFormat(AudioFormat.Builder().setSampleRate(rate).setChannelMask(channel).setEncoding(encoding).build())
+            .setTransferMode(AudioTrack.MODE_STREAM).setBufferSizeInBytes(maxOf(minimum,rate/5*2)).build()
+        try {
+            check(track.state==AudioTrack.STATE_INITIALIZED) { "Piper 音频轨初始化失败" }
+            // Android 12+: streaming normally waits until the entire buffer
+            // is filled. Short clips must be allowed to start immediately.
+            if (Build.VERSION.SDK_INT>=31) track.setStartThresholdInFrames(1)
+            return object : PiperPcmSink {
+                override fun write(samples: ShortArray,offset:Int,count:Int)=track.write(samples,offset,count,AudioTrack.WRITE_NON_BLOCKING)
+                override fun head()=track.playbackHeadPosition.toLong() and 0xffffffffL
+                override fun start()=track.play()
+                override fun close() {
+                    runCatching { track.pause(); track.flush(); track.stop() }
+                    track.release()
+                }
+            }
+        } catch (e: Exception) { track.release(); throw e }
+    }
+
+    private fun rememberPcm(key: PcmKey, samples: FloatArray) {
+        val bytes=samples.size.toLong()*4
+        if (bytes<=PCM_CACHE_LIMIT) {
+            while (cacheBytes.toLong()+bytes>PCM_CACHE_LIMIT && pcmCache.isNotEmpty()) {
+                val iterator=pcmCache.entries.iterator(); val entry=iterator.next()
+                cacheBytes-=entry.value.size*4; iterator.remove()
+            }
+            pcmCache[key]=samples; cacheBytes+=bytes.toInt()
         }
     }
 
@@ -311,14 +445,7 @@ internal class PiperSpeech(context: Context, private val spec: NeuralVoiceSpec =
         check(audio.samples.isNotEmpty() && audio.sampleRate==tts.sampleRate()) { "原生模型未返回有效音频" }
         val samples = audio.samples
         generatedChunks++
-        val bytes = samples.size.toLong()*4
-        if (bytes <= PCM_CACHE_LIMIT) {
-            while (cacheBytes.toLong()+bytes>PCM_CACHE_LIMIT && pcmCache.isNotEmpty()) {
-                val iterator=pcmCache.entries.iterator(); val entry=iterator.next()
-                cacheBytes-=entry.value.size*4; iterator.remove()
-            }
-            pcmCache[key]=samples; cacheBytes+=bytes.toInt()
-        }
+        rememberPcm(key,samples)
         return samples
     }
 
@@ -410,7 +537,7 @@ internal class PiperSpeech(context: Context, private val spec: NeuralVoiceSpec =
     }
 
     private fun chunks(text: String): List<String> {
-        // Preserve Mihai's existing chunking/playback policy.
+        // Bound model inputs; punctuation chunks now share a continuous PCM track.
         val out = mutableListOf<String>()
         var b = StringBuilder()
         for (word in text.trim().split(Regex("\\s+"))) {
@@ -436,24 +563,6 @@ internal class PiperSpeech(context: Context, private val spec: NeuralVoiceSpec =
             .setTransferMode(AudioTrack.MODE_STREAM).setBufferSizeInBytes(maxOf(minimum,rate/4*4)).build()
         if (track.state!=AudioTrack.STATE_INITIALIZED) { track.release(); error("原生音频轨初始化失败") }
         return track
-    }
-
-    private fun play(samples: FloatArray, rate: Int, ticket: Long, deadline: Long) {
-        val track=createTrack(rate)
-        try {
-            if (!active(ticket)) return
-            track.play()
-            var offset = 0
-            while (offset < samples.size && active(ticket)) {
-                check(SystemClock.elapsedRealtime()<deadline) { "朗读超时" }
-                val n = track.write(samples,offset,minOf(2048,samples.size-offset),AudioTrack.WRITE_NON_BLOCKING)
-                check(n >= 0) { "原生音频写入失败" }
-                if (n == 0) Thread.sleep(10) else offset += n
-            }
-            while (active(ticket) && (track.playbackHeadPosition.toLong() and 0xffffffffL) < offset) {
-                check(SystemClock.elapsedRealtime()<deadline) { "朗读超时" }; Thread.sleep(12)
-            }
-        } finally { runCatching { track.pause(); track.flush(); track.stop() }; track.release() }
     }
 
     private fun release() {
@@ -492,3 +601,4 @@ internal class PiperSpeech(context: Context, private val spec: NeuralVoiceSpec =
         worker.execute { release() }; worker.shutdown()
     }
 }
+

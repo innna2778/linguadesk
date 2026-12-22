@@ -255,6 +255,20 @@ class MainActivity : ComponentActivity() {
                 val engine=neuralSpeech(args.optString("id"))
                 if(engine==null)respond(false,error="未知语音模型") else { engine.warm(args.optString("id"));respond(true,true) }
             }
+            "piperSpeakSequence" -> {
+                val arr=args.optJSONArray("lines")
+                if(arr==null||arr.length() !in 1..20||args.optString("id")!=PiperSpeech.MIHAI.id) {
+                    respond(false,error="无效的 Piper 对话请求");return
+                }
+                val lines=(0 until arr.length()).map { arr.opt(it) as? String ?: "" }
+                nativeSpeech.stop();japaneseSpeech.stop();voicevoxSpeech.stop()
+                piperSpeech.speakSequence(PiperSpeech.MIHAI.id,lines,args.optDouble("rate",1.0),{ line,state ->
+                    if(!destroyed)try {
+                        reply.postMessage(JSONObject().put("id",id).put("event","progress")
+                            .put("value",JSONObject().put("line",line).put("stage",state)).toString())
+                    } catch(_:Exception) {}
+                }) { error -> if(error==null)respond(true,true)else respond(false,error=error) }
+            }
             "piperSpeak" -> {
                 val engine=neuralSpeech(args.optString("id"))
                 if(engine==null){respond(false,error="未知语音模型");return}
@@ -337,3 +351,4 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 }
+
