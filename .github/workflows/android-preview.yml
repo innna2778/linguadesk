@@ -36,6 +36,7 @@ jobs:
         run: |
           python3 android/tools/prepare_web.py --repo . --output /tmp/ld-android-assets
           python3 android/tools/verify_bundle.py /tmp/ld-android-assets
+          python3 android/tests/theme-names-rc23.test.py /tmp/ld-android-assets
           node android/tests/native-tts.test.mjs /tmp/ld-android-assets
           node android/tests/widget-plan.test.mjs
           python3 android/tests/widget-glass.test.py /tmp/ld-android-assets
@@ -103,18 +104,18 @@ jobs:
           test "$actual_sha1" = "$pinned_sha1"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" > "$RUNNER_TEMP/ld-package.txt"
           grep -q "^package: name='com.linguadesk' " "$RUNNER_TEMP/ld-package.txt"
-          grep -q "versionCode='24' versionName='1.0.0-rc.22'" "$RUNNER_TEMP/ld-package.txt"
+          grep -q "versionCode='25' versionName='1.0.0-rc.23'" "$RUNNER_TEMP/ld-package.txt"
           printf 'Verified release package com.linguadesk and matching SHA-256: %s\n' "$actual"
-          cp "$APK" "$RUNNER_TEMP/LinguaDesk-Android-1.0.0-rc.22.apk"
-          (cd "$RUNNER_TEMP"; sha256sum LinguaDesk-Android-1.0.0-rc.22.apk > LinguaDesk-Android-1.0.0-rc.22.apk.sha256)
+          cp "$APK" "$RUNNER_TEMP/LinguaDesk-Android-1.0.0-rc.23.apk"
+          (cd "$RUNNER_TEMP"; sha256sum LinguaDesk-Android-1.0.0-rc.23.apk > LinguaDesk-Android-1.0.0-rc.23.apk.sha256)
       - name: Upload verified signed candidate
         if: github.ref == 'refs/heads/android/rc8-performance'
         uses: actions/upload-artifact@v4
         with:
           name: linguadesk-android-fixed-signed-rc
           path: |
-            ${{ runner.temp }}/LinguaDesk-Android-1.0.0-rc.22.apk
-            ${{ runner.temp }}/LinguaDesk-Android-1.0.0-rc.22.apk.sha256
+            ${{ runner.temp }}/LinguaDesk-Android-1.0.0-rc.23.apk
+            ${{ runner.temp }}/LinguaDesk-Android-1.0.0-rc.23.apk.sha256
           if-no-files-found: error
 
 

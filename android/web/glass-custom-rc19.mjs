@@ -1,7 +1,7 @@
 /* Android-only appearance preferences; no lesson store, widget or cloud coupling. */
 const KEY='linguadesk-android-glass-v1';
 const themes=['frutiger','fluent','aero','ancient-forest','volcanic-lava','golden-autumn','lunar-surface','christmas-eve','starry-universe'];
-const names=['水岸绿洲','极光薄雾','Aero Coast','远古森林','火山熔岩','金色秋天','月球表面','圣诞平安夜','繁星宇宙'];
+const names=['绿洲晨露','极光浮梦','晴空海岸','森林秘境','余烬之歌','秋日暖阳','月面静默','雪夜星愿','星海巡游'];
 const root=document.documentElement;
 const $=id=>document.getElementById(id);
 const validColor=v=>typeof v==='string'&&/^#[a-f0-9]{6}$/i.test(v);

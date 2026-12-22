@@ -2,7 +2,7 @@
 (function(){
   'use strict';
   const KEY='linguadesk-appearance-v1';
-  const worlds=[["ancient-forest","远古森林","苔藓古树 · 月光萤火","#326127","#071e21"],["volcanic-lava","火山熔岩","火山灰 · 黑曜石与岩浆","#a93716","#1a1218"],["golden-autumn","金色秋天","金色枫叶 · 温暖提灯","#915018","#241822"],["lunar-surface","月球表面","银白月尘 · 静谧月面基地","#285c90","#0c1321"],["christmas-eve","圣诞平安夜","松枝白雪 · 圣诞树暖灯","#176441","#071c2e"],["starry-universe","繁星宇宙","星云星环 · 深空银河","#4346a8","#090e2b"]];
+  const worlds=[["ancient-forest","森林秘境","苔藓古树 · 月光萤火","#326127","#071e21"],["volcanic-lava","余烬之歌","火山灰 · 黑曜石与岩浆","#a93716","#1a1218"],["golden-autumn","秋日暖阳","金色枫叶 · 温暖提灯","#915018","#241822"],["lunar-surface","月面静默","银白月尘 · 静谧月面基地","#285c90","#0c1321"],["christmas-eve","雪夜星愿","松枝白雪 · 圣诞树暖灯","#176441","#071c2e"],["starry-universe","星海巡游","星云星环 · 深空银河","#4346a8","#090e2b"]];
   const styles=['frutiger','fluent','aero',...worlds.map(w=>w[0])];
   const modes=['light','dark','system'];
   const media=window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
@@ -20,7 +20,7 @@
     if(meta)meta.setAttribute('content',world?world[resolvedMode()==='dark'?4:3]:resolvedMode()==='dark'?'#0c1d29':selected.style==='fluent'?'#3d3974':'#156193');
     document.querySelectorAll('[data-theme-choice]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.themeChoice===selected.style)));
     document.querySelectorAll('input[name="theme-mode"]').forEach(r=>r.checked=(r.value===selected.mode));
-    const names={frutiger:'Frutiger Oasis',fluent:'Fluent Aurora',aero:'Aero Coast',...Object.fromEntries(worlds.map(w=>[w[0],w[1]]))};
+    const names={frutiger:'绿洲晨露',fluent:'极光浮梦',aero:'晴空海岸',...Object.fromEntries(worlds.map(w=>[w[0],w[1]]))};
     const sound=document.getElementById('theme-click-sound');
     if(sound)sound.checked=selected.clickSound;
     const text=document.getElementById('theme-current-label');
