@@ -7,6 +7,14 @@ export const stable=x=>JSON.stringify(x,(_,v)=>v&&typeof v==='object'&&!Array.is
 export const equal=(a,b)=>stable(a)===stable(b);
 export const hash=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(typeof x==='string'?x:stable(x))))).map(n=>n.toString(16).padStart(2,'0')).join('');
 const clone=x=>structuredClone(x);
+// Explicit owner-approved one-way revisions. Do not infer permission from a lesson's own metadata.
+const approvedRevisions=Object.freeze({"math-chat-10":{"from":"7c9fe82caf5f0c31edca3a07370d3f9f27776ef5c2cfa1e50c6b9fda50c1133b","to":"fda9e1895c90fa1176fd58ac183d347fb5474db6d276fd41b9c57cf14383678f"},"de-chat-07":{"from":"ca0d9907b51226459ad33b1d68e25ddbc41325e2df867f2649fe7ea9379eb843","to":"161f3c0d20108206b06d0c5066fa732098e82d9b9a0b4faf31c9f36c5e0bab88"}});
+export async function approvedCourseRevision(before,after){
+ if(!before||!after||before.id!==after.id||before.lang!==after.lang||before.number!==after.number||before.sourceDate!==after.sourceDate||before.kind!=='chat-original'||after.kind!=='chat-original'||before.track==='extension'||after.track==='extension')return false;
+ const r=Object.hasOwn(approvedRevisions,before.id)&&approvedRevisions[before.id];if(!r)return false;
+ return await hash({type:'courses',items:[before]})===r.from&&await hash({type:'courses',items:[after]})===r.to;
+}
+
 const check=(ok,msg)=>{if(!ok)throw new Error(msg)};
 const isOriginal=l=>!!(l&&l.kind==='chat-original'&&typeof l.id==='string'&&typeof l.lang==='string'&&Number.isInteger(l.number)&&l.number>=0&&[l.sourceContent,l.sourceRaw].some(s=>typeof s==='string'&&s.trim())&&hasApprovedSource(l));
 const courseKey=l=>l.track==='extension'?`${l.lang}:extension:${l.series||l.id}:${l.extensionNumber??l.id}`:`${l.lang}:${l.number}`;
@@ -51,6 +59,29 @@ export async function openLocalStore({storage=localStorage,emptyState,name=DB_NA
   async queue(){await serial;return (await read('queue')).map(x=>x.item)},
   async saveProgress(next){const {customLessons,...p}=clone(next);await write(['progress'],tx=>{const fields=new Set([...Object.keys(progressCache),...Object.keys(p)]);const s=tx.objectStore('progress');for(const key of fields){if(!Object.hasOwn(p,key))s.delete(key);else if(!equal(progressCache[key],p[key]))s.put({key,value:p[key]});}},()=>{progressCache=p;});},
   async addCourses(courses){const current=await store.summaries(),ids=new Set(current.map(x=>x.id));const data=[];for(const l of courses){check(!ids.has(l.id),'课程 ID 冲突：'+l.id);ids.add(l.id);data.push({id:l.id,position:current.length+data.length,lesson:clone(l)});}if(!data.length)return;await write(['courses','index'],tx=>{for(const r of data){tx.objectStore('courses').add(r);tx.objectStore('index').add(summary(r.lesson,r.position));}});},
+  // Apply a fully validated cloud listing as one local transaction. Old bodies are retained
+  // in meta, and no progress, answers, flashcards, settings, or pending queue is touched.
+  async applyPublishedCourses(courses){
+   await serial;const current=await read('courses'),byId=new Map(current.map(r=>[r.id,r])),seen=new Set(),added=[],revised=[],data=[],backups=[];
+   for(const l of courses){
+    check(!seen.has(l.id),'重复增量课：'+l.id);seen.add(l.id);
+    const prior=byId.get(l.id);
+    if(prior){
+     if(equal(prior.lesson,l))continue;
+     check(await approvedCourseRevision(prior.lesson,l),'未经授权的同 ID 课程修订：'+l.id);
+     data.push({id:l.id,position:prior.position,lesson:clone(l)});revised.push(l);
+     backups.push({key:'course-revision:'+l.id+':'+await hash({type:'courses',items:[prior.lesson]}),lesson:clone(prior.lesson),replacementHash:await hash({type:'courses',items:[l]}),archivedAt:Date.now()});
+    }else{
+     check(![...byId.values()].some(r=>r.lesson.id!==l.id&&isOriginal(r.lesson)&&isOriginal(l)&&courseKey(r.lesson)===courseKey(l)),'同科同编号课程冲突：'+l.id);
+     const row={id:l.id,position:current.length+added.length,lesson:clone(l)};byId.set(l.id,row);data.push(row);added.push(l);
+    }
+   }
+   if(data.length)await write(['courses','index'],tx=>{
+    for(const r of data){tx.objectStore('courses').put(r);tx.objectStore('index').put(summary(r.lesson,r.position));}
+    for(const backup of backups)tx.objectStore('meta').add(backup);
+   });
+   return {added,revised};
+  },
   async replaceState(next){const {progress:p,rows,index}=splitState(clone(next));await write(['courses','index','progress'],tx=>{for(const s of ['courses','index','progress'])tx.objectStore(s).clear();for(const r of rows)tx.objectStore('courses').add(r);for(const r of index)tx.objectStore('index').add(r);for(const [key,value] of Object.entries(p))tx.objectStore('progress').put({key,value});},()=>{progressCache=p;});},
   async putQueue(items){await write(['queue'],tx=>{for(const item of items)tx.objectStore('queue').put({id:item.lesson.id,item:clone(item)});});},
   close(){db.close()}
@@ -70,3 +101,4 @@ export async function partitionDocument(doc,{shardSize=SHARD_SIZE,maxBytes=1024*
 export async function restorePartitions(manifest,load){check(manifest?.app==='LinguaDesk'&&manifest.schemaVersion===2&&Array.isArray(manifest.parts),'分科索引格式错误');const courses=new Map(),archive=[],progress={};for(const p of manifest.parts){const obj=await load(p);check(await hash(obj)===p.hash,'分片校验失败：'+p.key);if(obj.type==='courses'){for(const l of obj.items){check(!courses.has(l.id),'分片课程重复：'+l.id);courses.set(l.id,l);}}else if(obj.type==='archive'){for(let i=0;i<obj.items.length;i++){check(!Object.hasOwn(archive,obj.offset+i),'历史分片重复');archive[obj.offset+i]=obj.items[i];}}else if(obj.type==='progress'){check(!Object.hasOwn(progress,obj.key),'进度分片重复');Object.defineProperty(progress,obj.key,{value:obj.value,enumerable:true});}else throw Error('未知分片类型');}
  check(courses.size===manifest.order.length&&new Set(manifest.order).size===manifest.order.length&&manifest.order.every(id=>courses.has(id)),'索引与课程不一致');const doc={...manifest.legacySchema,state:{...progress,customLessons:manifest.order.map(id=>courses.get(id))},lessonArchive:archive};check(await hash(doc)===manifest.sourceHash,'完整档案还原校验失败');return doc;
 }
+
