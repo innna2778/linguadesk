@@ -114,7 +114,7 @@ function lessonCard(l,desc=''){return `<article class="lesson-card"><div class="
 function latestCourses(){
  const rows=recentRows(recentBatch,lessons()),total=rows.length;
  const stamp=recentBatch?.mode==='pulled'?new Intl.DateTimeFormat('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(recentBatch.at)):'';
- const detail=recentBatch?.mode==='pulled'?'上次新增 '+total+' 节 · '+stamp:'最近发布 · '+(rows[0]?.publicationDate||'')+' · '+total+' 节';
+ const detail=recentBatch?.mode==='pulled'?'上次新增或更新 '+total+' 节 · '+stamp:'最近发布 · '+(rows[0]?.publicationDate||'')+' · '+total+' 节';
  const shown=recentExpanded?rows:rows.slice(0,6);
  return `<section aria-label="最新同步课程" style="margin-top:22px"><div class="row wrap"><h2 class="blocktitle">最新同步课程</h2>${total?`<span class="small muted">${e(detail)}</span>`:''}</div>${total?`<div class="grid2">${shown.map(l=>`<article class="lesson-card"><div class="row wrap">${badge(l.lang,recentBatch.mode==='pulled'?'新同步':'最近发布')}<span class="small muted">${e(l.publicationDate||'发布日期未记录')}</span></div><h3>${e(courseLabel(l))} · ${e(l.title)}</h3><p>${e(l.subtitle||'')}${state.completed[l.id]?' · 已完成':''}</p><div class="foot"><span class="small muted">${e(l.minutes||8)} 分钟</span><button class="btn secondary" data-open="${e(l.id)}">开始学习 ↗</button></div></article>`).join('')}</div>${total>6?`<div class="controlrow" style="margin-top:10px"><button class="btn secondary" data-recent-expand="1" aria-expanded="${recentExpanded}">${recentExpanded?'收起':'展开全部 '+total+' 节'}</button></div>`:''}${recentBatch.mode==='published'?'<p class="small muted">升级前未保存拉取批次，暂按本机课程发布日期显示。</p>':''}`:'<div class="notice">尚无新课同步记录。拉取云端新课后，这里会显示实际新增的课程。</div>'}</section>`;
 }
@@ -186,7 +186,7 @@ function dataPage(){
 const panels={
 migration:()=>`<section class="panel" style="margin:0"><h2>v2.0 分科数据库</h2><p class="small muted">本机正文按课存入 IndexedDB，列表按轻量索引分页。旧本机 JSON 保留为迁移备份。历史课程由已验证快照保存，新课通过独立科目增量分片发布。旧主档暂保留用于学习进度兼容同步。</p><div class="ld-subject-grid">${Object.entries(LANGUAGE_META).map(([lang,m])=>`<div class="stat"><span class="small muted">${e(m.label)}</span><strong>${lessons().filter(l=>l.lang===lang).length}</strong></div>`).join('')}</div><div class="controlrow"><button class="btn" data-v2-migrate="1" ${connected&&!syncBusy?'':'disabled'}>构建并验证云端分科快照</button></div><p class="small muted" id="v2-status">${v2Report?e(v2Report):'已绑定历史分科快照；增量分片可独立下载。'}</p><div class="ld-subject-actions">${Object.entries(LANGUAGE_META).map(([lang,m])=>`<button class="btn secondary" data-v2-subject="${e(lang)}" ${connected&&!syncBusy?'':'disabled'}>校验并下载${e(m.label)}分片</button>`).join('')}</div><p class="small muted">2.0 与旧版使用独立本机档案。请不要同时答题或修改学习记录；正式切换前请从两版分别备份。</p></section>`,
 backup:()=>`<section class="panel"><h2 style="margin-top:0">本机备份</h2><p class="muted small">导出 JSON 包含测验结果、复习卡、自定义课程，及原课来源信息（不再导出内置课程）。建议升级前后各留一份备份。</p><div class="controlrow" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn" data-export="1">↓ 导出 JSON</button><label class="btn secondary" style="cursor:pointer">↑ 从 JSON 恢复<input type="file" accept=".json,application/json" id="json-import" hidden></label></div><hr class="divide"><h3>添加旧聊天课程</h3><p class="small muted">粘贴符合课程结构的 JSON；文字笔记可保存，但原聊天私有组件无法直接复制成可运行按钮。</p><div class="formrow"><textarea id="import-area" placeholder='粘贴 1 节课程的 JSON 或包含 lessons 数组的 JSON'>${e(dataImportDraft)}</textarea></div><button class="btn secondary" data-import="1">导入互动课程</button><div class="controlrow" style="justify-content:flex-start"><button class="btn ghost" data-template="1">复制课程导入模板</button></div></section>`,
-cloud:()=>`<section class="panel"><h2 style="margin-top:0">Google Drive 云端档案</h2><p class="small" style="font-weight:700">运行版本：2.3.8 · 公式排版</p><div class="notice small">只有在你部署到 HTTPS 网页并配置 Google Cloud Web OAuth 客户端后，云端同步才会启用。未配置前课程和进度仍保留在此浏览器本机。</div><div class="formrow"><label class="formlabel" for="clientid">Web OAuth Client ID</label><input id="clientid" placeholder="123456789-xxxx.apps.googleusercontent.com" value="${e(dataClientDraft??authConfig.clientId??'')}"><div class="help">公开的 OAuth 客户端标识（不是 API 密钥，也不是密码）。需在 Google Cloud 控制台授权当前 HTTPS 网站的 JavaScript 来源。</div></div><label class="small"><input type="checkbox" id="pub-read" ${(publicationReadDraft??authConfig.publicationRead===true)?'checked':''}> 允许跨应用只读读取新课（Google Drive 只读权限）</label><p class="help">发布器与学习台由不同授权应用创建文件；要同步自动发布的新课，请保留此选项。仅增加读取权限，不增加全盘写入权限。</p><hr class="divide"><div class="controlrow" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn" data-sync="1" ${syncBusy?'disabled':''}>⇄ 手动同步</button><button class="btn ghost" data-disconnect="1" ${connected?'':'disabled'}>断开本次授权</button></div>
+cloud:()=>`<section class="panel"><h2 style="margin-top:0">Google Drive 云端档案</h2><p class="small" style="font-weight:700">运行版本：2.3.9 · 安全课文修订</p><div class="notice small">只有在你部署到 HTTPS 网页并配置 Google Cloud Web OAuth 客户端后，云端同步才会启用。未配置前课程和进度仍保留在此浏览器本机。</div><div class="formrow"><label class="formlabel" for="clientid">Web OAuth Client ID</label><input id="clientid" placeholder="123456789-xxxx.apps.googleusercontent.com" value="${e(dataClientDraft??authConfig.clientId??'')}"><div class="help">公开的 OAuth 客户端标识（不是 API 密钥，也不是密码）。需在 Google Cloud 控制台授权当前 HTTPS 网站的 JavaScript 来源。</div></div><label class="small"><input type="checkbox" id="pub-read" ${(publicationReadDraft??authConfig.publicationRead===true)?'checked':''}> 允许跨应用只读读取新课（Google Drive 只读权限）</label><p class="help">发布器与学习台由不同授权应用创建文件；要同步自动发布的新课，请保留此选项。仅增加读取权限，不增加全盘写入权限。</p><hr class="divide"><div class="controlrow" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn" data-sync="1" ${syncBusy?'disabled':''}>⇄ 手动同步</button><button class="btn ghost" data-disconnect="1" ${connected?'':'disabled'}>断开本次授权</button></div>
 <label class="small"><input type="checkbox" id="foreground-sync" ${autoSyncEnabled?'checked':''}> 前台自动同步</label>
 <p class="help">开着学习台且 Google 授权有效时，切回页面或约每 15 分钟检查一次新课和学习进度；学习和编辑时顺延。不在后台运行，也不会自行弹出授权窗口。</p>
 <p id="sync-result" class="small muted" role="status" aria-live="polite">${e(syncNotice||(!connected&&autoSyncEnabled?'自动同步暂停：请先点一次「手动同步」。':''))}</p><p id="cloudstatus" class="small muted">${e(syncMeta.lastSync?`上次成功同步：${new Date(syncMeta.lastSync).toLocaleString('zh-CN')}`:'尚未同步')}<br>学习进度兼容档：${e(drive.CANONICAL_FILE_ID)}<br>本机聊天课：${lessons().length} 节 / 当前课程：${lessons().length} 节</p><div class="help">Google Drive 保持使用旧版“LinguaDesk · 语言学习档案”文件夹和 linguadesk-data.json；新版备份不再包含内置课程；默认使用 drive.file 最小文件权限；跨应用新课读取可选择额外只读权限。多设备冲突时先选择保留哪一版，不会静默覆盖。</div></section>`,
@@ -218,8 +218,10 @@ async function importLessons(input){
 async function syncQueued(){if(syncBusy||importing)return;syncBusy=true;try{await retryPending();await pullPublished();}finally{syncBusy=false;render();}}
 async function mirrorCloud(){const r=await migrateCloudV2(drive,{onStatus:msg=>{v2Report='正在验证 '+msg;const el=$('v2-status');if(el)el.textContent=v2Report;}});v2Report='已完整回读 · 索引 ID '+r.manifestId+' · 新建 '+r.created+' 分片 / 复用 '+r.reused+' 分片；历史快照已验证（不包含之后的增量新课）';localStorage.setItem('linguadesk_v2_mirror_enabled','1');localStorage.setItem('linguadesk_v2_manifest_id',r.manifestId);toast('分科快照已验证');return r;}
 async function pullPublished(lang=null){
- const local=(await store.fullState()).customLessons;const rows=lang==='chem'?await readChemPublished(drive,{local}):await readPublished(drive,{lang,local});if(lang===null)rows.push(...await readChemPublished(drive,{local}));const add=rows.filter(l=>!local.some(x=>x.id===l.id));
- await store.addCourses(add);catalogRows=await store.summaries();notePulled(add);return add.length;
+ const local=(await store.fullState()).customLessons;const rows=lang==='chem'?await readChemPublished(drive,{local}):await readPublished(drive,{lang,local,allowRevisions:true});if(lang===null)rows.push(...await readChemPublished(drive,{local}));
+ const {added,revised}=await store.applyPublishedCourses(rows);catalogRows=await store.summaries();notePulled([...added,...revised]);
+ if(revised.length){if(activeLesson&&revised.some(l=>l.id===activeLesson.id)){activeLesson=await store.getCourse(activeLesson.id);activeQuizIndex=0;quizResults={};questionResult=null;quizInput='';}toast('已验证更新 '+revised.length+' 节原课程，学习进度保留');}
+ return added.length+revised.length;
 }
 async function downloadSubject(lang){
  if(lang==='chem'){const count=await pullPublished('chem');v2Report='已校验化学独立分片，新增 '+count+' 节';toast(v2Report);return;}
@@ -287,7 +289,7 @@ async function syncFromClick(button){
   connected=drive.isAuthorized(config);updateBadge();
   if(!config.publicationRead)throw Error('要拉取新课，请勾选「允许跨应用只读读取新课」，再点「手动同步」。');
   const added=await withSyncLock(async()=>{if(pendingCount())await retryPending();return performSync();});
-  foreground.markSynced();showSyncResult('同步完成：新增 '+added+' 节，学习进度已同步。');toast(syncNotice);
+  foreground.markSynced();showSyncResult('同步完成：新增或更新 '+added+' 节，学习进度已同步。');toast(syncNotice);
  }catch(err){showSyncResult(err.message);toast(err.message);}
  finally{syncBusy=false;render();if(focusAfterSync)document.querySelector('[data-sync]')?.focus({preventScroll:true});focusAfterSync=false;}
 }
@@ -302,7 +304,7 @@ const foreground=createForegroundSync({
   syncBusy=true;
   try{
    const added=await withSyncLock(performSync);
-   showSyncResult('自动同步完成：新增 '+added+' 节，学习进度已同步。');if(added)toast('自动同步新增 '+added+' 节课。');return true;
+   showSyncResult('自动同步完成：新增或更新 '+added+' 节，学习进度已同步。');if(added)toast('自动同步新增或更新 '+added+' 节课。');return true;
   }catch(err){showSyncResult('自动同步暂停：'+err.message);return false;}
   finally{syncBusy=false;render();}
  }
@@ -328,4 +330,5 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
 try{store=await openLocalStore({emptyState:emptyState()});await initQueue(store);await reloadLocal();await initRecent();v2Report=localStorage.getItem('linguadesk_v2_manifest_id')?'上次分科快照索引：'+localStorage.getItem('linguadesk_v2_manifest_id'):null;bind();render();foreground.start();if(authConfig.clientId)warmGoogle();backNavigation.init();window.addEventListener('popstate',backNavigation.onPop);}catch(err){console.error(err);$('content').innerHTML='<div class="notice" role="alert"><strong>v2 迁移未完成</strong><p>'+e(err.message)+'</p><p>旧版数据未被删除或覆盖，请保留原 App 及备份。</p><a href="legacy-v166.html">打开旧版应急入口</a></div>';} 
 
 bindVoiceSettings(stopInteractiveAudio);
+
 
