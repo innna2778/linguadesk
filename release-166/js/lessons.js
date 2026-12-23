@@ -59,7 +59,8 @@ export const LANGUAGE_META = {
     "label": "数学",
     "native": "Mathematics",
     "locale": "zh-CN",
-    "level": "基础 → 黎曼猜想",
-    "detail": "对数、e、素数、ζ 函数与解析数论"
+    "level": "三个并行模块",
+    "detail": "黎曼猜想 · 算术张量几何 · 线性代数"
   }
 };
+
