@@ -20,7 +20,8 @@ jobs:
           gradle-version: '8.10.2'
       - name: Prepare audio build dependencies
         run: |
-          python3 -m pip install numpy imageio-ffmpeg pillow playwright
+          python3 -m pip install numpy scipy imageio-ffmpeg pillow playwright
+          if ! ffmpeg -hide_banner -filters 2>/dev/null | grep -F ' rubberband ' >/dev/null; then sudo apt-get update && sudo apt-get install -y ffmpeg; fi
       - name: Verify RC19/RC20 glass customization and vertical reading (real Chromium)
         run: |
           python3 android/tools/prepare_web.py --repo . --output /tmp/ld-android-assets
@@ -37,6 +38,7 @@ jobs:
           python3 android/tools/prepare_web.py --repo . --output /tmp/ld-android-assets
           python3 android/tools/verify_bundle.py /tmp/ld-android-assets
           python3 android/tests/theme-names-rc23.test.py /tmp/ld-android-assets
+          python3 android/tests/music-editions-rc24.test.py /tmp/ld-android-assets
           node android/tests/native-tts.test.mjs /tmp/ld-android-assets
           node android/tests/widget-plan.test.mjs
           python3 android/tests/widget-glass.test.py /tmp/ld-android-assets
@@ -68,6 +70,8 @@ jobs:
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Compile and test debug APK
         run: gradle -p android :app:assembleDebug :app:testDebugUnitTest :app:lintDebug --stacktrace
+      - name: Verify all 18 bundled music assets
+        run: python3 android/tests/music-editions-rc24.test.py /tmp/ld-android-assets android/app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
           name: linguadesk-android-preview-debug
@@ -93,6 +97,7 @@ jobs:
           unset KEYSTORE_B64
           gradle -p android :app:assembleRelease :app:lintRelease --stacktrace
           APK=android/app/build/outputs/apk/release/app-release.apk
+          python3 android/tests/music-editions-rc24.test.py /tmp/ld-android-assets "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/ld-cert.txt"
           actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/ld-cert.txt" | tr -d ':' | tr '[:upper:]' '[:lower:]')
           expected=$(printf '%s' "$EXPECTED_SIGNER" | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
@@ -104,18 +109,18 @@ jobs:
           test "$actual_sha1" = "$pinned_sha1"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" > "$RUNNER_TEMP/ld-package.txt"
           grep -q "^package: name='com.linguadesk' " "$RUNNER_TEMP/ld-package.txt"
-          grep -q "versionCode='25' versionName='1.0.0-rc.23'" "$RUNNER_TEMP/ld-package.txt"
+          grep -q "versionCode='26' versionName='1.0.0-rc.24'" "$RUNNER_TEMP/ld-package.txt"
           printf 'Verified release package com.linguadesk and matching SHA-256: %s\n' "$actual"
-          cp "$APK" "$RUNNER_TEMP/LinguaDesk-Android-1.0.0-rc.23.apk"
-          (cd "$RUNNER_TEMP"; sha256sum LinguaDesk-Android-1.0.0-rc.23.apk > LinguaDesk-Android-1.0.0-rc.23.apk.sha256)
+          cp "$APK" "$RUNNER_TEMP/LinguaDesk-Android-1.0.0-rc.24.apk"
+          (cd "$RUNNER_TEMP"; sha256sum LinguaDesk-Android-1.0.0-rc.24.apk > LinguaDesk-Android-1.0.0-rc.24.apk.sha256)
       - name: Upload verified signed candidate
         if: github.ref == 'refs/heads/android/rc8-performance'
         uses: actions/upload-artifact@v4
         with:
           name: linguadesk-android-fixed-signed-rc
           path: |
-            ${{ runner.temp }}/LinguaDesk-Android-1.0.0-rc.23.apk
-            ${{ runner.temp }}/LinguaDesk-Android-1.0.0-rc.23.apk.sha256
+            ${{ runner.temp }}/LinguaDesk-Android-1.0.0-rc.24.apk
+            ${{ runner.temp }}/LinguaDesk-Android-1.0.0-rc.24.apk.sha256
           if-no-files-found: error
 
 

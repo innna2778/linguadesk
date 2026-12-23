@@ -33,19 +33,20 @@ class ThemeMusicService : Service() {
             require(volume.isFinite() && volume in 0.0..1.0)
             val wanted=args.optBoolean("wanted")
             if (!wanted) { explicitlyStopped=true; current?.stopNow(); return }
+            val edition=MusicEdition.parse(args.optString("edition","classic"))
             val background=args.optBoolean("background",true)
             val speaking=args.optBoolean("speaking")
             if (current != null) {
                 val force=args.optBoolean("force")
                 if(force)explicitlyStopped=false
-                current?.configure(theme,volume.toFloat(),background,speaking,force); return
+                current?.configure(theme,edition,volume.toFloat(),background,speaking,force); return
             }
             if(explicitlyStopped&&!args.optBoolean("force"))return
             // Android 15 only grants media audio focus once a foreground service exists.
             require(foregroundUi) { "请返回学习台以启动音乐" }
             explicitlyStopped=false
             context.startForegroundService(Intent(context,ThemeMusicService::class.java).setAction(SET)
-                .putExtra("theme",theme).putExtra("volume",volume.toFloat()).putExtra("background",background).putExtra("speaking",speaking))
+                .putExtra("theme",theme).putExtra("edition",edition.id).putExtra("volume",volume.toFloat()).putExtra("background",background).putExtra("speaking",speaking))
         }
     }
     private lateinit var media: MediaSession
@@ -53,6 +54,7 @@ class ThemeMusicService : Service() {
     private var player: MediaPlayer?=null
     private var prepared=false
     private var theme="frutiger"
+    private var edition=MusicEdition.EXTENDED
     private var volume=.35f
     private var background=true
     private var speaking=false
@@ -94,7 +96,7 @@ class ThemeMusicService : Service() {
                 startForeground(ID, notification())
                 val key=intent.getStringExtra("theme").orEmpty()
                 if(key !in names){stopNow();return START_NOT_STICKY}
-                configure(key,intent.getFloatExtra("volume",.35f).coerceIn(0f,1f),intent.getBooleanExtra("background",true),intent.getBooleanExtra("speaking",false))
+                configure(key,MusicEdition.parse(intent.getStringExtra("edition") ?: "classic"),intent.getFloatExtra("volume",.35f).coerceIn(0f,1f),intent.getBooleanExtra("background",true),intent.getBooleanExtra("speaking",false))
             }
             PAUSE -> {wanted=false;explicitlyStopped=true;applyPlayback()}
             PLAY -> {wanted=true;explicitlyStopped=false;applyPlayback()}
@@ -103,16 +105,16 @@ class ThemeMusicService : Service() {
         }
         return START_NOT_STICKY
     }
-    private fun configure(key:String,v:Float,bg:Boolean,duck:Boolean,force:Boolean=true){
+    private fun configure(key:String,mode:MusicEdition,v:Float,bg:Boolean,duck:Boolean,force:Boolean=true){
         volume=v;background=bg;speaking=duck;if(force)wanted=true
-        if(player==null||theme!=key){
-            releasePlayer();theme=key
+        if(player==null||theme!=key||edition!=mode){
+            releasePlayer();theme=key;edition=mode
             try{
                 val p=MediaPlayer();player=p;p.setAudioAttributes(attrs)
                 p.setWakeMode(this,PowerManager.PARTIAL_WAKE_LOCK)
-                assets.openFd("music/"+key+".ogg").use { p.setDataSource(it.fileDescriptor,it.startOffset,it.length) }
+                assets.openFd(edition.assetPath(key)).use { p.setDataSource(it.fileDescriptor,it.startOffset,it.length) }
                 p.isLooping=true;p.setOnErrorListener { _,_,_->if(player===p)stopNow();true };p.setOnPreparedListener { if(player===p){prepared=true;applyPlayback()} };p.prepareAsync()
-                media.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE,names[key]).putString(MediaMetadata.METADATA_KEY_ARTIST,"LinguaDesk").build())
+                media.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE,names[key]).putString(MediaMetadata.METADATA_KEY_ARTIST,"LinguaDesk").putString(MediaMetadata.METADATA_KEY_ALBUM,edition.label).build())
             }catch(_:Exception){stopNow();return}
         }
         applyPlayback()
@@ -136,13 +138,13 @@ class ThemeMusicService : Service() {
             getSystemService(NotificationManager::class.java).notify(ID,notification())
         }catch(_:Exception){stopNow()}
     }
-    private fun snapshot()=JSONObject().put("running",true).put("wanted",wanted).put("playing",runCatching{player?.isPlaying==true}.getOrDefault(false)).put("theme",theme)
+    private fun snapshot()=JSONObject().put("running",true).put("wanted",wanted).put("playing",runCatching{player?.isPlaying==true}.getOrDefault(false)).put("theme",theme).put("edition",edition.id)
     private fun action(action:String)=PendingIntent.getService(this,action.hashCode(),Intent(this,ThemeMusicService::class.java).setAction(action),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     private fun notification():Notification{
         val playing=runCatching{player?.isPlaying==true}.getOrDefault(false)
         val open=PendingIntent.getActivity(this,0,Intent(this,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this,CHANNEL).setSmallIcon(android.R.drawable.ic_media_play).setContentTitle(names[theme])
-            .setContentText("LinguaDesk · 主题音乐").setContentIntent(open).setOnlyAlertOnce(true).setOngoing(playing)
+            .setContentText("LinguaDesk · "+edition.label).setContentIntent(open).setOnlyAlertOnce(true).setOngoing(playing)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .addAction(Notification.Action.Builder(if(playing)android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play,if(playing)"暂停" else "播放",action(if(playing)PAUSE else PLAY)).build())
             .addAction(Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel,"停止",action(STOP)).build())

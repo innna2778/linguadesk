@@ -61,13 +61,13 @@ def prepare(repo, output):
     csp="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' data: blob: https:; worker-src 'self' blob:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'"
     index=replace_once(index,'<meta charset="utf-8">','<meta charset="utf-8">\n  <meta http-equiv="Content-Security-Policy" content="'+csp+'">')
     index=re.sub(r'<link rel="manifest"[^>]*>','',index)
-    index=index.replace('LinguaDesk · v2.3.9','LinguaDesk Android · 1.0.0 RC23')
+    index=index.replace('LinguaDesk · v2.3.9','LinguaDesk Android · 1.0.0 RC24')
     index=replace_once(index,'<button class="btn secondary" id="voice-reset" type="button">恢复默认</button>','<button class="btn secondary" id="voice-reset" type="button">恢复默认</button><button class="btn secondary" id="voice-native-settings" type="button">系统语音包设置</button>')
     index=replace_once(index,'<p id="voice-status"','<fieldset id="voice-model-panel" hidden><legend id="voice-model-title">离线神经语音</legend><p id="voice-model-status" class="small muted" role="status">正在检查模型…</p><div class="row wrap"><button class="btn secondary" id="voice-model-install" type="button">安装原生模型</button><button class="btn secondary" id="voice-model-remove" type="button" hidden>删除模型</button></div><p class="small muted">下载后实时离线合成；不保存朗读音频。</p><p id="voicevox-credit" class="small muted" hidden>VOICEVOX:青山龍星 / VOICEVOX:麒ヶ島宗麟 · 个人使用；遵守各角色利用规约。<a href="https://github.com/VOICEVOX/voicevox_vvm/blob/0.16.4/README.md">完整使用条款</a></p></fieldset><p id="voice-status"')
     index=index.replace('>进入系统全屏</button>',' disabled>Android 原生全屏</button>')
     index=replace_once(index,'<script type="module" src="release-166/js/app-release234.js"></script>', '<script type="module" src="release-166/js/app-release234.js"></script>\n  <script type="module" src="release-166/js/wallpaper-overlay.js"></script>')
     index=replace_once(index,'</head>','<link rel="stylesheet" href="release-166/css/performance-rc8.css">\n<link rel="stylesheet" href="release-166/css/wallpaper-rc12.css">\n<script defer src="release-166/js/performance-rc8.js"></script>\n</head>')
-    index=replace_once(index,'<label for="immersion-volume">','<label><input type="checkbox" id="immersion-background" checked> 后台继续播放主题音乐</label><label for="immersion-volume">')
+    index=replace_once(index,'<label for="immersion-volume">','<label><input type="checkbox" id="immersion-background" checked> 后台继续播放主题音乐</label><label for="immersion-edition">音乐版本 <select id="immersion-edition"><option value="extended">完整版 · 九境</option><option value="classic">经典短循环</option></select></label><label for="immersion-volume">')
     index=replace_once(index,'主题音乐（主动开启，不自动播放）','主题音乐')
     index=replace_once(index,'<p id="immersion-status"','<fieldset><legend>渲染诊断（仅本机）</legend><label><input type="checkbox" id="ld-perf-on"> FPS 与帧耗时</label><label><input type="checkbox" id="ld-perf-blur"> 暂停磨砂滤镜</label><label><input type="checkbox" id="ld-perf-particles"> 暂停动态粒子</label><label><input type="checkbox" id="ld-perf-wallpaper"> 暂时隐藏壁纸</label><label><input type="checkbox" id="ld-perf-transition"> 暂停布局流光过渡</label></fieldset><p id="immersion-status"')
     shutil.copyfile(root/"android/web/performance-rc8.css",out/"release-166/css/performance-rc8.css")
@@ -87,11 +87,11 @@ def prepare(repo, output):
     t=replace_once(t,"const gen=++audioGen;","settings.audio=!!want;save();const gen=++audioGen;")
     t=replace_once(t,"setFocus(false);updateControls();updateFullscreenControl();motionUpdate();","setFocus(false);updateControls();updateFullscreenControl();motionUpdate();if(settings.audio&&!document.hidden)void toggleAudio(true);")
     t=replace_once(t,"else if(activeAudio&&ctx){ctx.resume()","else if(settings.audio&&!activeAudio){void toggleAudio(true)}else if(activeAudio&&ctx){ctx.resume()")
-    t=replace_once(t,"return {audio:o?.audio!==false,motion:","return {background:o?.background!==false,audio:o?.audio!==false,motion:")
+    t=replace_once(t,"return {audio:o?.audio!==false,motion:","return {edition:o?.edition==='classic'?'classic':'extended',background:o?.background!==false,audio:o?.audio!==false,motion:")
     t=region(t,"function level(){","function beginSpeech()", """let musicSequence=0;
 let lastMusicConfig='';
 async function musicRpc(method,args){const {nativeRpc}=await import('./native-bridge.js');return nativeRpc(method,args)}
-function musicConfig(wanted,force=false){return {theme:theme(),volume:settings.volume,wanted,background:settings.background,speaking,force}}
+function musicConfig(wanted,force=false){return {theme:theme(),edition:settings.edition,volume:settings.volume,wanted,background:settings.background,speaking,force}}
 function gainUpdate(){if(!activeAudio)return;const args=musicConfig(true);const next=JSON.stringify(args);if(next===lastMusicConfig)return;lastMusicConfig=next;void musicRpc('musicSet',args).catch(()=>{})}
 """)
     t=region(t,"async function toggleAudio(want){","function status(t)", """async function toggleAudio(want){
@@ -105,7 +105,7 @@ async function refreshNativeMusic(){
 }
 """)
     t=replace_once(t,"if(activeAudio){if(themes[theme()]){if(audioTheme!==theme())startBed()}else {audioGen++;activeAudio=false;gainUpdate();stopBed()}}","if(activeAudio&&audioTheme!==theme()){audioTheme=theme();gainUpdate()}")
-    t=replace_once(t," $('immersion-volume')?.addEventListener", " const bg=$('immersion-background');if(bg){bg.checked=settings.background;bg.addEventListener('change',()=>{settings.background=bg.checked;save();gainUpdate()})}\n $('immersion-volume')?.addEventListener")
+    t=replace_once(t," $('immersion-volume')?.addEventListener", " const bg=$('immersion-background');if(bg){bg.checked=settings.background;bg.addEventListener('change',()=>{settings.background=bg.checked;save();gainUpdate()})} const edition=$('immersion-edition');if(edition){edition.value=settings.edition;edition.addEventListener('change',()=>{settings.edition=edition.value==='classic'?'classic':'extended';save();gainUpdate();status(settings.edition==='classic'?'已选择经典短循环':'已选择完整版 · 九境')})}\n $('immersion-volume')?.addEventListener")
     t=region(t," document.addEventListener('visibilitychange',()=>{motionUpdate();"," window.addEventListener('pagehide'", """ document.addEventListener('visibilitychange',()=>{motionUpdate();if(!document.hidden)void refreshNativeMusic()});
  document.addEventListener('ld-perf-effects',motionUpdate);
 """+t[t.index(" document.addEventListener('visibilitychange',()=>{motionUpdate();"):t.index(" window.addEventListener('pagehide'")].split("\n",1)[-1])

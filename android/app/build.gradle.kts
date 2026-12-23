@@ -9,8 +9,8 @@ android {
         applicationId = "com.linguadesk"
         minSdk = 26
         targetSdk = 35
-        versionCode = 25
-        versionName = "1.0.0-rc.23"
+        versionCode = 26
+        versionName = "1.0.0-rc.24"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
@@ -41,6 +41,7 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     packaging { resources { merges += setOf("META-INF/LICENSE", "META-INF/NOTICE", "META-INF/LICENSE.txt", "META-INF/NOTICE.txt", "META-INF/DEPENDENCIES", "META-INF/*.md", "META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/CHANGELOG*", "META-INF/CONTRIBUTORS*") } }
+    androidResources { noCompress += listOf("ogg", "mp3") }
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/linguadeskAssets"))
 }
 val prepareWeb by tasks.registering(Exec::class) {
@@ -64,8 +65,9 @@ val renderMusic by tasks.registering(Exec::class) {
     val output = layout.buildDirectory.dir("generated/linguadeskMusic")
     inputs.file(File(repo, "release-166/js/immersion-global-fullscreen-238.js"))
     inputs.file(File(rootDir, "tools/render_music.py"))
+    inputs.file(File(rootDir, "tools/render_extended_music.py"))
     outputs.dir(output)
-    commandLine("python3", File(rootDir, "tools/render_music.py").absolutePath,
+    commandLine("python3", File(rootDir, "tools/render_extended_music.py").absolutePath,
         "--repo", repo.absolutePath, "--output", output.get().dir("music").asFile.absolutePath)
 }
 android.sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/linguadeskMusic"))
