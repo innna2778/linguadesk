@@ -52,6 +52,9 @@ export const LANGUAGE_META = {
   "chem": {
     "label": "化学", "native": "Chemistry", "locale": "zh-CN", "level": "零基础 → 生物化学", "detail": "CH01 · 糖的化学与生命的能量"
   },
+  "ai": {
+    "label": "人工智能", "native": "Artificial Intelligence", "locale": "zh-CN", "level": "基础 → Transformer", "detail": "AI01 · 从 Attention Is All You Need 到 Transformer"
+  },
   "math": {
     "label": "数学",
     "native": "Mathematics",

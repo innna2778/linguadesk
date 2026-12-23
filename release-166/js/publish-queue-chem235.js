@@ -1,3 +1,4 @@
+import {publishAiLesson,checkAiLesson} from './ai-publication-239.js';
 import {hasApprovedSource} from './approved-source.js';
 import {publishChemLesson,checkChemLesson} from './chem-publication-235.js';
 import {publishLesson} from './publication-pub4.js';
@@ -15,6 +16,7 @@ export async function enqueueLessons(lessons){
  // All-or-nothing: detect conflicts before writing any queued items.
  for(const l of lessons){
   if(l?.lang==='chem')checkChemLesson(l);
+  if(l?.lang==='ai')checkAiLesson(l);
   if(!valid(l))throw Error('课程缺失必要字段，无法入队：'+String(l?.id||'无 ID'));
   const prior=items.find(x=>x.lesson.id===l.id);
   if(prior&&!eq(prior.lesson,l))throw Error('同 ID 课程版本不同，不能覆盖排队文件：'+l.id);
@@ -36,7 +38,7 @@ export async function flushLessonQueue(drive,{base=[]}={}){
  const result={synced:[],already:[],failed:[]};
  for(const item of queueItems().filter(x=>x.status!=='synced')){
   const l=item.lesson;await mark(l.id,{status:'syncing',error:'',attempts:(item.attempts||0)+1});
-  try{const r=await (l.lang==='chem'?publishChemLesson:publishLesson)(drive,l,{base});await mark(l.id,{status:'synced',syncedAt:Date.now(),error:'',publicationId:r.id||null});result[r.already?'already':'synced'].push(l.id);}
+  try{const r=await (l.lang==='ai'?publishAiLesson:l.lang==='chem'?publishChemLesson:publishLesson)(drive,l,{base});await mark(l.id,{status:'synced',syncedAt:Date.now(),error:'',publicationId:r.id||null});result[r.already?'already':'synced'].push(l.id);}
   catch(err){const msg=String(err?.message||err).slice(0,500);await mark(l.id,{status:'failed',error:msg});result.failed.push({id:l.id,error:msg});break;}
  }return result;
 }

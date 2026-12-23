@@ -102,7 +102,7 @@ export async function copyDataBackup(id,name){
 
 // v2 immutable files are created by this same browser OAuth client in the verified legacy folder.
 export async function ensureV2JSON(name,doc){
- if(!/^ld-v2-[a-zA-Z0-9_-]+\.json$/.test(name)&&!/^ld-chem-pub-chem-chem-chat-[0-9]+-[a-f0-9]{64}\.json$/.test(name)&&!/^ld-chem-ext-chem-chem-extra-[a-z0-9]+(?:-[a-z0-9]+)*-[0-9]+-[a-f0-9]{64}\.json$/.test(name))throw Error('分片文件名无效');
+ if(!/^ld-ai-pub-ai-ai-chat-[0-9]+-[a-f0-9]{64}\.json$/.test(name)&&!/^ld-v2-[a-zA-Z0-9_-]+\.json$/.test(name)&&!/^ld-chem-pub-chem-chem-chat-[0-9]+-[a-f0-9]{64}\.json$/.test(name)&&!/^ld-chem-ext-chem-chem-extra-[a-z0-9]+(?:-[a-z0-9]+)*-[0-9]+-[a-f0-9]{64}\.json$/.test(name))throw Error('分片文件名无效');
  const main=await findData(),meta=await getMetadata(main.id);const parent=meta.parents?.[0];
  if(meta.parents?.length!==1||parent!=='19QGEkYqTqh960oJTRIkAc3YsP2sZzCmV')throw Error('旧主档的实际目录不符，停止创建分片');
  const query=`trashed = false and '${escapeQuery(parent)}' in parents and name = '${escapeQuery(name)}'`;
@@ -134,4 +134,11 @@ export async function listChemExtensions(){
  const parent="19QGEkYqTqh960oJTRIkAc3YsP2sZzCmV";
  const query="trashed = false and '"+parent+"' in parents and name contains 'ld-chem-ext-'";
  let all=[],token="";do{const p=await api("/files?q="+encodeURIComponent(query)+"&fields=nextPageToken,incompleteSearch,files(id,name,mimeType,parents)&pageSize=100"+(token?"&pageToken="+encodeURIComponent(token):""));if(p.incompleteSearch)throw Error("化学分片搜索不完整");all.push(...(p.files||[]));token=p.nextPageToken||"";}while(token);return all;
+}
+
+export async function listAiPublications(){
+ if(!isAuthorized()||!session?.read)throw Error('请启用跨应用只读权限以同步人工智能课程。');
+ const parent='19QGEkYqTqh960oJTRIkAc3YsP2sZzCmV';
+ const query="trashed = false and '"+parent+"' in parents and name contains 'ld-ai-pub-'";
+ let all=[],token='';do{const p=await api('/files?q='+encodeURIComponent(query)+'&fields=nextPageToken,incompleteSearch,files(id,name,mimeType,parents)&pageSize=100'+(token?'&pageToken='+encodeURIComponent(token):''));if(p.incompleteSearch)throw Error('人工智能分片搜索不完整');all.push(...(p.files||[]));token=p.nextPageToken||'';}while(token);return all;
 }
