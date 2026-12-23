@@ -9,8 +9,8 @@ android {
         applicationId = "com.linguadesk"
         minSdk = 26
         targetSdk = 35
-        versionCode = 26
-        versionName = "1.0.0-rc.24"
+        versionCode = 27
+        versionName = "1.0.0-rc.25"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
@@ -106,5 +106,6 @@ val checkReleaseSigning by tasks.registering {
 tasks.matching { it.name == "preReleaseBuild" }.configureEach {
     dependsOn(checkReleaseSigning)
 }
+
 
 

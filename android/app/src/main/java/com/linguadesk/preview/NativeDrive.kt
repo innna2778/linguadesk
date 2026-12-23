@@ -17,6 +17,7 @@ class NativeDrive {
         private const val CANONICAL = "1citlNOth7n0P8X1SafmAv7daEjUnEpXJ"
         private const val MANIFEST = "1_YovbEVe1uOuErKOWx6LBSheYKo2NIAd"
         private const val MAX_BYTES = 32 * 1024 * 1024
+        private val publicationPrefixes = listOf("ld-v2-pub-","ld-chem-pub-","ld-chem-ext-","ld-ai-pub-","ld-math-module-pub-")
         private val idPattern = Regex("[A-Za-z0-9_-]{8,150}")
     }
     @Volatile private var token: String? = null
@@ -35,7 +36,7 @@ class NativeDrive {
         val id=segments.getOrNull(3)
         if(id==null) {
             val query=url.getQueryParameter("q") ?: error("只允许检索 LinguaDesk 档案目录")
-            require(query.contains("'$PARENT' in parents") && listOf("ld-v2-pub-","ld-chem-pub-","ld-chem-ext-").any { query.contains(it) })
+            require(query.contains("'$PARENT' in parents") && publicationPrefixes.any { query.contains(it) })
         } else require(idPattern.matches(id) && allowed.contains(id)) { "文件未列入 LinguaDesk 档案索引" }
         val connection=URL(url.toString()).openConnection() as HttpsURLConnection
         try {
@@ -62,7 +63,7 @@ class NativeDrive {
                         val item=files.getJSONObject(i);val name=item.optString("name");val fileId=item.optString("id")
                         val parents=item.optJSONArray("parents")
                         val inFolder=parents!=null && (0 until parents.length()).any{parents.optString(it)==PARENT}
-                        if(inFolder && idPattern.matches(fileId) && listOf("ld-v2-pub-","ld-chem-pub-","ld-chem-ext-").any{name.startsWith(it)}) allowed.add(fileId)
+                        if(inFolder && idPattern.matches(fileId) && publicationPrefixes.any{name.startsWith(it)}) allowed.add(fileId)
                     }
                 }
                 if(id==MANIFEST && value.optString("app")=="LinguaDesk" && value.optInt("schemaVersion")==2 && value.optString("legacyFileId")==CANONICAL){
@@ -77,3 +78,4 @@ class NativeDrive {
         } finally { connection.disconnect() }
     }
 }
+
