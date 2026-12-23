@@ -37,13 +37,18 @@ internal object SandboxProgress {
         val left=a.optLong(key);val right=b.optLong(key)
         return if(right>left||(right==left&&stable(b)>stable(a)))b else a
     }
+    private fun earnedAnswer(a:JSONObject?,b:JSONObject):JSONObject {
+        if(a==null)return b
+        val aPassed=a.opt("correct")==true;val bPassed=b.opt("correct")==true
+        return if(aPassed!=bPassed){if(aPassed)a else b} else latest(a,b,"updatedAt")
+    }
     fun merge(a:JSONObject,b:JSONObject):JSONObject {
         val done=JSONObject();val answers=JSONObject();val cards=sortedMapOf<String,JSONObject>()
         for(o in listOf(a,b)){
             val src=objectField(o,"completed")
             for(id in src.keys())done.put(id,maxOf(done.optLong(id),src.optLong(id)))
             val responses=objectField(o,"answers")
-            for(id in responses.keys())answers.put(id,latest(answers.optJSONObject(id),responses.getJSONObject(id),"updatedAt"))
+            for(id in responses.keys())answers.put(id,earnedAnswer(answers.optJSONObject(id),responses.getJSONObject(id)))
             val list=arrayField(o,"flashcards")
             for(i in 0 until list.length()){
                 val card=list.getJSONObject(i);val id=card.getString("id")

@@ -12,4 +12,7 @@ assert.equal(ctx.stable(ab),ctx.stable(ctx.merge(b,a)));
 assert.equal(ctx.stable(ab),ctx.stable(ctx.merge(ab,ab)));
 const tie={...b,answers:{x:{answer:'maybe',updatedAt:10}}};
 assert.equal(ctx.stable(ctx.merge(a,tie)),ctx.stable(ctx.merge(tie,a)));
+const mastered={...a,answers:{x:{answer:'yes',correct:true,updatedAt:10}}},wrong={...b,answers:{x:{answer:'no',correct:false,updatedAt:20}}};
+assert.equal(ctx.merge(mastered,wrong).answers.x.answer,'yes');
+assert.equal(ctx.stable(ctx.merge(mastered,wrong)),ctx.stable(ctx.merge(wrong,mastered)));
 console.log('PASS: non-destructive, convergent progress-only merge');

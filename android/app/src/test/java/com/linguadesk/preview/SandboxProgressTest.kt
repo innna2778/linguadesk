@@ -13,6 +13,13 @@ class SandboxProgressTest {
         assertEquals(SandboxProgress.stable(ab),SandboxProgress.stable(SandboxProgress.merge(b,a)))
         assertEquals(SandboxProgress.stable(ab),SandboxProgress.stable(SandboxProgress.merge(ab,ab)))
     }
+    @Test fun correctAnswerSurvivesLaterIncorrectReview(){
+        val a=SandboxProgress.parse("""{"version":1,"updatedAt":10,"completed":{},"answers":{"ro-1::0":{"answer":"este","correct":true,"updatedAt":10}},"flashcards":[]}""")
+        val b=SandboxProgress.parse("""{"version":1,"updatedAt":20,"completed":{},"answers":{"ro-1::0":{"answer":"bad","correct":false,"updatedAt":20}},"flashcards":[]}""")
+        val ab=SandboxProgress.merge(a,b)
+        assertEquals("este",ab.getJSONObject("answers").getJSONObject("ro-1::0").getString("answer"))
+        assertEquals(SandboxProgress.stable(ab),SandboxProgress.stable(SandboxProgress.merge(b,a)))
+    }
     @Test fun contentFingerprintStable(){
         val a=SandboxProgress.parse("""{"version":1,"updatedAt":1,"completed":{"b":2,"a":1},"answers":{},"flashcards":[]}""")
         val b=SandboxProgress.parse("""{"flashcards":[],"answers":{},"completed":{"a":1,"b":2},"updatedAt":1,"version":1}""")

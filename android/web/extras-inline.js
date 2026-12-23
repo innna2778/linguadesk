@@ -7,7 +7,7 @@ function mergeSandboxProgress(a,b){
  const newer=(old,next,k)=>!old||(next[k]||0)>(old[k]||0)||((next[k]||0)===(old[k]||0)&&stableProgress(next)>stableProgress(old))?next:old;
  for(const s of [a,b]){
   for(const [id,t] of Object.entries(s.completed||{}))completed[id]=Math.max(completed[id]||0,t||0);
-  for(const [id,value] of Object.entries(s.answers||{}))answers[id]=newer(answers[id],value,'updatedAt');
+  for(const [id,value] of Object.entries(s.answers||{})){const old=answers[id];answers[id]=old&&(old.correct===true)!==(value.correct===true)?(old.correct===true?old:value):newer(old,value,'updatedAt');}
   for(const card of s.flashcards||[])cards.set(card.id,newer(cards.get(card.id),card,'lastReviewed'));
  }
  return {completed,answers,flashcards:[...cards.entries()].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([,card])=>card),updatedAt:Math.max(a.updatedAt||0,b.updatedAt||0)};
