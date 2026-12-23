@@ -1,0 +1,16 @@
+/* Small, theme-inheriting additions; no images, fonts or animation assets. */
+.ld-daily-inspiration{padding:14px 18px!important;margin:0!important}
+.ld-inspiration-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ld-inspiration-dismiss{min-width:36px!important;min-height:36px!important;padding:2px 9px!important;font-size:22px!important;line-height:1!important}
+.ld-daily-inspiration p{margin:4px 0 4px!important;font-size:clamp(1rem,2.1vw,1.24rem);font-weight:600;line-height:1.5;overflow-wrap:anywhere}
+.ld-mastery-progress{display:block;width:100%;height:8px;accent-color:currentColor;margin:8px 0;max-width:100%}
+.ld-course-completion{margin:12px 0!important;padding:14px 17px!important}
+.ld-course-completion p,.ld-subject-progress p{margin:5px 0 0!important;line-height:1.45}
+.ld-mastery-label{display:inline-flex;align-items:center;gap:5px;font-weight:700;font-size:.84rem;white-space:nowrap}
+.ld-subject-progress{margin:8px 0 14px!important;padding:12px 16px!important}
+.ld-complete-card{display:grid;gap:9px}
+.ld-complete-card h3,.ld-complete-card p{margin:0!important}
+.ld-complete-card details{margin-top:4px}
+.ld-quiz-review-list{padding-inline-start:1.3rem;overflow-wrap:anywhere}
+.ld-quiz-review-list li{padding:8px 0}
+.ld-quiz-review-list p{margin:4px 0!important}
