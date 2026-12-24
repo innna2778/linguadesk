@@ -31,6 +31,7 @@ jobs:
           node tests/learning-progress-241.mjs
           python3 tests/learning-progress-browser-241.py .
           node tests/ai-publication.mjs
+          node tests/publication-lanes.mjs
       - name: Verify native runtime and exact Mihai and Supertonic Japanese real inference
         run: |
           python3 -m pip install --only-binary=:all: sherpa-onnx==1.13.5
