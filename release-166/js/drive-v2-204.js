@@ -115,40 +115,44 @@ export async function ensureV2JSON(name,doc){
  if(!result?.id||result.name!==name||!result.parents?.includes(parent)||!equal(await readData(result.id),doc))throw Error('新建分片回读验证失败：'+name);return {id:result.id,created:true};
 }
 
+// Drive's name search is not a type discriminator. The same folder contains
+// several independent publication lanes; a search result may contain unrelated
+// names (e.g. an English AI-governance reading). Route only by exact prefix.
+// Do not filter by the full filename regex or by metadata: malformed files in
+// the requested lane MUST reach its existing strict identity/hash validator.
+async function listPublicationFiles(prefix,errorLabel){
+ const parent='19QGEkYqTqh960oJTRIkAc3YsP2sZzCmV';
+ const query="trashed = false and '"+parent+"' in parents and name contains '"+prefix+"'";
+ const all=[],tokens=new Set();let token='';
+ do{
+  const p=await api('/files?q='+encodeURIComponent(query)+'&fields=nextPageToken,incompleteSearch,files(id,name,mimeType,parents)&pageSize=100'+(token?'&pageToken='+encodeURIComponent(token):''));
+  if(p?.incompleteSearch||!Array.isArray(p?.files))throw Error(errorLabel+'搜索不完整');
+  for(const f of p.files){if(typeof f?.name!=='string')throw Error(errorLabel+'文件名称缺失');if(f.name.startsWith(prefix))all.push(f);}
+  token=p.nextPageToken||'';
+  if(token&&tokens.has(token))throw Error(errorLabel+'分页重复');
+  if(token)tokens.add(token);
+ }while(token);
+ return all;
+}
+
 export async function listV2Publications(){
  if(!isAuthorized()||!session?.read)throw Error('请在云端档案勾选跨应用只读权限并重新连接 Google Drive，确保能完整列出自动发布的新课。');
- const parent='19QGEkYqTqh960oJTRIkAc3YsP2sZzCmV';
- const query="trashed = false and '"+parent+"' in parents and name contains 'ld-v2-pub-'";
- let all=[],token='';do{const p=await api('/files?q='+encodeURIComponent(query)+'&fields=nextPageToken,incompleteSearch,files(id,name,mimeType,parents)&pageSize=100'+(token?'&pageToken='+encodeURIComponent(token):''));if(p.incompleteSearch)throw Error('增量文件搜索不完整');all.push(...(p.files||[]));token=p.nextPageToken||'';}while(token);return all;
+ return listPublicationFiles('ld-v2-pub-','增量文件');
 }
-
 export async function listChemPublications(){
- if(!isAuthorized()||!session?.read)throw Error("请启用跨应用只读权限以同步化学课程。");
- const parent="19QGEkYqTqh960oJTRIkAc3YsP2sZzCmV";
- const query="trashed = false and '"+parent+"' in parents and name contains 'ld-chem-pub-'";
- let all=[],token="";do{const p=await api("/files?q="+encodeURIComponent(query)+"&fields=nextPageToken,incompleteSearch,files(id,name,mimeType,parents)&pageSize=100"+(token?"&pageToken="+encodeURIComponent(token):""));if(p.incompleteSearch)throw Error("化学分片搜索不完整");all.push(...(p.files||[]));token=p.nextPageToken||"";}while(token);return all;
+ if(!isAuthorized()||!session?.read)throw Error('请启用跨应用只读权限以同步化学课程。');
+ return listPublicationFiles('ld-chem-pub-','化学分片');
 }
-
 export async function listChemExtensions(){
- if(!isAuthorized()||!session?.read)throw Error("请启用跨应用只读权限以同步化学课程。");
- const parent="19QGEkYqTqh960oJTRIkAc3YsP2sZzCmV";
- const query="trashed = false and '"+parent+"' in parents and name contains 'ld-chem-ext-'";
- let all=[],token="";do{const p=await api("/files?q="+encodeURIComponent(query)+"&fields=nextPageToken,incompleteSearch,files(id,name,mimeType,parents)&pageSize=100"+(token?"&pageToken="+encodeURIComponent(token):""));if(p.incompleteSearch)throw Error("化学分片搜索不完整");all.push(...(p.files||[]));token=p.nextPageToken||"";}while(token);return all;
+ if(!isAuthorized()||!session?.read)throw Error('请启用跨应用只读权限以同步化学课程。');
+ return listPublicationFiles('ld-chem-ext-','化学拓展分片');
 }
-
 export async function listAiPublications(){
  if(!isAuthorized()||!session?.read)throw Error('请启用跨应用只读权限以同步人工智能课程。');
- const parent='19QGEkYqTqh960oJTRIkAc3YsP2sZzCmV';
- const query="trashed = false and '"+parent+"' in parents and name contains 'ld-ai-pub-'";
- let all=[],token='';do{const p=await api('/files?q='+encodeURIComponent(query)+'&fields=nextPageToken,incompleteSearch,files(id,name,mimeType,parents)&pageSize=100'+(token?'&pageToken='+encodeURIComponent(token):''));if(p.incompleteSearch)throw Error('人工智能分片搜索不完整');all.push(...(p.files||[]));token=p.nextPageToken||'';}while(token);return all;
+ return listPublicationFiles('ld-ai-pub-','人工智能分片');
 }
-
-
 export async function listMathModulePublications(module=null){
  if(module!==null&&!['atg','la04'].includes(module))throw Error('未知数学模块');
  if(!isAuthorized()||!session?.read)throw Error('请启用跨应用只读权限以同步数学模块。');
- const parent='19QGEkYqTqh960oJTRIkAc3YsP2sZzCmV';
- const prefix='ld-math-module-pub-'+(module?module+'-':'');
- const query="trashed = false and '"+parent+"' in parents and name contains '"+prefix+"'";
- let all=[],token='';do{const p=await api('/files?q='+encodeURIComponent(query)+'&fields=nextPageToken,incompleteSearch,files(id,name,mimeType,parents)&pageSize=100'+(token?'&pageToken='+encodeURIComponent(token):''));if(p.incompleteSearch)throw Error('数学模块分片搜索不完整');all.push(...(p.files||[]));token=p.nextPageToken||'';}while(token);return all;
+ return listPublicationFiles('ld-math-module-pub-'+(module?module+'-':''),'数学模块分片');
 }

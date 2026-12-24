@@ -5,6 +5,7 @@
   "version": "1.6.5",
   "scripts": {
     "test": "node tests/check.mjs && node tests/smoke.mjs && node tests/chat-archive.mjs && node tests/fixed-drive.mjs && node tests/themes.mjs && node tests/grammar.mjs && node tests/reading.mjs && node tests/release.mjs && node tests/original-rich.mjs",
+    "test:sync": "node tests/publication-lanes.mjs && node tests/ai-publication.mjs && node tests/math-modules.mjs",
     "serve": "python3 -m http.server 8000"
   }
 }
