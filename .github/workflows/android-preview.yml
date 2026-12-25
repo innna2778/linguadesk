@@ -1,7 +1,7 @@
 name: LinguaDesk Android preview
 on:
   push:
-    branches: [ "feature/android-native-preview", "android/release-candidate", "android/rc8-performance" ]
+    branches: [ "feature/android-native-preview", "android/release-candidate", "android/rc8-performance", "fix/android-monotonic-progress-upload" ]
   workflow_dispatch:
 permissions:
   contents: read
