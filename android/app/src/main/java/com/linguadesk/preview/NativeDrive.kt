@@ -17,6 +17,7 @@ class NativeDrive {
         private const val BASE = "https://www.googleapis.com/drive/v3"
         private const val PARENT = "19QGEkYqTqh960oJTRIkAc3YsP2sZzCmV"
         private const val CANONICAL = "1citlNOth7n0P8X1SafmAv7daEjUnEpXJ"
+        private const val DATA_NAME = "linguadesk-data.json"
         private const val MANIFEST = "1_YovbEVe1uOuErKOWx6LBSheYKo2NIAd"
         private const val MAX_BYTES = 32 * 1024 * 1024
         private val idPattern = Regex("[A-Za-z0-9_-]{8,150}")
