@@ -209,11 +209,16 @@ class MainActivity : ComponentActivity() {
             if(token.isNullOrBlank()||!result.grantedScopes.contains(NativeDrive.PROGRESS_WRITE_SCOPE)){
                 finishAuth(false,"未授予进度写入权限；生产档案保持只读");return
             }
-            @Suppress("DEPRECATION")
-            val account=result.toGoogleSignInAccount()?.account?.name
-            try { drive.connectProgressWrite(token,account) }
-            catch(e:Exception){finishAuth(false,e.message ?: "Google 账户验证失败");return}
-            finishAuth(true,"已授权固定档案进度合并写入，课程正文仍受保护")
+            // Identity verification calls Drive about.get for both tokens.
+            // It must not block the Android main thread.
+            io.execute {
+                try {
+                    drive.connectProgressWrite(token)
+                    runOnUiThread { finishAuth(true,"已验证同一 Google 账号，可上传领先进度；课程正文仍受保护") }
+                } catch(e:Exception) {
+                    runOnUiThread { finishAuth(false,e.message ?: "Google Drive 账号验证失败，未上传") }
+                }
+            }
             return
         }
         if(sandboxAuth){
@@ -227,9 +232,7 @@ class MainActivity : ComponentActivity() {
             return
         }
         if(token.isNullOrBlank()||!result.grantedScopes.contains(NativeDrive.READ_SCOPE)){finishAuth(false,"未授予 Google Drive 只读权限");return}
-        @Suppress("DEPRECATION")
-        val account=result.toGoogleSignInAccount()?.account?.name
-        try { drive.connect(token,account) }
+        try { drive.connect(token) }
         catch(e:Exception){finishAuth(false,e.message ?: "无法确认 Google 账户");return}
         finishAuth(true,"已授权只读同步")
     }
