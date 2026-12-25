@@ -1,7 +1,7 @@
 name: LinguaDesk Android preview
 on:
   push:
-    branches: [ "feature/android-native-preview", "android/release-candidate", "android/rc8-performance" ]
+    branches: [ "feature/android-native-preview", "android/release-candidate", "android/rc8-performance", "fix/android-rc28-progress-release" ]
   workflow_dispatch:
 permissions:
   contents: read
@@ -114,18 +114,18 @@ jobs:
           test "$actual_sha1" = "$pinned_sha1"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" > "$RUNNER_TEMP/ld-package.txt"
           grep -q "^package: name='com.linguadesk' " "$RUNNER_TEMP/ld-package.txt"
-          grep -q "versionCode='29' versionName='1.0.0-rc.27'" "$RUNNER_TEMP/ld-package.txt"
+          grep -q "versionCode='30' versionName='1.0.0-rc.28'" "$RUNNER_TEMP/ld-package.txt"
           printf 'Verified release package com.linguadesk and matching SHA-256: %s\n' "$actual"
-          cp "$APK" "$RUNNER_TEMP/LinguaDesk-Android-1.0.0-rc.27.apk"
-          (cd "$RUNNER_TEMP"; sha256sum LinguaDesk-Android-1.0.0-rc.27.apk > LinguaDesk-Android-1.0.0-rc.27.apk.sha256)
+          cp "$APK" "$RUNNER_TEMP/LinguaDesk-Android-1.0.0-rc.28.apk"
+          (cd "$RUNNER_TEMP"; sha256sum LinguaDesk-Android-1.0.0-rc.28.apk > LinguaDesk-Android-1.0.0-rc.28.apk.sha256)
       - name: Upload verified signed candidate
         if: github.ref == 'refs/heads/android/rc8-performance'
         uses: actions/upload-artifact@v4
         with:
           name: linguadesk-android-fixed-signed-rc
           path: |
-            ${{ runner.temp }}/LinguaDesk-Android-1.0.0-rc.27.apk
-            ${{ runner.temp }}/LinguaDesk-Android-1.0.0-rc.27.apk.sha256
+            ${{ runner.temp }}/LinguaDesk-Android-1.0.0-rc.28.apk
+            ${{ runner.temp }}/LinguaDesk-Android-1.0.0-rc.28.apk.sha256
           if-no-files-found: error
 
 
