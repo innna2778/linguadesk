@@ -288,7 +288,19 @@ class MainActivity : ComponentActivity() {
             }
             "sandboxOffer" -> {
                 val raw=args.optString("progress")
-                io.execute{try{SandboxSync.offer(this,raw);runOnUiThread{respond(true,true)}}catch(_:Exception){runOnUiThread{respond(false,error="测试进度保存失败，本机未更改")}}}
+                io.execute{
+                    try{
+                        val before=SandboxProgress.stable(SandboxSync.progress(this))
+                        val merged=SandboxSync.offer(this,raw)
+                        val advanced=SandboxProgress.stable(merged)!=before
+                        // Every durable local progress advance is queued for the existing
+                        // opt-in appDataFolder worker. Never write production course files.
+                        if(advanced)SandboxSync.now(this)
+                        runOnUiThread{respond(true,JSONObject().put("saved",true).put("queued",advanced))}
+                    }catch(_:Exception){
+                        runOnUiThread{respond(false,error="测试进度保存失败，本机未更改")}
+                    }
+                }
             }
             "sandboxNow" -> {SandboxSync.now(this);respond(true,SandboxSync.status(this))}
             "reminderStatus" -> respond(true,StudyReminder.status(this))
