@@ -32,9 +32,12 @@ class NativeDrive {
     fun canWriteProgress():Boolean = !progressWriteToken.isNullOrBlank()
     private val allowed = Collections.synchronizedSet(mutableSetOf(CANONICAL, MANIFEST))
     @Synchronized fun connect(value: String,account:String?) {
-        require(value.isNotBlank() && !account.isNullOrBlank()) { "无法确认课程读取账号" }
+        require(value.isNotBlank()) { "缺少 Google Drive 读取令牌" }
         allowed.clear(); allowed.addAll(listOf(CANONICAL,MANIFEST))
-        if(readAccount!=account)progressWriteToken=null
+        // The Android authorization result may omit an account hint even when
+        // the read token is valid. Reading must remain available; write needs
+        // a separately confirmed matching account.
+        if(account.isNullOrBlank() || readAccount!=account)progressWriteToken=null
         readAccount=account;token=value
     }
     @Synchronized fun disconnect() { token=null; readAccount=null; progressWriteToken=null; allowed.clear(); allowed.addAll(listOf(CANONICAL,MANIFEST)) }
