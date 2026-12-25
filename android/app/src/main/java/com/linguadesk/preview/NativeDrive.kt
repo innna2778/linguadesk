@@ -8,7 +8,7 @@ import javax.net.ssl.HttpsURLConnection
 import java.io.ByteArrayOutputStream
 import java.util.Collections
 
-/** Preview intentionally cannot write to Drive, even if the page requests it. */
+/** Read-only course access; independently authorized, identity-verified progress-only writes. */
 class NativeDrive {
     companion object {
         const val READ_SCOPE = "https://www.googleapis.com/auth/drive.readonly"
@@ -23,24 +23,67 @@ class NativeDrive {
         private val idPattern = Regex("[A-Za-z0-9_-]{8,150}")
     }
     @Volatile private var token: String? = null
-    @Volatile private var readAccount: String? = null
     @Volatile private var progressWriteToken: String? = null
-    @Synchronized fun connectProgressWrite(value:String,account:String?) {
-        require(value.isNotBlank() && !account.isNullOrBlank() && account==readAccount) { "写入授权账号与课程读取账号不一致，已拒绝上传" }
+
+    /**
+     * AuthorizationResult.toGoogleSignInAccount() is only a nullable hint, not
+     * a dependable identity proof. Drive about.get returns the user permissionId
+     * under both drive.readonly and drive.file; verify *both* token owners.
+     * This check runs on the native IO executor, never on the UI thread.
+     */
+    private fun driveAboutUser(access:String):String {
+        val conn=URL("$BASE/about?fields=user(permissionId)").openConnection() as HttpsURLConnection
+        try {
+            conn.requestMethod="GET"
+            conn.instanceFollowRedirects=false
+            conn.connectTimeout=15_000
+            conn.readTimeout=20_000
+            conn.setRequestProperty("Authorization","Bearer $access")
+            conn.setRequestProperty("Accept","application/json")
+            val code=conn.responseCode
+            require(code in 200..299) { "Google Drive 无法验证授权账号（HTTP $code），已停止上传" }
+            val out=ByteArrayOutputStream()
+            conn.inputStream.use { input ->
+                val buffer=ByteArray(4096)
+                while(true) {
+                    val count=input.read(buffer)
+                    if(count<0)break
+                    require(out.size()+count<=16_384) { "Google Drive 账号验证响应异常，已停止上传" }
+                    out.write(buffer,0,count)
+                }
+            }
+            return out.toString(Charsets.UTF_8.name())
+        } finally { conn.disconnect() }
+    }
+
+    internal fun verifySameDriveUser(readInfo:String,writeInfo:String) {
+        fun permissionId(info:String):String {
+            val id=JSONObject(info).optJSONObject("user")?.optString("permissionId","")?.trim().orEmpty()
+            require(id.isNotBlank() && id!="null") { "Google Drive 未返回可验证账号标识，已停止上传" }
+            return id
+        }
+        require(permissionId(readInfo)==permissionId(writeInfo)) {
+            "写入授权账号与课程读取账号不一致，已拒绝上传"
+        }
+    }
+
+    @Synchronized fun connectProgressWrite(value:String) {
+        require(value.isNotBlank()) { "缺少学习进度写入授权" }
+        val readAccess=token ?: error("请先完成 Google Drive 课程读取授权")
+        // Never trust a cached email or a nullable GoogleSignInAccount hint.
+        verifySameDriveUser(driveAboutUser(readAccess),driveAboutUser(value))
         progressWriteToken=value
     }
     fun canWriteProgress():Boolean = !progressWriteToken.isNullOrBlank()
     private val allowed = Collections.synchronizedSet(mutableSetOf(CANONICAL, MANIFEST))
-    @Synchronized fun connect(value: String,account:String?) {
+    @Synchronized fun connect(value:String) {
         require(value.isNotBlank()) { "缺少 Google Drive 读取令牌" }
-        allowed.clear(); allowed.addAll(listOf(CANONICAL,MANIFEST))
-        // The authorization result may contain a valid read token without an
-        // account hint. Preserve existing read-only sync in that case; require
-        // a positively matched account before enabling separate write access.
-        if(account.isNullOrBlank() || readAccount!=account)progressWriteToken=null
-        readAccount=account;token=value
+        allowed.clear();allowed.addAll(listOf(CANONICAL,MANIFEST))
+        // A new read session must revalidate any separate write token.
+        progressWriteToken=null
+        token=value
     }
-    @Synchronized fun disconnect() { token=null; readAccount=null; progressWriteToken=null; allowed.clear(); allowed.addAll(listOf(CANONICAL,MANIFEST)) }
+    @Synchronized fun disconnect() { token=null; progressWriteToken=null; allowed.clear(); allowed.addAll(listOf(CANONICAL,MANIFEST)) }
     fun get(path: String): Any {
         val access=token ?: error("请先连接 Google Drive")
         require(path.startsWith("/files") && path.length<=8000 && !path.contains("#"))
