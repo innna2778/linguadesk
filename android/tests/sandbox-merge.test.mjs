@@ -12,4 +12,10 @@ assert.equal(ctx.stable(ab),ctx.stable(ctx.merge(b,a)));
 assert.equal(ctx.stable(ab),ctx.stable(ctx.merge(ab,ab)));
 const tie={...b,answers:{x:{answer:'maybe',updatedAt:10}}};
 assert.equal(ctx.stable(ctx.merge(a,tie)),ctx.stable(ctx.merge(tie,a)));
+// A later incorrect retry must not erase an earlier correct answer.
+const aCorrect={updatedAt:30,completed:{'ro-chat-03':30},answers:{q:{answer:'correct',correct:true,updatedAt:30}},flashcards:[]};
+const bIncorrect={updatedAt:40,completed:{},answers:{q:{answer:'incorrect',correct:false,updatedAt:40}},flashcards:[]};
+assert.equal(ctx.merge(aCorrect,bIncorrect).answers.q.correct,true);
+assert.equal(ctx.merge(bIncorrect,aCorrect).answers.q.correct,true);
+assert.equal(ctx.merge(aCorrect,bIncorrect).completed['ro-chat-03'],30);
 console.log('PASS: non-destructive, convergent progress-only merge');
