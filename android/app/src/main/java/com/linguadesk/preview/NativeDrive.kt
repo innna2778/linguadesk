@@ -97,7 +97,8 @@ class NativeDrive {
                 || path.startsWith("https://www.googleapis.com/drive/v3/files/"))
             val conn=URL(path).openConnection() as HttpsURLConnection
             try {
-                conn.requestMethod=method
+                conn.requestMethod=if(method=="PATCH") "POST" else method
+                if(method=="PATCH")conn.setRequestProperty("X-HTTP-Method-Override","PATCH")
                 conn.instanceFollowRedirects=false
                 conn.connectTimeout=15_000
                 conn.readTimeout=45_000
