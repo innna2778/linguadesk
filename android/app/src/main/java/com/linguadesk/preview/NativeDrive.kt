@@ -120,6 +120,7 @@ class NativeDrive {
                     conn.outputStream.use { it.write(bytes) }
                 }
                 val code=conn.responseCode
+                if(code==401 && progressWriteToken==access)progressWriteToken=null
                 require(code in 200..299) {
                     if(code==403) "当前 Google 授权未允许编辑固定主档；保留本机记录，不扩大权限"
                     else "Google Drive 进度请求失败（$code），未确认上传"
