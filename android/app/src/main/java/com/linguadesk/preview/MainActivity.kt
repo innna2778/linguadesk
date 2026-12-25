@@ -209,7 +209,10 @@ class MainActivity : ComponentActivity() {
             if(token.isNullOrBlank()||!result.grantedScopes.contains(NativeDrive.PROGRESS_WRITE_SCOPE)){
                 finishAuth(false,"未授予进度写入权限；生产档案保持只读");return
             }
-            drive.connectProgressWrite(token)
+            @Suppress("DEPRECATION")
+            val account=result.toGoogleSignInAccount()?.account?.name
+            try { drive.connectProgressWrite(token,account) }
+            catch(e:Exception){finishAuth(false,e.message ?: "Google 账户验证失败");return}
             finishAuth(true,"已授权固定档案进度合并写入，课程正文仍受保护")
             return
         }
@@ -224,7 +227,11 @@ class MainActivity : ComponentActivity() {
             return
         }
         if(token.isNullOrBlank()||!result.grantedScopes.contains(NativeDrive.READ_SCOPE)){finishAuth(false,"未授予 Google Drive 只读权限");return}
-        drive.connect(token);finishAuth(true,"已授权只读同步")
+        @Suppress("DEPRECATION")
+        val account=result.toGoogleSignInAccount()?.account?.name
+        try { drive.connect(token,account) }
+        catch(e:Exception){finishAuth(false,e.message ?: "无法确认 Google 账户");return}
+        finishAuth(true,"已授权只读同步")
     }
     private fun authorize(sandbox:Boolean=false,progressWrite:Boolean=false,callback:(Boolean,String)->Unit){
         if(pendingAuth!=null){callback(false,"授权正在进行");return}
