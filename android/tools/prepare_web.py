@@ -162,7 +162,7 @@ async function api(path,options={}){
     t=replace_once(t,"function updateBadge(){","function updateBadge(){if(nativeWidgetReady){publishNativeWidget();void offerSandboxProgress().catch(()=>{});}")
     t=replace_once(t,"function badge(lang,other=''){",'''function publishNativeWidget(){publishWidget({date:dateLocal(),rows:lessons(),completed:state.completed,rotation:rotationLanguage(state.settings),theme:document.documentElement.dataset.theme,mode:document.documentElement.dataset.mode,languageName:langName});}
 function badge(lang,other=''){''')
-    t=region(t,"<div class=\"notice small\">只有在你部署到 HTTPS 网页","<hr class=\"divide\"><div class=\"controlrow\"",'''<div class="notice small">Android 正式版候选使用 Google 系统授权窗口，只读拉取固定课程及生产学习主档。可独立启用下方安全测试进度同步，或导出兼容 JSON。</div>''')
+    t=region(t,"<div class=\"notice small\">只有在你部署到 HTTPS 网页","<hr class=\"divide\"><div class=\"controlrow\"",'''<div class="notice small">Android 默认只读拉取课程与主档；如需上传领先的学习进度，可在下方单独授权进度合并。课程正文不参与写入。</div>''')
     t=t.replace("默认使用 drive.file 最小文件权限；跨应用新课读取可选择额外只读权限。多设备冲突时先选择保留哪一版，不会静默覆盖。","生产主档只读；冲突时停止合并，不会覆盖云端。")
     t=region(t,"function currentSettings(){","function canAutoSync","function currentSettings(){return {clientId:'android-native',publicationRead:true};}\n")
     t=region(t,"async function performSync(){","function mergeStates",'''async function performSync(){
@@ -170,8 +170,16 @@ function badge(lang,other=''){''')
  const remote=await drive.findData(),baseline=await drive.getMetadata(remote.id),raw=await drive.readData(remote.id),stamp=await drive.getMetadata(remote.id);
  if(baseline.modifiedTime!==stamp.modifiedTime||baseline.size!==stamp.size||baseline.md5Checksum!==stamp.md5Checksum||raw?.app!=='LinguaDesk'||!Array.isArray(raw.state?.customLessons)||!Array.isArray(raw.lessonArchive))throw Error('旧档案变动或结构异常，本次未合并');
  const local=await store.fullState(),cloud=normalizeState(raw.state);for(const l of cloud.customLessons)checkConflict(local.customLessons,l);
- const merged=mergeStates(local,cloud);if((local.updatedAt||0)<=(cloud.updatedAt||0))merged.settings=cloud.settings;
+ let merged=mergeStates(local,cloud);if((local.updatedAt||0)<=(cloud.updatedAt||0))merged.settings=cloud.settings;
  merged.updatedAt=Math.max(local.updatedAt||0,cloud.updatedAt||0);
+ // Only separately authorized, validated progress can upload to the fixed archive.
+ if(await nativeRpc('progressWriteStatus')){
+  const result=await nativeRpc('progressSyncWrite',{progress:JSON.stringify(sandboxPayload(merged))});
+  productionProgressStatus=result.uploaded?'synced':'already';
+  const verified=await drive.readData(remote.id);
+  if(verified?.app!=='LinguaDesk'||!Array.isArray(verified.state?.customLessons))throw Error('进度上传后主档读取异常；保留本机');
+  merged=mergeStates(merged,normalizeState(verified.state));
+ }else productionProgressStatus='not-authorized';
  await replaceLocal(merged);
  const added=await pullPublished();if(!recentRows(recentBatch,lessons()).length)await initRecent();
  syncMeta={id:remote.id,lastSync:Date.now(),lastLocalStamp:state.updatedAt,lastRemoteStamp:raw.state.updatedAt||0};localStorage.setItem(SYNC_KEY,JSON.stringify(syncMeta));return added;
@@ -180,13 +188,13 @@ function badge(lang,other=''){''')
     t=replace_once(t,"if(pendingCount())await retryPending();return performSync();","return performSync();")
     t=replace_once(t,"!syncBusy&&!importing&&!pendingCount()&&page","!syncBusy&&!importing&&page")
     t=region(t,"async function retryPending(){","async function handleAnswerSubmit","async function retryPending(){throw Error('Android 预览版只读；待上传课程保存在本机，请导出 JSON。');}\n")
-    t=t.replace("学习进度已同步。","云端进度已读取，本机修改未上传。")
+    t=t.replace("学习进度已同步。","云端进度已读取；\' + (productionProgressStatus===\'synced\'?\'领先进度已合并上传。\':productionProgressStatus===\'already\'?\'云端已包含此设备进度。\':\'本机修改未上传，请点击「授权并上传领先进度」。\') + \'")
     t=t.replace('data-v2-migrate="1" ${connected&&!syncBusy?\'\':\'disabled\'}>构建并验证云端分科快照','data-v2-migrate="1" disabled>云端快照构建（预览版禁用）')
     t=t.replace('data-queue-retry="1" ${connected&&pendingCount()?\'\':\'disabled\'}>↻ 重试待同步课程','data-queue-retry="1" disabled>云端上传（预览版禁用）')
     t=t.replace("单课 JSON 优先保存在本机同步队列，自动尝试写入对应科目的独立增量分片。失败保留、可重试，成功必须经过云端回读验证。","单课 JSON 保存在本机，预览版不会上传云端。")
     t=t.replace("手动同步会优先重试待处理课；队列独立保存，不会因云端学习记录刷新而被删除。","待提交课程可导出 JSON；预览版不上传，队列独立保存。")
     t=region(t,"function saveLocalFile(text,name,type='application/json'){","async function importLessons","function saveLocalFile(text,name,type='application/json'){void nativeRpc('export',{text,name}).then(()=>toast('JSON 备份已保存')).catch(err=>toast(err.message));}\n")
-    t=replace_once(t,"生产主档只读；冲突时停止合并，不会覆盖云端。</div></section>","生产主档只读；冲突时停止合并，不会覆盖云端。</div></section>${androidExtrasHtml()}")
+    t=replace_once(t,"生产主档只读；冲突时停止合并，不会覆盖云端。</div></section>","课程正文只读，进度须经单独授权方可合并上传；先备份并回读验证。</div></section>${androidExtrasHtml()}")
     t=replace_once(t,"function bind(){document.addEventListener('click',async event=>{const t=event.target.closest('button,[data-flip]');if(!t)return;","function bind(){document.addEventListener('click',async event=>{const t=event.target.closest('button,[data-flip]');if(!t)return;if(t.dataset.androidAction){await androidAction(t);return;}")
     t=replace_once(t,"if('serviceWorker' in navigator&&location.protocol==='https:')","if(false&&'serviceWorker' in navigator&&location.protocol==='https:')")
     t=replace_once(t,"bind();render();foreground.start();","bind();nativeWidgetReady=true;render();foreground.start();installAndroidBridge();")
