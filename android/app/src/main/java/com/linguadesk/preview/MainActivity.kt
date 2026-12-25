@@ -56,6 +56,7 @@ class MainActivity : ComponentActivity() {
     private var pendingLesson: String?=null
     private var pendingAuth: ((Boolean,String)->Unit)?=null
     private var sandboxAuth=false
+    private var progressWriteAuth=false
     private var pendingReminder: Pair<String,(Boolean)->Unit>?=null
     private var fileCallback: ValueCallback<Array<Uri>>?=null
     private var pendingExport: Pair<String,(Boolean,String)->Unit>?=null
@@ -201,9 +202,17 @@ class MainActivity : ComponentActivity() {
     override fun onResume(){super.onResume();WidgetStore.refresh(this);ThemeMusicService.foregroundUi=true;if(::web.isInitialized){web.onResume();hideBars();publishSystemMode();web.evaluateJavascript("window.LinguaWallpaper && window.LinguaWallpaper.refresh(); window.dispatchEvent(new Event('ld-tts-resume'))",null)}}
     override fun onPause(){ThemeMusicService.foregroundUi=false;if(::nativeSpeech.isInitialized)nativeSpeech.stop();if(::piperSpeech.isInitialized)piperSpeech.stop();if(::japaneseSpeech.isInitialized)japaneseSpeech.stop();if(::voicevoxSpeech.isInitialized)voicevoxSpeech.stop();if(::web.isInitialized)web.onPause();super.onPause()}
     override fun onWindowFocusChanged(hasFocus:Boolean){super.onWindowFocusChanged(hasFocus);if(hasFocus){hideBars();if(::web.isInitialized){publishSystemMode();web.evaluateJavascript("window.LinguaImmersion?.refreshMusic?.()",null)}}}
-    private fun finishAuth(ok:Boolean,message:String){val callback=pendingAuth;pendingAuth=null;sandboxAuth=false;callback?.invoke(ok,message);hideBars()}
+    private fun finishAuth(ok:Boolean,message:String){val callback=pendingAuth;pendingAuth=null;sandboxAuth=false;progressWriteAuth=false;callback?.invoke(ok,message);hideBars()}
     private fun finishAuthorization(result:AuthorizationResult){
         val token=result.accessToken
+        if(progressWriteAuth){
+            if(token.isNullOrBlank()||!result.grantedScopes.contains(NativeDrive.PROGRESS_WRITE_SCOPE)){
+                finishAuth(false,"未授予进度写入权限；生产档案保持只读");return
+            }
+            drive.connectProgressWrite(token)
+            finishAuth(true,"已授权固定档案进度合并写入，课程正文仍受保护")
+            return
+        }
         if(sandboxAuth){
             @Suppress("DEPRECATION")
             val account=result.toGoogleSignInAccount()?.account?.name
@@ -217,10 +226,11 @@ class MainActivity : ComponentActivity() {
         if(token.isNullOrBlank()||!result.grantedScopes.contains(NativeDrive.READ_SCOPE)){finishAuth(false,"未授予 Google Drive 只读权限");return}
         drive.connect(token);finishAuth(true,"已授权只读同步")
     }
-    private fun authorize(sandbox:Boolean=false,callback:(Boolean,String)->Unit){
+    private fun authorize(sandbox:Boolean=false,progressWrite:Boolean=false,callback:(Boolean,String)->Unit){
         if(pendingAuth!=null){callback(false,"授权正在进行");return}
-        pendingAuth=callback;sandboxAuth=sandbox
-        val builder=AuthorizationRequest.builder().setRequestedScopes(listOf(Scope(if(sandbox)SandboxSync.SCOPE else NativeDrive.READ_SCOPE)))
+        pendingAuth=callback;sandboxAuth=sandbox;progressWriteAuth=progressWrite
+        val scope=when { sandbox->SandboxSync.SCOPE; progressWrite->NativeDrive.PROGRESS_WRITE_SCOPE; else->NativeDrive.READ_SCOPE }
+        val builder=AuthorizationRequest.builder().setRequestedScopes(listOf(Scope(scope)))
         if(sandbox)SandboxSync.account(this)?.let{builder.setAccount(android.accounts.Account(it,"com.google"))}
         val req=builder.build()
         Identity.getAuthorizationClient(this).authorize(req).addOnSuccessListener { result ->
@@ -280,6 +290,15 @@ class MainActivity : ComponentActivity() {
             "widget" -> try{WidgetStore.save(this,args.getString("snapshot"));respond(true,true)}catch(_:Exception){respond(false,error="小组件数据格式错误")}
             "authorize" -> authorize { ok,msg -> if(ok)respond(true,true)else respond(false,error=msg) }
             "disconnect" -> {drive.disconnect();respond(true,true)}
+            "authorizeProgressWrite" -> authorize(progressWrite=true){ok,msg->if(ok)respond(true,true)else respond(false,error=msg)}
+            "progressWriteStatus" -> respond(true,drive.canWriteProgress())
+            "progressSyncWrite" -> {
+                val raw=args.optString("progress")
+                io.execute {
+                    try { val result=drive.syncProgress(raw);runOnUiThread{respond(true,result)} }
+                    catch(e:Exception){runOnUiThread{respond(false,error=e.message?.take(180) ?: "进度上传失败，本机学习记录未修改")}}
+                }
+            }
             "sandboxStatus" -> respond(true,SandboxSync.status(this))
             "sandboxEnable" -> authorize(true){ok,msg->if(ok)respond(true,SandboxSync.status(this))else respond(false,error=msg)}
             "sandboxDisable" -> {SandboxSync.disable(this);respond(true,SandboxSync.status(this))}
