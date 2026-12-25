@@ -32,8 +32,10 @@ internal object SandboxProgress {
         else -> error("Unknown progress value")
     }
     fun sha(raw:String)=MessageDigest.getInstance("SHA-256").digest(raw.toByteArray(Charsets.UTF_8)).joinToString(""){"%02x".format(it.toInt() and 255)}
-    private fun latest(a:JSONObject?,b:JSONObject,key:String):JSONObject {
+    private fun latest(a:JSONObject?,b:JSONObject,key:String,preferCorrect:Boolean=false):JSONObject {
         if(a==null)return b
+        if(preferCorrect && a.optBoolean("correct") != b.optBoolean("correct"))
+            return if(b.optBoolean("correct"))b else a
         val left=a.optLong(key);val right=b.optLong(key)
         return if(right>left||(right==left&&stable(b)>stable(a)))b else a
     }
@@ -43,7 +45,7 @@ internal object SandboxProgress {
             val src=objectField(o,"completed")
             for(id in src.keys())done.put(id,maxOf(done.optLong(id),src.optLong(id)))
             val responses=objectField(o,"answers")
-            for(id in responses.keys())answers.put(id,latest(answers.optJSONObject(id),responses.getJSONObject(id),"updatedAt"))
+            for(id in responses.keys())answers.put(id,latest(answers.optJSONObject(id),responses.getJSONObject(id),"updatedAt",preferCorrect=true))
             val list=arrayField(o,"flashcards")
             for(i in 0 until list.length()){
                 val card=list.getJSONObject(i);val id=card.getString("id")
