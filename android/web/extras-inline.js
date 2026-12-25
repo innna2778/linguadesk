@@ -1,5 +1,6 @@
 // Injected only into the Android copy of app-release234.js, before its top-level boot.
 let sandboxStatus={enabled:false,status:'读取设置中'},reminderStatus={enabled:false,time:'15:00'},lastSandboxOffer='',extrasRunning=false,extraActionBusy=false;
+let productionProgressStatus='not-authorized';
 const stableProgress=v=>v===null||typeof v!=='object'?JSON.stringify(v):Array.isArray(v)?'['+v.map(stableProgress).join(',')+']':'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+stableProgress(v[k])).join(',')+'}';
 const sandboxPayload=s=>({version:1,updatedAt:s.updatedAt||0,completed:s.completed||{},answers:s.answers||{},flashcards:s.flashcards||[]});
 function mergeSandboxProgress(a,b){
@@ -13,10 +14,12 @@ function mergeSandboxProgress(a,b){
  return {completed,answers,flashcards:[...cards.entries()].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([,card])=>card),updatedAt:Math.max(a.updatedAt||0,b.updatedAt||0)};
 }
 function androidExtrasHtml(){
- return '<section class="panel"><h2>Android · 隔离测试双向同步</h2><p class="small muted">选择自己的测试 Google 账号后，将本机学习完成记录、测验答案、复习卡上传至该账号的独立应用数据区。不会上传课程正文、修改网页版生产主档或删除云端文件。后台约每 30 分钟运行，受网络、电量及系统限制。</p><p id="android-sandbox-status" class="small muted" role="status">'+e(sandboxStatus.status)+'</p><div class="controlrow" style="flex-wrap:wrap"><button class="btn" data-android-action="enable">授权 / 续连测试同步</button><button class="btn secondary" data-android-action="now" '+(sandboxStatus.enabled?'':'disabled')+'>立即同步测试进度</button><button class="btn ghost" data-android-action="disable" '+(sandboxStatus.enabled?'':'disabled')+'>关闭测试同步</button></div><p class="help">关闭后停止后台任务，不删除本机记录，也不删除先前创建的测试快照。</p></section>'+
+ return '<section class="panel"><h2>正式档案 · 学习进度上传</h2><p class="small muted">默认只读。仅在你主动授权后，将已完成课程、正确答案和复习卡合并至现有 LinguaDesk 主档；先备份、再写入、最后回读。课程正文和设置不参与上传。</p><p id="android-production-progress-status" class="small muted" role="status">尚未授权上传学习进度</p><div class="controlrow"><button class="btn" data-android-action="progress-write">授权并上传领先进度</button></div><p class="help">如 Google 拒绝 drive.file 编辑旧档案，则安全停止且本机记录不受影响；不会自动申请全盘 Drive 权限。</p></section>'+
+ '<section class="panel"><h2>Android · 隔离测试双向同步</h2><p class="small muted">选择自己的测试 Google 账号后，将本机学习完成记录、测验答案、复习卡上传至该账号的独立应用数据区。不会上传课程正文、修改网页版生产主档或删除云端文件。后台约每 30 分钟运行，受网络、电量及系统限制。</p><p id="android-sandbox-status" class="small muted" role="status">'+e(sandboxStatus.status)+'</p><div class="controlrow" style="flex-wrap:wrap"><button class="btn" data-android-action="enable">授权 / 续连测试同步</button><button class="btn secondary" data-android-action="now" '+(sandboxStatus.enabled?'':'disabled')+'>立即同步测试进度</button><button class="btn ghost" data-android-action="disable" '+(sandboxStatus.enabled?'':'disabled')+'>关闭测试同步</button></div><p class="help">关闭后停止后台任务，不删除本机记录，也不删除先前创建的测试快照。</p></section>'+
  '<section class="panel"><h2>原生每日学习提醒</h2><p class="small muted">在每天指定时间附近提醒一次，已完成今日建议时不发送。关闭系统通知或省电可能影响到达时间。</p><label class="formlabel" for="android-reminder-time">提醒时间（本机时区）</label><input id="android-reminder-time" type="time" value="'+e(reminderStatus.time||'15:00')+'"><p id="android-reminder-status" class="small muted">'+(reminderStatus.enabled?'已开启':'未开启')+'</p><div class="controlrow"><button class="btn" data-android-action="reminder-on">开启 / 更新提醒</button><button class="btn ghost" data-android-action="reminder-off">关闭提醒</button></div></section>';
 }
 function renderAndroidStatus(){
+ const p=document.getElementById('android-production-progress-status');if(p)p.textContent=productionProgressStatus==='synced'?'学习进度已上传并通过云端回读':productionProgressStatus==='already'?'云端已包含全部有效学习成果':productionProgressStatus==='authorized'?'已授权上传进度；前台同步将自动推进':'尚未授权上传生产进度；云端课程同步保持只读';
  const s=document.getElementById('android-sandbox-status');if(s)s.textContent=(sandboxStatus.enabled?'已开启 · ':'')+sandboxStatus.status+(sandboxStatus.lastSync?' · '+new Date(sandboxStatus.lastSync).toLocaleString('zh-CN'):'');
  const r=document.getElementById('android-reminder-status');if(r)r.textContent=reminderStatus.enabled?'已开启 · '+reminderStatus.time:'未开启';
  for(const el of document.querySelectorAll('[data-android-action="now"],[data-android-action="disable"]'))el.disabled=!sandboxStatus.enabled||extraActionBusy;
@@ -49,7 +52,13 @@ async function androidAction(t){
  extraActionBusy=true;t.disabled=true;
  try{
   const action=t.dataset.androidAction;
-  if(action==='enable'){
+  if(action==='progress-write'){
+   await nativeRpc('authorizeProgressWrite');productionProgressStatus='authorized';
+   const local=await store.progress();
+   const result=await nativeRpc('progressSyncWrite',{progress:JSON.stringify(sandboxPayload(local))});
+   productionProgressStatus=result.uploaded?'synced':'already';
+   toast(result.uploaded?'学习进度已合并并回读验证':'云端已包含本机有效学习进度');
+  }else if(action==='enable'){
    sandboxStatus=await nativeRpc('sandboxEnable');lastSandboxOffer='';await offerSandboxProgress();await nativeRpc('sandboxNow');toast('已启用隔离测试同步');
   }else if(action==='disable'){
    sandboxStatus=await nativeRpc('sandboxDisable');lastSandboxOffer='';toast('已关闭后台测试同步，本机学习记录保留');
