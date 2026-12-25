@@ -19,7 +19,8 @@ const drive=fs.readFileSync(new URL('../app/src/main/java/com/linguadesk/preview
 const activity=fs.readFileSync(new URL('../app/src/main/java/com/linguadesk/preview/MainActivity.kt',import.meta.url),'utf8');
 const prep=fs.readFileSync(new URL('../tools/prepare_web.py',import.meta.url),'utf8');
 assert.match(drive,/const val PROGRESS_WRITE_SCOPE = "https:\/\/www.googleapis.com\/auth\/drive.file"/);
-assert.match(drive,/require\(id!==CANONICAL\)|require\(.*CANONICAL/); // fixed ID gate for archive paths
+assert.match(drive,/private const val CANONICAL =/); // fixed production file ID
+assert.match(drive,/val media="\$BASE\/files\/\$CANONICAL\?alt=media"/);
 assert.match(drive,/copy\?fields=id,name,parents/);
 assert.match(drive,/备份回读不一致/);
 assert.match(drive,/上传后完整回读不一致/);
