@@ -22,14 +22,21 @@ class NativeDrive {
         private val idPattern = Regex("[A-Za-z0-9_-]{8,150}")
     }
     @Volatile private var token: String? = null
+    @Volatile private var readAccount: String? = null
     @Volatile private var progressWriteToken: String? = null
-    @Synchronized fun connectProgressWrite(value:String) { require(value.isNotBlank()); progressWriteToken=value }
+    @Synchronized fun connectProgressWrite(value:String,account:String?) {
+        require(value.isNotBlank() && !account.isNullOrBlank() && account==readAccount) { "写入授权账号与课程读取账号不一致，已拒绝上传" }
+        progressWriteToken=value
+    }
     fun canWriteProgress():Boolean = !progressWriteToken.isNullOrBlank()
     private val allowed = Collections.synchronizedSet(mutableSetOf(CANONICAL, MANIFEST))
-    @Synchronized fun connect(value: String) {
-        require(value.isNotBlank()); allowed.clear(); allowed.addAll(listOf(CANONICAL,MANIFEST)); token=value
+    @Synchronized fun connect(value: String,account:String?) {
+        require(value.isNotBlank() && !account.isNullOrBlank()) { "无法确认课程读取账号" }
+        allowed.clear(); allowed.addAll(listOf(CANONICAL,MANIFEST))
+        if(readAccount!=account)progressWriteToken=null
+        readAccount=account;token=value
     }
-    @Synchronized fun disconnect() { token=null; progressWriteToken=null; allowed.clear(); allowed.addAll(listOf(CANONICAL,MANIFEST)) }
+    @Synchronized fun disconnect() { token=null; readAccount=null; progressWriteToken=null; allowed.clear(); allowed.addAll(listOf(CANONICAL,MANIFEST)) }
     fun get(path: String): Any {
         val access=token ?: error("请先连接 Google Drive")
         require(path.startsWith("/files") && path.length<=8000 && !path.contains("#"))
