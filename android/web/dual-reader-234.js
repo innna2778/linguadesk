@@ -168,6 +168,12 @@ export function mountReader(view,id){
   if(mode===nextMode)return;
   cancelTurn();capture();persist();mode=nextMode;write(MODE,mode);apply();restore();capture();paint();showTab();persist()
  }
+ // Search uses the reader's own page state, including inert neighbours.
+ view.lookupPage=key=>{
+  const i=pages.findIndex(p=>p.dataset.key===key);
+  if(i<0)return;
+  cancelTurn();invalidate();jump(i);
+ };
  function jump(i){
   index=i;fraction=0;apply();window.scrollTo(0,Math.max(0,topOf(pages[i])-readOffset()));capture();paint();showTab();persist()
  }

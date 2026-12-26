@@ -77,6 +77,8 @@ def prepare(repo, output):
     index=replace_once(index,'<label class="theme-click-sound">',(glass_dir/"glass-custom-rc19.html").read_text(encoding="utf-8")+'<label class="theme-click-sound">')
     index=replace_once(index,'</head>','<link rel="stylesheet" href="release-166/css/glass-custom-rc19.css">\n<script type="module" src="release-166/js/glass-custom-rc19.js"></script>\n</head>')
     shutil.copyfile(glass_dir/"glass-custom-rc19.css",out/"release-166/css/glass-custom-rc19.css")
+    shutil.copyfile(root/"android/web/lookup-l2.css",out/"release-166/css/lookup-l2.css")
+    index=replace_once(index,'</head>','<link rel="stylesheet" href="release-166/css/lookup-l2.css"></head>')
     (out/"index.html").write_text(index,encoding="utf-8")
     # Keep latest ambience and focus features, hand native full screen to Activity.
     file=js/"immersion-global-fullscreen-238.js"
@@ -206,11 +208,28 @@ function badge(lang,other=''){''')
     t=replace_once(t,"function bind(){document.addEventListener('click',async event=>{const t=event.target.closest('button,[data-flip]');if(!t)return;","function bind(){document.addEventListener('click',async event=>{const t=event.target.closest('button,[data-flip]');if(!t)return;if(t.dataset.androidAction){await androidAction(t);return;}")
     t=replace_once(t,"if('serviceWorker' in navigator&&location.protocol==='https:')","if(false&&'serviceWorker' in navigator&&location.protocol==='https:')")
     t=replace_once(t,"bind();render();foreground.start();","bind();nativeWidgetReady=true;render();foreground.start();installAndroidBridge();")
+    t=replace_once(t,'updateBadge();}catch(err){console.error(\'LinguaDesk page render failed:\',err);','updateBadge();try{lookup.mount(content,page,activeLesson)}catch(error){console.warn("Lookup unavailable",error)}}catch(err){console.error(\'LinguaDesk page render failed:\',err);')
+    t=replace_once(t,'function navigate(where){', '''import {createLookup} from './lookup-l2.js';
+let lookupSaving=false;
+const lookup=createLookup({
+ catalog:()=>({version:catalogRows,visible:lessons()}),
+ current:()=>({id:lessonId,view:document.querySelector('#content .lessonview'),lesson:activeLesson}),
+ load:id=>store.getCourse(id),navigate:openLesson,name:langName,notify:toast,say:speech,has:isSaved,
+ busy:()=>syncBusy||importing||answerSaving||lookupSaving,
+ async add(lang,term,meaning,detail){
+  if(syncBusy||importing||answerSaving||lookupSaving)throw Error('busy');
+  if(isSaved(lang,term))return;
+  lookupSaving=true;
+  try{state.flashcards.push(makeCard(lang,term,meaning,detail));await save()}
+  finally{lookupSaving=false}
+ }
+});
+function navigate(where){''')
     t=(root/"android/web/extras-inline.js").read_text(encoding="utf-8")+"\n"+t
     t+="""
 function installAndroidBridge(){
  window.LinguaAndroidOpen=id=>{if(!id){navigate('home');return}if(lessons().some(l=>l.id===id))openLesson(id);else{navigate('library');toast('课程尚未同步，请先同步或导入。')}};
- window.LinguaAndroidBack=()=>{const dialogs=document.querySelectorAll('dialog[open]');if(dialogs.length){dialogs[dialogs.length-1].close();return true}if(window.LinguaImmersion?.get().focus){window.LinguaImmersion.setFocus(false);return true}if(page==='lesson'){navigate('library');return true}if(page!=='home'){navigate('home');return true}return false};
+ window.LinguaAndroidBack=()=>{const dialogs=document.querySelectorAll('dialog[open]');if(dialogs.length){dialogs[dialogs.length-1].close();return true}if(page==='lesson'&&lookup.back())return true;if(window.LinguaImmersion?.get().focus){window.LinguaImmersion.setFocus(false);return true}if(page==='lesson'){navigate('library');return true}if(page!=='home'){navigate('home');return true}return false};
  new MutationObserver(()=>publishNativeWidget()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-mode']});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')publishNativeWidget()});
  setInterval(publishNativeWidget,60000);
