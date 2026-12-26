@@ -13,8 +13,29 @@ function mergeSandboxProgress(a,b){
  }
  return {completed,answers,flashcards:[...cards.entries()].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([,card])=>card),updatedAt:Math.max(a.updatedAt||0,b.updatedAt||0)};
 }
+// Compare only the progress of this bracketed read. Never cache across sessions.
+const reuseConfirmedProgress=true;
+function matchesSnapshot(raw,merged,stamp){
+ if(!reuseConfirmedProgress||raw.schemaVersion!==1||!stamp.md5Checksum||!stamp.modifiedTime||!stamp.size)return false;
+ const {completed,answers,flashcards}=raw.state;
+ const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+ if(!obj(completed)||!obj(answers)||!Array.isArray(flashcards))return false;
+ const done=Object.entries(completed),quiz=Object.entries(answers);
+ if(Math.max(done.length,quiz.length,flashcards.length)>30000||
+    done.some(([k,v])=>!k||k.length>200||!Number.isSafeInteger(v)||v<0)||
+    quiz.some(([k,v])=>!k||k.length>220||!obj(v))||
+    flashcards.some((v,i)=>typeof v?.id!=='string'||!v.id||v.id.length>220||(i&&flashcards[i-1].id>=v.id)))return false;
+ // Conservative fallback for large progress, different key order or any edit.
+ const payload=s=>JSON.stringify({...sandboxPayload(s),updatedAt:0});
+ const before=payload(raw.state);
+ return before.length<1000000&&before===payload(merged);
+}
+const toneKey='linguadesk.android.syncTone';
+function tonesEnabled(){
+ try{return localStorage.getItem(toneKey)!=='off';}catch{return true;}
+}
 function androidExtrasHtml(){
- return '<section class="panel"><h2>正式档案 · 学习进度上传</h2><p class="small muted">可选功能：单独授权 Google Drive 文件级写入权限，只将已完成课程、答题和复习卡逐项合并到固定 LinguaDesk 主档。不会把本机整份旧档覆盖云端，也不会修改课程正文。每次真正写入前会先建立可回读备份。</p><p id="android-production-progress-status" class="small muted" role="status">未授权进度上传；课程同步仍可只读使用</p><div class="controlrow"><button class="btn" data-android-action="progress-write">授权并上传领先进度</button></div><p class="help">如果 Google 拒绝 drive.file 对旧档案的写入权限，将安全停止，不会自动升级为整个 Drive 的读写授权。</p></section>'+ 
+ return '<section class="panel"><h2>正式档案 · 学习进度上传</h2><button class="btn secondary" data-android-action="tones" aria-pressed="'+tonesEnabled()+'">同步结果提示音 · '+(tonesEnabled()?'开':'关')+'</button><p class="small muted">可选功能：单独授权 Google Drive 文件级写入权限，只将已完成课程、答题和复习卡逐项合并到固定 LinguaDesk 主档。不会把本机整份旧档覆盖云端，也不会修改课程正文。每次真正写入前会先建立可回读备份。</p><p id="android-production-progress-status" class="small muted" role="status">未授权进度上传；课程同步仍可只读使用</p><div class="controlrow"><button class="btn" data-android-action="progress-write">授权并上传领先进度</button></div><p class="help">如果 Google 拒绝 drive.file 对旧档案的写入权限，将安全停止，不会自动升级为整个 Drive 的读写授权。</p></section>'+ 
  '<section class="panel"><h2>Android · 隔离测试双向同步</h2><p class="small muted">选择自己的测试 Google 账号后，将本机学习完成记录、测验答案、复习卡上传至该账号的独立应用数据区。不会上传课程正文、修改网页版生产主档或删除云端文件。后台约每 30 分钟运行，受网络、电量及系统限制。</p><p id="android-sandbox-status" class="small muted" role="status">'+e(sandboxStatus.status)+'</p><div class="controlrow" style="flex-wrap:wrap"><button class="btn" data-android-action="enable">授权 / 续连测试同步</button><button class="btn secondary" data-android-action="now" '+(sandboxStatus.enabled?'':'disabled')+'>立即同步测试进度</button><button class="btn ghost" data-android-action="disable" '+(sandboxStatus.enabled?'':'disabled')+'>关闭测试同步</button></div><p class="help">关闭后停止后台任务，不删除本机记录，也不删除先前创建的测试快照。</p></section>'+
  '<section class="panel"><h2>原生每日学习提醒</h2><p class="small muted">在每天指定时间附近提醒一次，已完成今日建议时不发送。关闭系统通知或省电可能影响到达时间。</p><label class="formlabel" for="android-reminder-time">提醒时间（本机时区）</label><input id="android-reminder-time" type="time" value="'+e(reminderStatus.time||'15:00')+'"><p id="android-reminder-status" class="small muted">'+(reminderStatus.enabled?'已开启':'未开启')+'</p><div class="controlrow"><button class="btn" data-android-action="reminder-on">开启 / 更新提醒</button><button class="btn ghost" data-android-action="reminder-off">关闭提醒</button></div></section>';
 }
@@ -47,14 +68,19 @@ async function refreshAndroidExtras(){
   if(sandboxStatus.enabled){await offerSandboxProgress();await applySandboxProgress();renderAndroidStatus();}
  }catch(err){console.warn('Android extra status unavailable');}finally{extrasRunning=false;}
 }
-function syncTone(success){void nativeRpc('syncTone',{success}).catch(()=>{});}
+function syncTone(success){if(tonesEnabled())void nativeRpc('syncTone',{success}).catch(()=>{});}
 function syncError(err){return /Unable to resolve host|UnknownHostException/i.test(err.message)?'无法解析 Google Drive 域名，请检查网络或 DNS。恢复连接后请重新同步以确认进度。':err.message;}
 async function androidAction(t){
  if(extraActionBusy||syncBusy||importing){toast('请等待本次数据操作完成');return;}
  extraActionBusy=true;t.disabled=true;
  try{
   const action=t.dataset.androidAction;
-  if(action==='progress-write'){
+  if(action==='tones'){
+   const enabled=!tonesEnabled();
+   localStorage.setItem(toneKey,enabled?'on':'off');
+   t.setAttribute('aria-pressed',String(enabled));
+   t.textContent='同步结果提示音 · '+(enabled?'开':'关');
+  }else if(action==='progress-write'){
    await nativeRpc('authorizeProgressWrite');productionProgressStatus='authorized';
    const local=await store.progress();
    const result=await nativeRpc('progressSyncWrite',{progress:JSON.stringify(sandboxPayload(local))});

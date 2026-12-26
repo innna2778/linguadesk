@@ -152,6 +152,10 @@ async function api(path,options={}){
 }
 ''')
     file.write_text(t,encoding="utf-8")
+    prepare_app(root,js)
+    print("Generated Android assets:",out)
+
+def prepare_app(root,js):
     file=js/"app-release234.js"
     t=file.read_text(encoding="utf-8")
     t=replace_once(t,"import {speakVoice,bindVoiceSettings} from './voice-settings-233.js';","import {speakVoice,bindVoiceSettings,prewarmPiper} from './voice-settings-233.js';")
@@ -175,13 +179,15 @@ function badge(lang,other=''){''')
  let merged=mergeStates(local,cloud);if((local.updatedAt||0)<=(cloud.updatedAt||0))merged.settings=cloud.settings;
  merged.updatedAt=Math.max(local.updatedAt||0,cloud.updatedAt||0);
  // Only separately authorized, validated progress can upload to the fixed archive.
- if(await nativeRpc('progressWriteStatus')){
+ if(!await nativeRpc('progressWriteStatus'))productionProgressStatus='not-authorized';
+ else if(matchesSnapshot(raw,merged,stamp))productionProgressStatus='already';
+ else{
   const result=await nativeRpc('progressSyncWrite',{includeState:true,progress:JSON.stringify(sandboxPayload(merged))});
   productionProgressStatus=result.uploaded?'synced':'already';
   const verified=result.verifiedState;
   if(!Array.isArray(verified?.customLessons))throw Error('进度上传后主档读取异常；保留本机');
   merged=mergeStates(merged,normalizeState(verified));
- }else productionProgressStatus='not-authorized';
+ }
  await replaceLocal(merged);
  const added=await pullPublished();if(!recentRows(recentBatch,lessons()).length)await initRecent();
  syncMeta={id:remote.id,lastSync:Date.now(),lastLocalStamp:state.updatedAt,lastRemoteStamp:raw.state.updatedAt||0};localStorage.setItem(SYNC_KEY,JSON.stringify(syncMeta));return added;
@@ -214,7 +220,6 @@ function installAndroidBridge(){
 }
 """
     file.write_text(t,encoding="utf-8")
-    print("Generated Android assets:",out)
 
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--repo",required=True);p.add_argument("--output",required=True)
