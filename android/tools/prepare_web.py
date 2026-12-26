@@ -77,6 +77,8 @@ def prepare(repo, output):
     index=replace_once(index,'<label class="theme-click-sound">',(glass_dir/"glass-custom-rc19.html").read_text(encoding="utf-8")+'<label class="theme-click-sound">')
     index=replace_once(index,'</head>','<link rel="stylesheet" href="release-166/css/glass-custom-rc19.css">\n<script type="module" src="release-166/js/glass-custom-rc19.js"></script>\n</head>')
     shutil.copyfile(glass_dir/"glass-custom-rc19.css",out/"release-166/css/glass-custom-rc19.css")
+    shutil.copyfile(root/"android/web/review-l3.css",out/"release-166/css/review-l3.css")
+    index=replace_once(index,'</head>','<link rel="stylesheet" href="release-166/css/review-l3.css"></head>')
     shutil.copyfile(root/"android/web/lookup-l2.css",out/"release-166/css/lookup-l2.css")
     index=replace_once(index,'</head>','<link rel="stylesheet" href="release-166/css/lookup-l2.css"></head>')
     (out/"index.html").write_text(index,encoding="utf-8")
@@ -225,6 +227,39 @@ const lookup=createLookup({
  }
 });
 function navigate(where){''')
+    # Replace the two-button legacy scheduler in the Android copy only.
+    t=region(t,'function cards(){','const DATA_TABS=',(root/'android/web/review-ui-l3.js').read_text(encoding='utf-8')+'\n')
+    t=replace_once(t,'${latestCourses()}','${reviewHome()}${latestCourses()}')
+    t=replace_once(t,'待复习单词卡','到期复习卡')
+    t=replace_once(t,'if(t.dataset.androidAction){','if(t.dataset.ld3){await reviewAction(t);return;}if(t.dataset.androidAction){')
+    t=region(t,'if(t.dataset.review){','if(t.dataset.export){','\n')
+    t=replace_once(t,"if(t.id==='foreground-sync'){","if(t.id==='ld3-budget'){try{review.setMinutes(Number(t.value));render()}catch{toast('新卡预算未保存')}return}if(t.id==='foreground-sync'){")
+    t=replace_once(t,'activeLesson=l;render();if(l)prewarmPiper','activeLesson=l;const retry=prepareRetry(l);render();if(retry)requestAnimationFrame(focusRetry);if(l)prewarmPiper')
+    t=replace_once(t,'if(retakeQuiz){quizResults[activeQuizIndex]=r.correct;render();return;}', '''review.recordError(state,l,activeQuizIndex,q,quizInput,r.correct);
+ if(retakeQuiz){
+  answerSaving=true;
+  try{await save();quizResults[activeQuizIndex]=r.correct;render();requestAnimationFrame(focusRetry)}
+  finally{answerSaving=false}
+  return;
+ }''')
+    t=replace_once(t,'${passed[i]&&count<items.length?', '''${result&&!result.correct?'<div class="controlrow"><button class="btn secondary" data-ld3="errors">已记入错题本 · 查看</button></div>':''}${passed[i]&&count<items.length?''')
+    t=replace_once(t,'if(completed)toast(', 'if(!completed)requestAnimationFrame(focusRetry);if(completed)toast(')
+    t=replace_once(t,'catalogRows=await store.summaries();\n // Recover', r'''catalogRows=await store.summaries();
+ state.flashcards=state.flashcards.map(c=>review.replay(c));
+ // Recover unresolved wrong answers from legacy versions, including single-question aliases.
+ let recoveredError=false;
+ const known=new Set(catalogRows.map(l=>l.id));
+ for(const [key,a] of Object.entries(state.answers)){
+  if(a?.correct!==false)continue;
+  const match=/^(.*)::(\d+)$/.exec(key),id=match?match[1]:key,i=match?Number(match[2]):0;
+  if(!known.has(id)||state.reviewErrors?.[id+'::'+i]||(!match&&state.answers[id+'::0']))continue;
+  const lesson=await store.getCourse(id),question=lesson&&quizItems(lesson)[i];
+  if(question){review.recordError(state,lesson,i,question,a.answer,false,a.updatedAt||0);recoveredError=true}
+ }
+ // Recover''')
+    t=replace_once(t,'let recovered=false;for(const row of catalogRows)','let recovered=recoveredError;for(const row of catalogRows)')
+    t=replace_once(t,'if(!prev||(card.lastReviewed||0)>=(prev.lastReviewed||0))cards.set(card.id,card)', '''const winner=!prev||(card.lastReviewed||0)>=(prev.lastReviewed||0)?card:prev;cards.set(card.id,card.fsrs6||prev?.fsrs6?review.mergeReview(prev,card,winner):winner)''')
+    t=replace_once(t,'merged.flashcards=Array.from(cards.values());','merged.flashcards=Array.from(cards.values());if(local.reviewErrors)merged.reviewErrors=local.reviewErrors;else delete merged.reviewErrors;')
     t=(root/"android/web/extras-inline.js").read_text(encoding="utf-8")+"\n"+t
     t+="""
 function installAndroidBridge(){

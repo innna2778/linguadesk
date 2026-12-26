@@ -42,6 +42,45 @@ internal object SandboxProgress {
         val aPassed=a.opt("correct")==true;val bPassed=b.opt("correct")==true
         return if(aPassed!=bPassed){if(aPassed)a else b} else latest(a,b,"updatedAt")
     }
+    // Merge the journal even when two devices reviewed the same card offline.
+    // The Android reader replays it after loading, before presenting due cards.
+    private fun mergeCard(a:JSONObject?,b:JSONObject):JSONObject {
+        val winner=latest(a,b,"lastReviewed")
+        if(a==null)return b
+        val left=a.optJSONObject("fsrs6") ?: return if(b.has("fsrs6")) b else winner
+        val right=b.optJSONObject("fsrs6") ?: return a
+        val events=mutableMapOf<String,JSONObject>()
+        fun collect(log:JSONObject) {
+            val rows=log.getJSONArray("events")
+            for(i in 0 until rows.length()){
+                val event=rows.getJSONObject(i)
+                val id=event.getString("id")
+                require(id.length in 1..100 && event.getInt("v")==6 &&
+                    event.getInt("g") in 1..4 && event.getLong("at")>0L)
+                val existing=events[id]
+                require(existing==null || stable(existing)==stable(event)){"复习事件冲突，请保留本机记录"}
+                events[id]=event
+            }
+        }
+        collect(left)
+        collect(right)
+        val ordered=events.values.sortedWith(compareBy<JSONObject> { it.getLong("at") }.thenBy { it.getString("id") })
+        val source=listOf(a,b).maxWithOrNull(compareBy<JSONObject>(
+            { it.getJSONObject("fsrs6").getJSONArray("events").length() },
+            { !it.getJSONObject("fsrs6").optBoolean("pending") },
+            { it.optLong("lastReviewed") }, { stable(it) }
+        )) ?: winner
+        val result=JSONObject(source.toString())
+        val journal=result.getJSONObject("fsrs6")
+        if(journal.getJSONArray("events").length()!=ordered.size)journal.put("pending",true)
+        val seed=listOf(left,right).map { it.optJSONObject("seed") }.sortedWith(
+            compareBy<JSONObject?> { it?.optLong("lastReviewed") ?: 0L }
+                .thenBy { it?.optDouble("stability") ?: 0.0 }
+        ).first()
+        journal.put("seed",seed ?: JSONObject.NULL).put("events",JSONArray(ordered))
+        if(ordered.isNotEmpty())result.put("lastReviewed",ordered.last().getLong("at"))
+        return result
+    }
     fun merge(a:JSONObject,b:JSONObject):JSONObject {
         val done=JSONObject();val answers=JSONObject();val cards=sortedMapOf<String,JSONObject>()
         for(o in listOf(a,b)){
@@ -52,7 +91,7 @@ internal object SandboxProgress {
             val list=arrayField(o,"flashcards")
             for(i in 0 until list.length()){
                 val card=list.getJSONObject(i);val id=card.getString("id")
-                cards[id]=latest(cards[id],card,"lastReviewed")
+                cards[id]=mergeCard(cards[id],card)
             }
         }
         return parse(stable(JSONObject().put("version",1).put("updatedAt",maxOf(a.optLong("updatedAt"),b.optLong("updatedAt")))
