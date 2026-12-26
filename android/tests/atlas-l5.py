@@ -84,6 +84,28 @@ with sync_playwright() as pw:
 
         click('知识星图')
         page.wait_for_selector('.s5-node')
+        assert loc('.s5-node i').count()==8
+        assert loc('.s5-space polyline').count()==7
+        skies=page.evaluate("""()=>{
+          const root=document.documentElement, sky=document.querySelector('.s5-space');
+          const saved=[root.dataset.theme,root.dataset.mode], skies=new Set();
+          for(const theme of ['frutiger','fluent','aero','ancient-forest','volcanic-lava','golden-autumn','lunar-surface','christmas-eve','starry-universe']){
+            for(const mode of ['light','dark']){
+              Object.assign(root.dataset,{theme,mode});
+              skies.add(getComputedStyle(sky).backgroundImage);
+            }
+          }
+          for(const [i,key] of ['theme','mode'].entries()){
+            if(saved[i])root.dataset[key]=saved[i];else delete root.dataset[key];
+          }
+          return skies.size;
+        }""")
+        assert skies==18,skies
+        click('隐藏文字')
+        assert not loc('.s5-active b').is_visible()
+        assert loc('.s5-active').is_visible()
+        click('显示文字')
+        assert loc('.s5-active b').is_visible()
         click('放大')
         page.wait_for_selector('.s5-space[style*="125"]')
         click('下一组')

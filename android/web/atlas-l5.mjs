@@ -104,33 +104,48 @@ function stats(rows,state,log,hour,selected,year){
  ${yearCalendar(year||Number(today.slice(0,4)),read,key,today)}
   <small>时长来自本机前台阅读和复习，90 秒无操作会暂停。错题按本机错答时间计，旧题仅纳入保留的时间。课程和评分来自当前学习档案。所有日期按设备当地时间计算。</small>`;
 }
+// Batch the static dust into four paths. A fixed seed keeps the sky still when zooming.
+let dust;
+function starfield(){
+ if(dust)return dust;
+ let seed=813;
+ const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+ const layers=['','','',''];
+ for(let i=0;i<1550;i++){
+  const x=340*rand(),band=i>960;
+  const y=band?307-.58*x+91*(rand()+rand()+rand()-1.5):410*rand();
+  const level=Math.floor((band?3:4)*rand()**2);
+  layers[level]+=`M${x.toFixed(1)} ${y.toFixed(1)}h.01`;
+ }
+ dust=layers.map((d,i)=>`<path d="${d}" stroke="white" stroke-linecap="round" stroke-width="${.54+i*.31}" opacity="${.26+i*.18}"/>`).join('');
+ return dust;
+}
 function graph(group,l,terms,termStart,state,zoom){
  const index=group.findIndex(x=>x.id===l.id);
  const first=Math.max(0,Math.min(index-1,group.length-3));
  const courses=group.slice(first,first+3);
- const position=[0,1,2];
- if(courses.length===3){
-  const mid=index-first;
-  [position[mid],position[1]]=[1,mid];
- }
- const left=i=>170+(position[i]-(courses.length-1)/2)*112;
- const x=left(index-first);
  const shown=terms.slice(termStart,termStart+4);
- const cx=i=>i%2===0?92:248,cy=i=>230+Math.floor(i/2)*60;
  const byId=new Map(state.flashcards.map(c=>[c.id,c]));
- const dots=Array.from({length:66},(_,i)=>`<circle cx="${(i*67+21)%340}" cy="${(i*i*11+33)%320}" r="${i%5===0?1.2:.65}" opacity=".${i%6+2}"/>`).join('');
- const path=(x1,y1,x2,y2)=>`<path d="M${x1} ${y1} C${x1} ${(y1+y2)/2} ${x2} ${(y1+y2)/2} ${x2} ${y2}"/>`;
- const links=courses.map((_,i)=>path(170,45,left(i),137)).join('')+shown.map((_,i)=>path(x,145,cx(i),cy(i))).join('');
- const star=(k,i,X,Y,title,sub,css)=>`<button type="button" data-l5="${k}" data-i="${i}" class="s5-node ${css}" style="left:${X/3.4}%;top:${Y/3.3}%" aria-label="${esc(title+' · '+sub)}"><b>${esc(cut(title,k==='term'?9:6))}</b><small>${esc(sub)}</small></button>`;
+ const focus=index-first,positions=[[55,123],[283,96]];
+ const points=courses.map((_,i)=>i===focus?[173,166]:positions.shift());
+ const concepts=[[76,239],[258,219],[133,350],[265,319]];
+ const routes=courses.map((_,i)=>[ [139,34],...(
+   i===focus?[[202,94]]:points[i][0]<100?[[70,61]]:[[231,29],[269,53]]
+ ),points[i]]).concat(shown.map((_,i)=>[points[focus],...[
+  [[110,187]],[[229,179]],[[113,280],[74,312]],[[211,257],[222,314]]
+ ][i],concepts[i]]));
+ const links=routes.map(route=>`<polyline points="${route.join(' ')}"/>`).join('');
+ const beads=routes.flatMap(route=>route.slice(1,-1)).map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.45"/>`).join('');
+ const star=(k,i,[x,y],title,sub,css)=>`<button type="button" data-l5="${k}" data-i="${i}" class="s5-node ${css}" style="left:${x/3.4}%;top:${y/4.1}%" aria-label="${esc(title+' · '+sub)}"><i aria-hidden="true"></i><b>${esc(cut(title,k==='term'?9:6))}</b><small>${esc(sub)}</small></button>`;
  return `<div class="s5-pan"><div class="s5-space" style="width:${zoom}%">
- ${svg(340,330,'星图连线',`<g fill="white">${dots}</g><g stroke="#9ce4ff" stroke-width="1.4" fill="none">${links}</g>`)}
- ${star('subject',0,170,45,name(l.lang),tally(group,state)+' / '+group.length,'s5-root')}
- ${courses.map((c,i)=>star('course',first+i,left(i),137,c.title,(state.completed[c.id]?'✓ 完成':'未完成'),(index===first+i?'s5-active ':'')+(state.completed[c.id]?'s5-done':''))).join('')}
+ ${svg(340,410,'星图连线',`<g fill="none">${starfield()}<g stroke="var(--starlight)" stroke-width=".85" opacity=".55">${links}</g></g><g class="s5-beads">${beads}</g>`)}
+ ${star('subject',0,[139,34],name(l.lang),tally(group,state)+' / '+group.length,'s5-root')}
+ ${courses.map((c,i)=>star('course',first+i,points[i],c.title,(state.completed[c.id]?'✓ 完成':'未完成'),(index===first+i?'s5-active ':'')+(state.completed[c.id]?'s5-done':''))).join('')}
  ${shown.map((term,i)=>{
   const card=byId.get(l.lang+':'+term.normalize('NFC'));
   const probability=card?.fsrs6?.stability?recall(card.fsrs6.stability,(Date.now()-card.lastReviewed)/DAY):null;
   const status=probability!==null?(probability<.9?'待巩固 ':'预计记得 ')+pct(probability,1):card?.lastReviewed?'✓ 已复习':card?'已制卡':'定位原文';
-  return star('term',termStart+i,cx(i),cy(i),term,status,'s5-concept'+(probability!==null&&probability<.9?' s5-weak':card?.lastReviewed?' s5-done':''));
+  return star('term',termStart+i,concepts[i],term,status,'s5-concept'+(probability!==null&&probability<.9?' s5-weak':card?.lastReviewed?' s5-done':''));
  }).join('')}
  ${shown.length?'':'<span class="s5-empty">本课暂无概念词条</span>'}</div></div>`;
 }
@@ -169,6 +184,10 @@ export function createAtlas(api){
     const current=+dayKey(Date.now(),hour).slice(0,4);
     year=Math.max(1970,Math.min(current,(year||current)+(k==='later'?1:-1)));
    }
+   if(k==='labels'){
+    b.textContent=dialog.classList.toggle('s5-quiet')?'显示文字':'隐藏文字';
+    return;
+   }
    if(k==='list')asList=!asList;
    if(k==='plus'||k==='minus')zoom=Math.min(200,Math.max(100,zoom+(k==='plus'?25:-25)));
    if(k==='next'||k==='prev')offset+=k==='next'?4:-4;
@@ -205,7 +224,7 @@ export function createAtlas(api){
    const branch=link?`<aside><small>前置知识 · 数学</small>${action('prereq','矩阵乘法 ↗')}<p>${esc(link.title)}</p></aside>`:needsMatrix(lesson)?'<aside>前置知识 · 矩阵乘法<p>本机暂无匹配数学课，同步后再查看。</p></aside>':'';
    const items=!asList?'':list.map((l,i)=>`<section>${action('course',(state.completed[l.id]?'✓ 已完成 · ':'未完成 · ')+l.title,'data-i="'+i+'"')}${l.id===id?'<div class="s5-terms">'+(terms.map((t,j)=>action('term',t,'data-i="'+j+'"')).join('')||'暂无词条')+'</div>':action('focus','查看概念','data-i="'+i+'"')}</section>`).join('');
    const pager=terms.length>4?`<div class="s5-row">${action('prev','上一组',offset?'':'disabled')}${offset+1}–${Math.min(terms.length,offset+4)} / ${terms.length}${action('next','下一组',offset+4>=terms.length?'disabled':'')}</div>`:'';
-   body.innerHTML=controls+`<div class="s5-row">${action('list',asList?'切换星图':'课程列表')}${asList?'':action('minus','−','aria-label="缩小"')+zoom+'%'+action('plus','＋','aria-label="放大"')}</div>`+
+   body.innerHTML=controls+`<div class="s5-row">${action('list',asList?'切换星图':'课程列表')}${asList?'':action('labels',dialog.classList.contains('s5-quiet')?'显示文字':'隐藏文字')+action('minus','−','aria-label="缩小"')+zoom+'%'+action('plus','＋','aria-label="放大"')}</div>`+
     branch+(asList?items:graph(group,lesson,terms,offset,state,zoom)+pager+'<small>选择中心课程展开概念，点击课程或概念打开原文。放大后可拖动查看。</small>');
   }catch{if(current())body.textContent='读取本机数据失败，请关闭后重试。'}
  }

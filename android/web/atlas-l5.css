@@ -18,18 +18,38 @@
 #ld-atlas .s5-pick select{min-width:0;white-space:nowrap;text-overflow:ellipsis;padding-inline:6px}
 #s5-lesson{flex:1}
 #s5-lang{max-width:43%!important}
-#ld-atlas .s5-pan{border-radius:20px;overflow:auto;background:radial-gradient(ellipse at 30% 0%,color-mix(in srgb,var(--tone) 38%,#2b6285),transparent 60%),radial-gradient(ellipse at 94% 95%,#185664,transparent 60%),#0c203e;margin-bottom:12px}
-#ld-atlas .s5-space{position:relative;aspect-ratio:340/330;min-width:300px;color:white}
+#ld-atlas .s5-pan{--sky:#062039;--mist:#0f959b;--starlight:#93ffef;--veil:84%;border-radius:20px;overflow:auto;background:var(--sky);margin-bottom:12px}
+:root[data-theme=fluent] #ld-atlas .s5-pan{--sky:#141435;--mist:#7965ca;--starlight:#dbccff}
+:root[data-theme=aero] #ld-atlas .s5-pan{--sky:#061739;--mist:#298de0;--starlight:#95e5ff}
+:root[data-theme=ancient-forest] #ld-atlas .s5-pan{--sky:#041e22;--mist:#328654;--starlight:#dcffa7}
+:root[data-theme=volcanic-lava] #ld-atlas .s5-pan{--sky:#210e20;--mist:#c9432b;--starlight:#ffac70}
+:root[data-theme=golden-autumn] #ld-atlas .s5-pan{--sky:#1a1428;--mist:#c47638;--starlight:#ffda86}
+:root[data-theme=lunar-surface] #ld-atlas .s5-pan{--sky:#0c1221;--mist:#758ead;--starlight:#d8eaff}
+:root[data-theme=christmas-eve] #ld-atlas .s5-pan{--sky:#081729;--mist:#a43f65;--starlight:#fff1bb}
+:root[data-theme=starry-universe] #ld-atlas .s5-pan{--sky:#020b22;--mist:#5146ad;--starlight:#ffd486}
+:root[data-mode=dark] #ld-atlas .s5-pan{--veil:92%}
+#ld-atlas .s5-space{position:relative;aspect-ratio:340/410;min-width:292px;color:white;isolation:isolate;
+ background:radial-gradient(ellipse at 52% 40%,color-mix(in srgb,var(--mist) 30%,transparent),transparent 45%),
+ radial-gradient(ellipse at 12% 75%,color-mix(in srgb,var(--mist) 24%,transparent),transparent 40%),
+ linear-gradient(145deg,color-mix(in srgb,var(--sky) var(--veil),transparent),#01051eca),var(--ld-wall-image,none) var(--ld-wall-position,center)/cover no-repeat}
 #ld-atlas svg{width:100%;height:auto;display:block;font-size:12px;font-family:inherit;text-anchor:middle;fill:currentColor}
 #ld-atlas .s5-space svg{position:absolute;inset:0;height:100%;pointer-events:none}
-#ld-atlas .s5-node{position:absolute;transform:translate(-50%,-50%);display:grid;align-content:center;gap:2px;width:28%;min-height:46px;padding:4px 2px;line-height:1.3;background:linear-gradient(#30577b,#173153);border:1px solid #bde5ff96;box-shadow:0 4px 12px #06172b44;font-size:12px}
-#ld-atlas .s5-node b{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-#ld-atlas .s5-node small{font-size:11px;color:#e0f5ff}
-#ld-atlas .s5-root{width:35%;border-radius:28px;background:linear-gradient(#5086a1,#164875);font-size:14px;box-shadow:0 0 25px #abf9ff4a}
-#ld-atlas .s5-active{outline:2px solid #ffe29c;outline-offset:2px}
-#ld-atlas .s5-concept{width:40%;border-radius:24px;background:linear-gradient(#345b85,#172f59)}
-#ld-atlas .s5-done{background:linear-gradient(#187572,#105356);border-color:#a8f9df}
-#ld-atlas .s5-weak{background:linear-gradient(#93502c,#5d361d);border-color:#ffc987}
+#ld-atlas .s5-beads{fill:white;filter:drop-shadow(0 0 2px var(--starlight))}
+#ld-atlas .s5-node{--size:44px;position:absolute;transform:translate(-50%,-16px);width:30%;height:60px;padding:28px 0 0;line-height:1.3;text-align:center;background:transparent;border:none;box-shadow:none;font-size:12px;color:#fff;text-shadow:0 1px 3px #000,0 0 6px #000}
+#ld-atlas .s5-node i{position:absolute;left:50%;top:16px;transform:translate(-50%,-50%);width:var(--size);height:var(--size);border-radius:50%;background:radial-gradient(closest-side,white 0 8%,var(--starlight) 13%,color-mix(in srgb,var(--starlight) 40%,transparent) 24%,transparent 92%);pointer-events:none}
+#ld-atlas .s5-node i::before,#ld-atlas .s5-node i::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent,white,transparent) center/1px 100% no-repeat,linear-gradient(90deg,transparent,white,transparent) center/100% 1px no-repeat}
+#ld-atlas .s5-node i::after{transform:rotate(45deg) scale(.54);opacity:.65}
+#ld-atlas .s5-node b,#ld-atlas .s5-node small{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#ld-atlas .s5-node small{font-size:11px;color:#e2eeff}
+#ld-atlas .s5-root{--size:55px;font-size:14px}
+#ld-atlas .s5-concept{--size:34px;width:39%}
+#ld-atlas .s5-done{--starlight:#85ffdc}
+#ld-atlas .s5-weak{--starlight:#ff9555}
+#ld-atlas .s5-active{--size:76px;font-size:13px}
+#ld-atlas .s5-active i{filter:drop-shadow(0 0 9px var(--starlight))}
+#ld-atlas .s5-node:active i{transform:translate(-50%,-50%) scale(1.3)}
+#ld-atlas.s5-quiet .s5-node :is(b,small){visibility:hidden}
+#ld-atlas .s5-row:has([data-l5=labels]) button{padding-inline:8px}
 #ld-atlas .s5-empty{position:absolute;bottom:18%;left:0;width:100%;text-align:center}
 #ld-atlas section,#ld-atlas aside,#ld-atlas .s5-kpi>div{background:var(--shine);border:1px solid var(--edge);border-radius:18px;padding:14px;margin-bottom:12px}
 #ld-atlas aside{border-left:4px solid var(--tone)}
