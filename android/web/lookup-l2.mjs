@@ -296,14 +296,16 @@ export function createLookup(api){
   if(page!=='lesson'||!lesson)return;
   const view=content.querySelector('.lessonview');if(!view)return;
   const bar=view.querySelector('.ldr-toolbar')||view;
+  const atlasButton=bar.querySelector('.lk-tools [data-atlas-open]');
   bar.querySelector('.lk-tools')?.remove();
   const tools=node('div',null,'lk-tools');
   tools.append(button('查词',()=>open(),'ldr-mode'));
   if(stack.length)tools.append(button('返回原段',back,'ldr-mode'));
+  if(atlasButton)tools.append(atlasButton);
   if(bar===view)view.prepend(tools);else bar.append(tools);
   if(!view.dataset.lookup){view.dataset.lookup='1';longPress(view,lesson.lang,open)}
   const target=pending;pending=null;
   if(target?.id===lesson.id)requestAnimationFrame(()=>{if(view.isConnected)reveal(view,target,api.notify)});
  }
- return {mount,back};
+ return {mount,back,go};
 }

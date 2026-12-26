@@ -96,6 +96,7 @@ export function recordError(state,lesson,index,q,input,correct,at=Date.now()){
  }
  errors[id]={id,lesson:lesson.id,lang:lesson.lang,title:lesson.title,index,prompt:q.prompt,
   answer:answer(q),explanation:q.explanation||'',input:String(input),at,resolved:0,
+  times:[...(old?.times||(old?.at?[old.at]:[])),at],
   count:(old?.prompt===q.prompt?old.count:0)+1};
 }
 export function errorCardId(row){return 'ld-quiz:'+row.id}

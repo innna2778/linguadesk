@@ -77,6 +77,8 @@ def prepare(repo, output):
     index=replace_once(index,'<label class="theme-click-sound">',(glass_dir/"glass-custom-rc19.html").read_text(encoding="utf-8")+'<label class="theme-click-sound">')
     index=replace_once(index,'</head>','<link rel="stylesheet" href="release-166/css/glass-custom-rc19.css">\n<script type="module" src="release-166/js/glass-custom-rc19.js"></script>\n</head>')
     shutil.copyfile(glass_dir/"glass-custom-rc19.css",out/"release-166/css/glass-custom-rc19.css")
+    shutil.copyfile(root/"android/web/atlas-l5.css",out/"release-166/css/atlas-l5.css")
+    index=replace_once(index,'</head>','<link rel="stylesheet" href="release-166/css/atlas-l5.css"></head>')
     shutil.copyfile(root/"android/web/review-l3.css",out/"release-166/css/review-l3.css")
     index=replace_once(index,'</head>','<link rel="stylesheet" href="release-166/css/review-l3.css"></head>')
     shutil.copyfile(root/"android/web/lookup-l2.css",out/"release-166/css/lookup-l2.css")
@@ -260,6 +262,14 @@ function navigate(where){''')
     t=replace_once(t,'let recovered=false;for(const row of catalogRows)','let recovered=recoveredError;for(const row of catalogRows)')
     t=replace_once(t,'if(!prev||(card.lastReviewed||0)>=(prev.lastReviewed||0))cards.set(card.id,card)', '''const winner=!prev||(card.lastReviewed||0)>=(prev.lastReviewed||0)?card:prev;cards.set(card.id,card.fsrs6||prev?.fsrs6?review.mergeReview(prev,card,winner):winner)''')
     t=replace_once(t,'merged.flashcards=Array.from(cards.values());','merged.flashcards=Array.from(cards.values());if(local.reviewErrors)merged.reviewErrors=local.reviewErrors;else delete merged.reviewErrors;')
+    t=replace_once(t,'function createBackNavigation(','''import {createAtlas} from './atlas-l5.js';
+const atlas=createAtlas({
+ rows:lessons,state:()=>state,load:id=>store.getCourse(id),
+ busy:()=>syncBusy||importing||answerSaving||lookupSaving||extraActionBusy,
+ jump:target=>lookup.go(target),toast
+});
+function createBackNavigation(''')
+    t=replace_once(t,'lookup.mount(content,page,activeLesson)','lookup.mount(content,page,activeLesson);atlas.mount(content,page,activeLesson)')
     t=(root/"android/web/extras-inline.js").read_text(encoding="utf-8")+"\n"+t
     t+="""
 function installAndroidBridge(){
