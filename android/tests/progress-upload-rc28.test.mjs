@@ -33,3 +33,22 @@ assert.match(activity,/drive\.connectProgressWrite\(token\)/);
 assert.match(activity,/runOnUiThread \{ finishAuth\(true,/);
 assert.match(prep,/progressWriteStatus/);
 console.log('PASS: RC28 progress merge and protected upload wiring');
+
+for(const outcome of ['uploaded','already','offline']){
+ const tones=[];
+ const simulation=vm.createContext({
+  syncBusy:false,importing:false,toast:()=>{},store:{progress:async()=>({})},
+  nativeRpc:async(method,args)=>{
+   if(method==='syncTone')tones.push(args.success);
+   if(method==='progressSyncWrite'){
+    if(outcome==='offline')throw Error('Unable to resolve host');
+    return {uploaded:outcome==='uploaded'};
+   }
+  }
+ });
+ vm.runInContext(extras+'\nrenderAndroidStatus=()=>{}; refreshAndroidExtras=()=>{};',simulation);
+ await simulation.androidAction({dataset:{androidAction:'progress-write'}});
+ assert.deepEqual(tones,[outcome!=='offline']);
+ assert.match(simulation.syncError(Error('Unable to resolve host')),/DNS/);
+}
+console.log('PASS: one upload tone per result');
