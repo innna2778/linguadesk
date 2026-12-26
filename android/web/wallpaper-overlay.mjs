@@ -28,7 +28,7 @@ export function makeWallpaperController({root,rpc,loadImage,origin}){
   const token=generation;
   active=(async()=>{
    try{await apply(await rpc('wallpaperCached',{key}),key,token)}catch{}
-   if(token!==generation||wallpaperKey(root)!==key)return;
+   if(token!==generation||wallpaperKey(root)!==key||globalThis.navigator?.onLine===false)return;
    try{await apply(await rpc('wallpaperRefresh',{key}),key,token)}catch{}
   })().finally(()=>{if(token===generation)active=null});
   return active;

@@ -14,6 +14,38 @@ def region(text, start, end, new):
     i=text.index(start); j=text.index(end,i)
     return text[:i]+new+text[j:]
 
+def prepare_data(js):
+    # Only Android-generated copies. Validators still run for cached bytes.
+    for name in ('publication-pub4.js','math-module-publication-240.js','chem-publication-235.js','ai-publication-239.js'):
+        path=js/name
+        source=replace_once(path.read_text(encoding='utf-8'),'await drive.readData(f.id)','await readShard(drive,f,digest,hash)')
+        if name=='publication-pub4.js':
+            source=replace_once(source,'const verifiedFiles=new Map();','')
+            source=region(source,'const revision=f.modifiedTime','if(payload?.type', 'const payload=await readShard(drive,f,digest,hash);\n ')
+            source=replace_once(source,'if(revision)verifiedFiles.set(f.id,{revision,name:f.name,payload});','')
+        path.write_text("import {readShard} from './delta31.js';\n"+source,encoding='utf-8')
+    path=js/'storage-v2.js'
+    s=path.read_text(encoding='utf-8')
+    s=replace_once(s,'const store={','''// Version the derived catalogue independently. Only touch the index and schema marker.
+ const markerKey='android-catalog-schema';
+ const schema=(await read('meta',markerKey))?.value||0;
+ if(schema<2){
+  const rows=await read('courses');
+  await write(['index'],tx=>{
+   const idx=tx.objectStore('index');idx.clear();
+   for(const r of rows)idx.put(summary(r.lesson,r.position));
+   tx.objectStore('meta').put({key:markerKey,value:2});
+  });
+ }
+ let summaryCache=null;
+ const store={''')
+    s=replace_once(s,"return (await read('index')).sort((a,b)=>a.position-b.position)", '''if(!summaryCache||summaryCache.rev!==revision){
+    const rev=revision,rows=(await read('index')).sort((a,b)=>a.position-b.position);
+    summaryCache={rev,rows};
+   }
+   return summaryCache.rows.slice()''')
+    path.write_text(s,encoding='utf-8')
+
 def prepare(repo, output):
     root=Path(repo).resolve(); out=Path(output).resolve()/"www"
     if out==root or root in out.parents and out.parts[:len(root.parts)+1]!=(*root.parts,"android"):
@@ -61,7 +93,7 @@ def prepare(repo, output):
     csp="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' data: blob: https:; worker-src 'self' blob:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'"
     index=replace_once(index,'<meta charset="utf-8">','<meta charset="utf-8">\n  <meta http-equiv="Content-Security-Policy" content="'+csp+'">')
     index=re.sub(r'<link rel="manifest"[^>]*>','',index)
-    index=index.replace('LinguaDesk · v2.4.1','LinguaDesk Android · 1.0.0 RC26')
+    index=index.replace('LinguaDesk · v2.4.1','LinguaDesk Android · 1.0.0 RC31')
     index=replace_once(index,'<button class="btn secondary" id="voice-reset" type="button">恢复默认</button>','<button class="btn secondary" id="voice-reset" type="button">恢复默认</button><button class="btn secondary" id="voice-native-settings" type="button">系统语音包设置</button>')
     index=replace_once(index,'<p id="voice-status"','<fieldset id="voice-model-panel" hidden><legend id="voice-model-title">离线神经语音</legend><p id="voice-model-status" class="small muted" role="status">正在检查模型…</p><div class="row wrap"><button class="btn secondary" id="voice-model-install" type="button">安装原生模型</button><button class="btn secondary" id="voice-model-remove" type="button" hidden>删除模型</button></div><p class="small muted">下载后实时离线合成；不保存朗读音频。</p><p id="voicevox-credit" class="small muted" hidden>VOICEVOX:青山龍星 / VOICEVOX:麒ヶ島宗麟 · 个人使用；遵守各角色利用规约。<a href="https://github.com/VOICEVOX/voicevox_vvm/blob/0.16.4/README.md">完整使用条款</a></p></fieldset><p id="voice-status"')
     index=index.replace('>进入系统全屏</button>',' disabled>Android 原生全屏</button>')
@@ -77,6 +109,12 @@ def prepare(repo, output):
     index=replace_once(index,'<label class="theme-click-sound">',(glass_dir/"glass-custom-rc19.html").read_text(encoding="utf-8")+'<label class="theme-click-sound">')
     index=replace_once(index,'</head>','<link rel="stylesheet" href="release-166/css/glass-custom-rc19.css">\n<script type="module" src="release-166/js/glass-custom-rc19.js"></script>\n</head>')
     shutil.copyfile(glass_dir/"glass-custom-rc19.css",out/"release-166/css/glass-custom-rc19.css")
+    shutil.copyfile(root/"android/web/atlas-l5.css",out/"release-166/css/atlas-l5.css")
+    index=replace_once(index,'</head>','<link rel="stylesheet" href="release-166/css/atlas-l5.css"></head>')
+    shutil.copyfile(root/"android/web/review-l3.css",out/"release-166/css/review-l3.css")
+    index=replace_once(index,'</head>','<link rel="stylesheet" href="release-166/css/review-l3.css"></head>')
+    shutil.copyfile(root/"android/web/lookup-l2.css",out/"release-166/css/lookup-l2.css")
+    index=replace_once(index,'</head>','<link rel="stylesheet" href="release-166/css/lookup-l2.css"></head>')
     (out/"index.html").write_text(index,encoding="utf-8")
     # Keep latest ambience and focus features, hand native full screen to Activity.
     file=js/"immersion-global-fullscreen-238.js"
@@ -134,10 +172,13 @@ async function refreshNativeMusic(){
     # Android-only performance overlays; keep all root web sources unchanged.
     for name in ("nav-rail.js","dual-reader-234.js"):
         shutil.copyfile(root/"android/web"/name,js/name)
+    prepare_data(js)
     # Retain existing Drive public APIs/IDs but issue only native GET requests.
     file=js/"drive-v2-204.js"
     t=file.read_text(encoding="utf-8")
     t="import {nativeRpc} from './native-bridge.js';\n"+t
+    t="import {retryRead} from './delta31.js';\n"+t
+    t=replace_once(t,'incompleteSearch,files(id,name,mimeType,parents)&pageSize=100','incompleteSearch,files(id,name,mimeType,parents,modifiedTime,md5Checksum,size)&pageSize=100')
     t=region(t,"export function prepareAuthorization(){","function escapeQuery",'''export function prepareAuthorization(){return Promise.resolve();}
 export async function authorize(clientId,{publicationRead=false}={}){
  if(!publicationRead)throw Error('预览版只支持 Google Drive 只读授权');
@@ -148,10 +189,14 @@ export function disconnect(){session=null;void nativeRpc('disconnect').catch(()=
 async function api(path,options={}){
  if((options.method||'GET').toUpperCase()!=='GET'||path.startsWith('http'))throw Error('Android 预览版不允许写入云端');
  if(!isAuthorized())throw Error('Google 授权已过期，请点手动同步续连');
- try{return await nativeRpc('driveGet',{path});}catch(err){if(String(err.message).includes('授权'))session=null;throw err;}
+ const owner=session;try{return await retryRead(()=>{if(owner!==session||!isAuthorized())throw Error('读取会话已变更');return nativeRpc('driveGet',{path})});}catch(err){if(String(err.message).includes('授权'))session=null;throw err;}
 }
 ''')
     file.write_text(t,encoding="utf-8")
+    prepare_app(root,js)
+    print("Generated Android assets:",out)
+
+def prepare_app(root,js):
     file=js/"app-release234.js"
     t=file.read_text(encoding="utf-8")
     t=replace_once(t,"import {speakVoice,bindVoiceSettings} from './voice-settings-233.js';","import {speakVoice,bindVoiceSettings,prewarmPiper} from './voice-settings-233.js';")
@@ -167,22 +212,37 @@ function badge(lang,other=''){''')
     t=region(t,"function currentSettings(){","function canAutoSync","function currentSettings(){return {clientId:'android-native',publicationRead:true};}\n")
     t=replace_once(t,"foreground.markSynced();showSyncResult(","foreground.markSynced();syncTone(true);showSyncResult(")
     t=replace_once(t,"showSyncResult(err.message);toast(err.message);","syncTone(false);showSyncResult(syncError(err));toast(syncError(err));")
+    t=replace_once(t,"async function replaceLocal(next){await store.replaceState(next);await reloadLocal();}", """async function replaceLocal(next,prior){
+ if(prior&&prior.customLessons.length===next.customLessons.length&&prior.customLessons.every((l,i)=>l===next.customLessons[i]||equal(l,next.customLessons[i])))await store.saveProgress(next);
+ else await store.replaceState(next);
+ await reloadLocal();
+}""")
     t=region(t,"async function performSync(){","function mergeStates",'''async function performSync(){
+ for(let attempt=0;attempt<2;attempt++){
+  try{return await syncSnapshot()}
+  catch(err){if(attempt||err.message!=='主档读取期间发生变化')throw err}
+ }
+}
+async function syncSnapshot(){
  if(!connected)throw Error('请先授权');
  const remote=await drive.findData(),baseline=remote,raw=await drive.readData(remote.id),stamp=await drive.getMetadata(remote.id);
- if(baseline.modifiedTime!==stamp.modifiedTime||baseline.size!==stamp.size||baseline.md5Checksum!==stamp.md5Checksum||raw?.app!=='LinguaDesk'||!Array.isArray(raw.state?.customLessons)||!Array.isArray(raw.lessonArchive))throw Error('旧档案变动或结构异常，本次未合并');
+ if(baseline.modifiedTime!==stamp.modifiedTime||baseline.size!==stamp.size||baseline.md5Checksum!==stamp.md5Checksum)throw Error('主档读取期间发生变化');
+ if(raw?.app!=='LinguaDesk'||!Array.isArray(raw.state?.customLessons)||!Array.isArray(raw.lessonArchive))throw Error('旧档案变动或结构异常，本次未合并');
  const local=await store.fullState(),cloud=normalizeState(raw.state);for(const l of cloud.customLessons)checkConflict(local.customLessons,l);
  let merged=mergeStates(local,cloud);if((local.updatedAt||0)<=(cloud.updatedAt||0))merged.settings=cloud.settings;
  merged.updatedAt=Math.max(local.updatedAt||0,cloud.updatedAt||0);
  // Only separately authorized, validated progress can upload to the fixed archive.
- if(await nativeRpc('progressWriteStatus')){
-  const result=await nativeRpc('progressSyncWrite',{includeState:true,progress:JSON.stringify(sandboxPayload(merged))});
+ if(!await nativeRpc('progressWriteStatus'))productionProgressStatus='not-authorized';
+ else if(matchesSnapshot(raw,merged,stamp))productionProgressStatus='already';
+ else{
+  const result=await submitProgress({includeState:true,progress:JSON.stringify(sandboxPayload(merged))});
   productionProgressStatus=result.uploaded?'synced':'already';
   const verified=result.verifiedState;
   if(!Array.isArray(verified?.customLessons))throw Error('进度上传后主档读取异常；保留本机');
+  for(const l of verified.customLessons)checkConflict(merged.customLessons,l);
   merged=mergeStates(merged,normalizeState(verified));
- }else productionProgressStatus='not-authorized';
- await replaceLocal(merged);
+ }
+ if(local.customLessons.length===merged.customLessons.length)await replaceLocal(merged,local);else await replaceLocal(merged);
  const added=await pullPublished();if(!recentRows(recentBatch,lessons()).length)await initRecent();
  syncMeta={id:remote.id,lastSync:Date.now(),lastLocalStamp:state.updatedAt,lastRemoteStamp:raw.state.updatedAt||0};localStorage.setItem(SYNC_KEY,JSON.stringify(syncMeta));return added;
 }
@@ -200,11 +260,70 @@ function badge(lang,other=''){''')
     t=replace_once(t,"function bind(){document.addEventListener('click',async event=>{const t=event.target.closest('button,[data-flip]');if(!t)return;","function bind(){document.addEventListener('click',async event=>{const t=event.target.closest('button,[data-flip]');if(!t)return;if(t.dataset.androidAction){await androidAction(t);return;}")
     t=replace_once(t,"if('serviceWorker' in navigator&&location.protocol==='https:')","if(false&&'serviceWorker' in navigator&&location.protocol==='https:')")
     t=replace_once(t,"bind();render();foreground.start();","bind();nativeWidgetReady=true;render();foreground.start();installAndroidBridge();")
+    t=replace_once(t,'updateBadge();}catch(err){console.error(\'LinguaDesk page render failed:\',err);','updateBadge();try{lookup.mount(content,page,activeLesson)}catch(error){console.warn("Lookup unavailable",error)}}catch(err){console.error(\'LinguaDesk page render failed:\',err);')
+    t=replace_once(t,'function navigate(where){', '''import {createLookup} from './lookup-l2.js';
+let lookupSaving=false;
+const lookup=createLookup({
+ catalog:()=>({version:catalogRows,visible:lessons()}),
+ current:()=>({id:lessonId,view:document.querySelector('#content .lessonview'),lesson:activeLesson}),
+ load:id=>store.getCourse(id),navigate:openLesson,name:langName,notify:toast,say:speech,has:isSaved,
+ busy:()=>syncBusy||importing||answerSaving||lookupSaving,
+ async add(lang,term,meaning,detail){
+  if(syncBusy||importing||answerSaving||lookupSaving)throw Error('busy');
+  if(isSaved(lang,term))return;
+  lookupSaving=true;
+  try{state.flashcards.push(makeCard(lang,term,meaning,detail));await save()}
+  finally{lookupSaving=false}
+ }
+});
+function navigate(where){''')
+    # Replace the two-button legacy scheduler in the Android copy only.
+    t=region(t,'function cards(){','const DATA_TABS=',(root/'android/web/review-ui-l3.js').read_text(encoding='utf-8')+'\n')
+    t=replace_once(t,'${latestCourses()}','${reviewHome()}${latestCourses()}')
+    t=replace_once(t,'待复习单词卡','到期复习卡')
+    t=replace_once(t,'if(t.dataset.androidAction){','if(t.dataset.ld3){await reviewAction(t);return;}if(t.dataset.androidAction){')
+    t=region(t,'if(t.dataset.review){','if(t.dataset.export){','\n')
+    t=replace_once(t,"if(t.id==='foreground-sync'){","if(t.id==='ld3-budget'){try{review.setMinutes(Number(t.value));render()}catch{toast('新卡预算未保存')}return}if(t.id==='foreground-sync'){")
+    t=replace_once(t,'activeLesson=l;render();if(l)prewarmPiper','activeLesson=l;const retry=prepareRetry(l);render();if(retry)requestAnimationFrame(focusRetry);if(l)prewarmPiper')
+    t=replace_once(t,"if(l)prewarmPiper(l.lang);if(!l)toast","if(l)setTimeout(()=>{if(activeLesson===l&&!document.hidden)prewarmPiper(l.lang)},350);if(!l)toast")
+    t=replace_once(t,'if(retakeQuiz){quizResults[activeQuizIndex]=r.correct;render();return;}', '''review.recordError(state,l,activeQuizIndex,q,quizInput,r.correct);
+ if(retakeQuiz){
+  answerSaving=true;
+  try{await save();quizResults[activeQuizIndex]=r.correct;render();requestAnimationFrame(focusRetry)}
+  finally{answerSaving=false}
+  return;
+ }''')
+    t=replace_once(t,'${passed[i]&&count<items.length?', '''${result&&!result.correct?'<div class="controlrow"><button class="btn secondary" data-ld3="errors">已记入错题本 · 查看</button></div>':''}${passed[i]&&count<items.length?''')
+    t=replace_once(t,'if(completed)toast(', 'if(!completed)requestAnimationFrame(focusRetry);if(completed)toast(')
+    t=replace_once(t,'catalogRows=await store.summaries();\n // Recover', r'''catalogRows=await store.summaries();
+ state.flashcards=state.flashcards.map(c=>review.replay(c));
+ // Recover unresolved wrong answers from legacy versions, including single-question aliases.
+ let recoveredError=false;
+ const known=new Set(catalogRows.map(l=>l.id));
+ for(const [key,a] of Object.entries(state.answers)){
+  if(a?.correct!==false)continue;
+  const match=/^(.*)::(\d+)$/.exec(key),id=match?match[1]:key,i=match?Number(match[2]):0;
+  if(!known.has(id)||state.reviewErrors?.[id+'::'+i]||(!match&&state.answers[id+'::0']))continue;
+  const lesson=await store.getCourse(id),question=lesson&&quizItems(lesson)[i];
+  if(question){review.recordError(state,lesson,i,question,a.answer,false,a.updatedAt||0);recoveredError=true}
+ }
+ // Recover''')
+    t=replace_once(t,'let recovered=false;for(const row of catalogRows)','let recovered=recoveredError;for(const row of catalogRows)')
+    t=replace_once(t,'if(!prev||(card.lastReviewed||0)>=(prev.lastReviewed||0))cards.set(card.id,card)', '''const winner=!prev||(card.lastReviewed||0)>=(prev.lastReviewed||0)?card:prev;cards.set(card.id,card.fsrs6||prev?.fsrs6?review.mergeReview(prev,card,winner):winner)''')
+    t=replace_once(t,'merged.flashcards=Array.from(cards.values());','merged.flashcards=Array.from(cards.values());if(local.reviewErrors)merged.reviewErrors=local.reviewErrors;else delete merged.reviewErrors;')
+    t=replace_once(t,'function createBackNavigation(','''import {createAtlas} from './atlas-l5.js';
+const atlas=createAtlas({
+ rows:lessons,state:()=>state,load:id=>store.getCourse(id),
+ busy:()=>syncBusy||importing||answerSaving||lookupSaving||extraActionBusy,
+ jump:target=>lookup.go(target),toast
+});
+function createBackNavigation(''')
+    t=replace_once(t,'lookup.mount(content,page,activeLesson)','lookup.mount(content,page,activeLesson);atlas.mount(content,page,activeLesson)')
     t=(root/"android/web/extras-inline.js").read_text(encoding="utf-8")+"\n"+t
     t+="""
 function installAndroidBridge(){
  window.LinguaAndroidOpen=id=>{if(!id){navigate('home');return}if(lessons().some(l=>l.id===id))openLesson(id);else{navigate('library');toast('课程尚未同步，请先同步或导入。')}};
- window.LinguaAndroidBack=()=>{const dialogs=document.querySelectorAll('dialog[open]');if(dialogs.length){dialogs[dialogs.length-1].close();return true}if(window.LinguaImmersion?.get().focus){window.LinguaImmersion.setFocus(false);return true}if(page==='lesson'){navigate('library');return true}if(page!=='home'){navigate('home');return true}return false};
+ window.LinguaAndroidBack=()=>{const dialogs=document.querySelectorAll('dialog[open]');if(dialogs.length){dialogs[dialogs.length-1].close();return true}if(page==='lesson'&&lookup.back())return true;if(window.LinguaImmersion?.get().focus){window.LinguaImmersion.setFocus(false);return true}if(page==='lesson'){navigate('library');return true}if(page!=='home'){navigate('home');return true}return false};
  new MutationObserver(()=>publishNativeWidget()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-mode']});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')publishNativeWidget()});
  setInterval(publishNativeWidget,60000);
@@ -214,7 +333,6 @@ function installAndroidBridge(){
 }
 """
     file.write_text(t,encoding="utf-8")
-    print("Generated Android assets:",out)
 
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--repo",required=True);p.add_argument("--output",required=True)

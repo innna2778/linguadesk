@@ -18,10 +18,25 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Prepare audio build dependencies
         run: |
           python3 -m pip install numpy scipy imageio-ffmpeg pillow playwright
           if ! ffmpeg -hide_banner -filters 2>/dev/null | grep -F ' rubberband ' >/dev/null; then sudo apt-get update && sudo apt-get install -y ffmpeg; fi
+      - name: Android offline dashboard and synchronization regressions
+        run: |
+          mkdir -p "$RUNNER_TEMP/ld-bin"
+          ln -s "$(command -v google-chrome)" "$RUNNER_TEMP/ld-bin/chromium"
+          export PATH="$RUNNER_TEMP/ld-bin:$PATH"
+          node android/tests/delta31.test.mjs
+          node android/tests/study-l5.test.mjs
+          node android/tests/review-l3.test.mjs
+          python3 android/tests/atlas-l5.py
+          python3 android/tests/lookup-l2.py
+          python3 android/tests/review-l3.py
+          node android/tests/sync-l1.mjs
       - name: Verify RC19/RC20 glass customization and vertical reading (real Chromium)
         run: |
           python3 android/tools/prepare_web.py --repo . --output /tmp/ld-android-assets
@@ -115,18 +130,18 @@ jobs:
           test "$actual_sha1" = "$pinned_sha1"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" > "$RUNNER_TEMP/ld-package.txt"
           grep -q "^package: name='com.linguadesk' " "$RUNNER_TEMP/ld-package.txt"
-          grep -q "versionCode='32' versionName='1.0.0-rc.30'" "$RUNNER_TEMP/ld-package.txt"
+          grep -q "versionCode='33' versionName='1.0.0-rc.31'" "$RUNNER_TEMP/ld-package.txt"
           printf 'Verified release package com.linguadesk and matching SHA-256: %s\n' "$actual"
-          cp "$APK" "$RUNNER_TEMP/LinguaDesk-Android-1.0.0-rc.30.apk"
-          (cd "$RUNNER_TEMP"; sha256sum LinguaDesk-Android-1.0.0-rc.30.apk > LinguaDesk-Android-1.0.0-rc.30.apk.sha256)
+          cp "$APK" "$RUNNER_TEMP/LinguaDesk-Android-1.0.0-rc.31.apk"
+          (cd "$RUNNER_TEMP"; sha256sum LinguaDesk-Android-1.0.0-rc.31.apk > LinguaDesk-Android-1.0.0-rc.31.apk.sha256)
       - name: Upload verified signed candidate
         if: github.ref == 'refs/heads/android/rc8-performance'
         uses: actions/upload-artifact@v4
         with:
           name: linguadesk-android-fixed-signed-rc
           path: |
-            ${{ runner.temp }}/LinguaDesk-Android-1.0.0-rc.30.apk
-            ${{ runner.temp }}/LinguaDesk-Android-1.0.0-rc.30.apk.sha256
+            ${{ runner.temp }}/LinguaDesk-Android-1.0.0-rc.31.apk
+            ${{ runner.temp }}/LinguaDesk-Android-1.0.0-rc.31.apk.sha256
           if-no-files-found: error
 
 

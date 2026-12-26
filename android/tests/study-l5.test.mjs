@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import {dayKey,aggregate,makeClock,prerequisite,concepts,needsMatrix} from '../web/study-l5.mjs';
+import {recordError} from '../web/review-l3.mjs';
+process.env.TZ='Asia/Shanghai';
+const midnight=+new Date(2026,11,26),min=60000,h=60*min;
+const state={flashcards:[{id:'c',fsrs6:{events:[{id:'x',at:midnight},{id:'x',at:midnight}]}}],
+ completed:{a:midnight+7*h},reviewErrors:{old:{at:midnight-1,count:12}}};
+for(const t of [midnight-1,midnight])recordError(state,{id:'a'},1,{prompt:'x',answer:'y'},'z',false,t);
+const a={start:midnight-min,end:midnight+min};
+const spans=[a,a,{start:midnight,end:midnight+2*min},{start:midnight+7*h-min,end:midnight+7*h+min}];
+const now=midnight+8*h;
+const zero=aggregate(spans,state,0,now),seven=aggregate(spans,state,7,now);
+assert.equal(dayKey(midnight,7),'2026-12-25');
+assert.equal(dayKey(midnight+7*h,7),'2026-12-26');
+assert.equal(zero.days.get('2026-12-25').ms,min);
+assert.equal(zero.days.get('2026-12-26').ms,4*min);
+assert.equal(seven.days.get('2026-12-25').ms,4*min);
+assert.equal(seven.days.get('2026-12-26').ms,min);
+assert.equal(seven.hours.reduce((a,b)=>a+b,0),5*min);
+assert.equal(seven.days.get('2026-12-25').reviews,1);
+assert.equal(seven.days.get('2026-12-25').errors,3);
+assert.equal(seven.days.get('2026-12-26').completed,1);
+const log=new Map(),clock=makeClock(s=>log.set(s.id,s));
+clock.set(true,midnight);clock.set(true,midnight+2000);
+for(let i=1;i<=8;i++)clock.tick(midnight+i*15000);
+clock.touch(midnight+140000);clock.set(false,midnight+145000);clock.touch(midnight+150000);
+clock.set(true,midnight+200000);clock.tick(midnight+400000);
+assert.equal([...log.values()].reduce((n,s)=>n+s.end-s.start,0),95000);
+const ai={id:'a',lang:'ai',title:'注意力机制',vocab:[{term:'向量'},{term:'向量'}]};
+const math={id:'b',lang:'math',title:'线性代数',sourceContent:'矩阵乘法示例'};
+assert(needsMatrix(ai));assert.deepEqual(concepts(ai),['向量','注意力']);
+assert.equal((await prerequisite([ai,math],async()=>math)).id,'b');
+assert.equal(await prerequisite([ai,math],async()=>({...math,sourceContent:'标量'})),null);
+process.env.TZ='America/New_York';
+for(const [month,day,total] of [[2,8,23],[10,1,25]]){
+ const start=+new Date(2026,month,day),end=+new Date(2026,month,day+1);
+ const result=aggregate([{start,end}],{},0,end);
+ assert.equal(result.days.get(dayKey(start)).ms,total*h);
+ assert.equal(result.days.size,1);
+}
+console.log('PASS local midnight, 07:00, overlap, review/error totals, DST, idle, pause, revisions');

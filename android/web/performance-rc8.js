@@ -9,7 +9,7 @@
    prev=now;if(!started)started=now;
    if(now-started>=1000&&samples.length){
     const sorted=[...samples].sort((a,b)=>a-b),mean=samples.reduce((a,b)=>a+b,0)/samples.length;
-    hud.textContent=(1000/mean).toFixed(1)+' FPS (rAF)\nP95 '+sorted[Math.ceil(sorted.length*.95)-1].toFixed(1)+' ms · '+samples.filter(x=>x>25).length+' >25ms\nGPU 加速: '+hardware;
+    hud.textContent=(1000/mean).toFixed(1)+' FPS (rAF)\nP95 '+sorted[Math.ceil(sorted.length*.95)-1].toFixed(1)+' ms · '+samples.filter(x=>x>25).length+' >25ms\n硬件加速 '+hardware+' · JS 堆 '+(performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576)+' MiB':'不可用')+'\nDOM '+document.getElementsByTagName('*').length+' · 像素比 '+devicePixelRatio;
     samples=[];started=now;
    }
    raf=requestAnimationFrame(step)
