@@ -71,7 +71,11 @@ class NativeDrive {
         require(value.isNotBlank()) { "缺少学习进度写入授权" }
         val readAccess=token ?: error("请先完成 Google Drive 课程读取授权")
         // Never trust a cached email or a nullable GoogleSignInAccount hint.
-        verifySameDriveUser(driveAboutUser(readAccess),driveAboutUser(value))
+        val readUser=java.util.concurrent.FutureTask<String> { driveAboutUser(readAccess) }
+        Thread(readUser,"DriveReadIdentity").start()
+        val writeUser=driveAboutUser(value)
+        val reader=try { readUser.get() } catch(e:java.util.concurrent.ExecutionException) { throw (e.cause ?: e) }
+        verifySameDriveUser(reader,writeUser)
         progressWriteToken=value
     }
     fun canWriteProgress():Boolean = !progressWriteToken.isNullOrBlank()
@@ -141,7 +145,7 @@ class NativeDrive {
      * publisher indexes and user settings are never accepted from the phone upload.
      * A verified Drive copy is created before every patch.
      */
-    @Synchronized fun syncProgress(progressRaw:String):JSONObject {
+    @Synchronized fun syncProgress(progressRaw:String,includeState:Boolean=false):JSONObject {
         val access=progressWriteToken ?: error("请先明确授权学习进度上传")
         val offered=SandboxProgress.parse(progressRaw)
         fun request(path:String,method:String="GET",content:String?=null):String {
@@ -191,8 +195,6 @@ class NativeDrive {
         require(original.optString("app")=="LinguaDesk" && original.optInt("schemaVersion")==1)
         val originalState=original.getJSONObject("state")
         require(originalState.optJSONArray("customLessons")!=null && original.optJSONArray("lessonArchive")!=null)
-        val originalMetadata=JSONObject(request(metaUrl))
-        require(originalMetadata.optString("name")==DATA_NAME && originalMetadata.optString("id")==CANONICAL)
         val progress=JSONObject().put("version",1)
             .put("updatedAt",originalState.optLong("updatedAt").coerceAtLeast(0L))
             .put("completed",originalState.optJSONObject("completed") ?: JSONObject())
@@ -205,7 +207,7 @@ class NativeDrive {
                 .put("answers",p.getJSONObject("answers"))
                 .put("flashcards",p.getJSONArray("flashcards")))
         val changed=substantive(merged)!=substantive(prior)
-        if(!changed) return JSONObject().put("uploaded",false).put("alreadyCurrent",true)
+        if(!changed) return JSONObject().put("uploaded",false).put("alreadyCurrent",true).apply { if(includeState) put("verifiedState",originalState) }
             .put("completed",prior.getJSONObject("completed").length())
         // Never advance only a timestamp, and never downgrade course/quiz state.
         val draftState=JSONObject(originalState.toString())
@@ -214,6 +216,8 @@ class NativeDrive {
             .put("flashcards",merged.getJSONArray("flashcards"))
             .put("updatedAt",maxOf(System.currentTimeMillis(),originalState.optLong("updatedAt")))
         val next=JSONObject(original.toString()).put("state",draftState)
+        val originalMetadata=JSONObject(request(metaUrl))
+        require(originalMetadata.optString("name")==DATA_NAME && originalMetadata.optString("id")==CANONICAL)
         val parents=originalMetadata.getJSONArray("parents")
         require(parents.length()==1 && parents.getString(0).isNotBlank())
         val backupName="linguadesk-data.backup-before-progress-"+System.currentTimeMillis()+".json"
@@ -239,7 +243,7 @@ class NativeDrive {
             SandboxProgress.stable(originalState.getJSONArray("customLessons"))
             && SandboxProgress.stable(checked.getJSONArray("lessonArchive"))==
             SandboxProgress.stable(original.getJSONArray("lessonArchive")))
-        return JSONObject().put("uploaded",true).put("backupId",backupId)
+        return JSONObject().put("uploaded",true).put("backupId",backupId).apply { if(includeState) put("verifiedState",checked.getJSONObject("state")) }
             .put("completed",merged.getJSONObject("completed").length())
             .put("answers",merged.getJSONObject("answers").length())
             .put("flashcards",merged.getJSONArray("flashcards").length())

@@ -165,20 +165,22 @@ function badge(lang,other=''){''')
     t=region(t,"<div class=\"notice small\">只有在你部署到 HTTPS 网页","<hr class=\"divide\"><div class=\"controlrow\"",'''<div class="notice small">Android 默认只读拉取课程与主档；如需上传领先的学习进度，可在下方单独授权进度合并。课程正文不参与写入。</div>''')
     t=t.replace("默认使用 drive.file 最小文件权限；跨应用新课读取可选择额外只读权限。多设备冲突时先选择保留哪一版，不会静默覆盖。","生产主档只读；冲突时停止合并，不会覆盖云端。")
     t=region(t,"function currentSettings(){","function canAutoSync","function currentSettings(){return {clientId:'android-native',publicationRead:true};}\n")
+    t=replace_once(t,"foreground.markSynced();showSyncResult(","foreground.markSynced();syncTone(true);showSyncResult(")
+    t=replace_once(t,"showSyncResult(err.message);toast(err.message);","syncTone(false);showSyncResult(syncError(err));toast(syncError(err));")
     t=region(t,"async function performSync(){","function mergeStates",'''async function performSync(){
  if(!connected)throw Error('请先授权');
- const remote=await drive.findData(),baseline=await drive.getMetadata(remote.id),raw=await drive.readData(remote.id),stamp=await drive.getMetadata(remote.id);
+ const remote=await drive.findData(),baseline=remote,raw=await drive.readData(remote.id),stamp=await drive.getMetadata(remote.id);
  if(baseline.modifiedTime!==stamp.modifiedTime||baseline.size!==stamp.size||baseline.md5Checksum!==stamp.md5Checksum||raw?.app!=='LinguaDesk'||!Array.isArray(raw.state?.customLessons)||!Array.isArray(raw.lessonArchive))throw Error('旧档案变动或结构异常，本次未合并');
  const local=await store.fullState(),cloud=normalizeState(raw.state);for(const l of cloud.customLessons)checkConflict(local.customLessons,l);
  let merged=mergeStates(local,cloud);if((local.updatedAt||0)<=(cloud.updatedAt||0))merged.settings=cloud.settings;
  merged.updatedAt=Math.max(local.updatedAt||0,cloud.updatedAt||0);
  // Only separately authorized, validated progress can upload to the fixed archive.
  if(await nativeRpc('progressWriteStatus')){
-  const result=await nativeRpc('progressSyncWrite',{progress:JSON.stringify(sandboxPayload(merged))});
+  const result=await nativeRpc('progressSyncWrite',{includeState:true,progress:JSON.stringify(sandboxPayload(merged))});
   productionProgressStatus=result.uploaded?'synced':'already';
-  const verified=await drive.readData(remote.id);
-  if(verified?.app!=='LinguaDesk'||!Array.isArray(verified.state?.customLessons))throw Error('进度上传后主档读取异常；保留本机');
-  merged=mergeStates(merged,normalizeState(verified.state));
+  const verified=result.verifiedState;
+  if(!Array.isArray(verified?.customLessons))throw Error('进度上传后主档读取异常；保留本机');
+  merged=mergeStates(merged,normalizeState(verified));
  }else productionProgressStatus='not-authorized';
  await replaceLocal(merged);
  const added=await pullPublished();if(!recentRows(recentBatch,lessons()).length)await initRecent();

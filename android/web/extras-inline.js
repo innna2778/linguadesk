@@ -47,6 +47,8 @@ async function refreshAndroidExtras(){
   if(sandboxStatus.enabled){await offerSandboxProgress();await applySandboxProgress();renderAndroidStatus();}
  }catch(err){console.warn('Android extra status unavailable');}finally{extrasRunning=false;}
 }
+function syncTone(success){void nativeRpc('syncTone',{success}).catch(()=>{});}
+function syncError(err){return /Unable to resolve host|UnknownHostException/i.test(err.message)?'无法解析 Google Drive 域名，请检查网络或 DNS。恢复连接后请重新同步以确认进度。':err.message;}
 async function androidAction(t){
  if(extraActionBusy||syncBusy||importing){toast('请等待本次数据操作完成');return;}
  extraActionBusy=true;t.disabled=true;
@@ -57,7 +59,7 @@ async function androidAction(t){
    const local=await store.progress();
    const result=await nativeRpc('progressSyncWrite',{progress:JSON.stringify(sandboxPayload(local))});
    productionProgressStatus=result.uploaded?'synced':'already';
-   toast(result.uploaded?'领先学习进度已合并上传并回读验证':'云端已包含本机有效学习进度');
+   syncTone(true);toast(result.uploaded?'领先学习进度已合并上传并回读验证':'云端已包含本机有效学习进度');
   }else if(action==='enable'){
    sandboxStatus=await nativeRpc('sandboxEnable');lastSandboxOffer='';await offerSandboxProgress();await nativeRpc('sandboxNow');toast('已启用隔离测试同步');
   }else if(action==='disable'){
@@ -68,6 +70,6 @@ async function androidAction(t){
    const time=document.getElementById('android-reminder-time')?.value||reminderStatus.time||'15:00';
    reminderStatus=await nativeRpc('reminderConfigure',{enabled:action==='reminder-on',time});toast(reminderStatus.enabled?'系统学习提醒已开启':'系统学习提醒已关闭');
   }
- }catch(err){toast(err.message);}
+ }catch(err){if(t.dataset.androidAction==='progress-write')syncTone(false);toast(syncError(err));}
  finally{extraActionBusy=false;t.disabled=false;renderAndroidStatus();void refreshAndroidExtras();}
 }
