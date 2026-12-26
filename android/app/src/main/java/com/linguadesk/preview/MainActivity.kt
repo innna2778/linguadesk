@@ -260,6 +260,16 @@ class MainActivity : ComponentActivity() {
             try{reply.postMessage(JSONObject().put("id",id).put("ok",ok).put("value",value?:JSONObject.NULL).put("error",error?:JSONObject.NULL).toString())}catch(_:Exception){}
         }
         when(req.optString("method")){
+            "syncTone" -> {
+                val success=args.optBoolean("success")
+                runCatching {
+                    val tone=android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC,55)
+                    val handler=android.os.Handler(android.os.Looper.getMainLooper())
+                    handler.postDelayed({ tone.release() },1000L)
+                    tone.startTone(if(success) android.media.ToneGenerator.TONE_PROP_ACK else android.media.ToneGenerator.TONE_PROP_NACK, 650)
+                }
+                respond(true,true)
+            }
             "musicSet" -> try{ThemeMusicService.configure(this,args);respond(true,true)}catch(_:Exception){respond(false,error="原生音乐暂不可用，请返回学习台后重试")}
             "musicStatus" -> respond(true,ThemeMusicService.state())
             "ttsVoices" -> nativeSpeech.info { respond(true,it) }
@@ -319,7 +329,7 @@ class MainActivity : ComponentActivity() {
             "progressSyncWrite" -> {
                 val raw=args.optString("progress")
                 io.execute {
-                    try { val result=drive.syncProgress(raw);runOnUiThread{respond(true,result)} }
+                    try { val result=drive.syncProgress(raw,args.optBoolean("includeState"));runOnUiThread{respond(true,result)} }
                     catch(e:Exception){runOnUiThread{respond(false,error=e.message?.take(180) ?: "进度上传失败，本机学习记录未修改")}}
                 }
             }

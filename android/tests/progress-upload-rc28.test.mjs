@@ -27,7 +27,7 @@ assert.match(drive,/上传后完整回读不一致/);
 assert.match(activity,/"authorizeProgressWrite"/);
 assert.match(activity,/"progressSyncWrite"/);
 assert.match(drive,/\/about\?fields=user\(permissionId\)/);
-assert.match(drive,/verifySameDriveUser\(driveAboutUser\(readAccess\),driveAboutUser\(value\)\)/);
+assert.match(drive,/driveAboutUser\(readAccess\)[\s\S]*driveAboutUser\(value\)[\s\S]*verifySameDriveUser\(reader,writeUser\)/);
 assert.doesNotMatch(drive,/account==readAccount/);
 assert.match(activity,/drive\.connectProgressWrite\(token\)/);
 assert.match(activity,/runOnUiThread \{ finishAuth\(true,/);
