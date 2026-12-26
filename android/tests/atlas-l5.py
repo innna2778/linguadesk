@@ -84,6 +84,13 @@ with sync_playwright() as pw:
 
         click('知识星图')
         page.wait_for_selector('.s5-node')
+        def glass():
+            return loc('#ld-atlas').evaluate("""a=>{
+                const frost=getComputedStyle(a,'::after'), style=getComputedStyle(a);
+                return [frost.backdropFilter,style.borderRadius,style.getPropertyValue('--tone')];
+            }""")
+        skin=glass()
+        assert 'blur(' in skin[0] and skin[1]!='0px'
         assert loc('.s5-node i').count()==8
         assert loc('.s5-space polyline').count()==7
         skies=page.evaluate("""()=>{
@@ -138,6 +145,7 @@ with sync_playwright() as pw:
         assert not loc('[data-l5=prereq]').count()
         click('学习统计')
         page.wait_for_selector('.s5-heat')
+        assert glass()==skin
         assert loc('.s5-heat button').count()==28
         assert loc('.s5-kpi strong').nth(2).inner_text()=='1 次'
         assert loc('.s5-kpi strong').first.inner_text()!='0 秒'
