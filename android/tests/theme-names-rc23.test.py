@@ -1,4 +1,4 @@
-"""Verify the nine display names agree, while the stored theme IDs stay stable."""
+"""Verify the ten display names agree, while the stored theme IDs stay stable."""
 from pathlib import Path
 import re
 import sys
@@ -13,7 +13,8 @@ EXPECTED = {
     "golden-autumn": "秋日暖阳",
     "lunar-surface": "月面静默",
     "christmas-eve": "雪夜星愿",
-    "starry-universe": "星海巡游"
+    "starry-universe": "星海巡游",
+    "holy-light-temple": "圣光神殿"
 }
 class Buttons(HTMLParser):
     def __init__(self):
@@ -47,4 +48,4 @@ assert "const names=[" + ",".join("'" + n + "'" for n in EXPECTED.values()) + "]
 assert "const themes=[" + ",".join("'" + n + "'" for n in EXPECTED) + "];" in glass
 assert "linguadesk-appearance-v1" in themes
 assert "linguadesk-android-glass-v1" in glass
-print("PASS: nine consistent theme names and unchanged preference IDs")
+print("PASS: ten consistent theme names and unchanged preference IDs")

@@ -46,6 +46,7 @@ background:#10243be6;color:#fff;border:1px solid #ffffff60;border-radius:8px;fon
 :root[data-theme="lunar-surface"]{--ld-veil-accent:#a0bddd;--ld-veil-secondary:#d4e8ff}
 :root[data-theme="christmas-eve"]{--ld-veil-accent:#b9dafa;--ld-veil-secondary:#f6d7a9}
 :root[data-theme="starry-universe"]{--ld-veil-accent:#9e8bf3;--ld-veil-secondary:#a6d2ff}
+:root[data-theme="holy-light-temple"]{--ld-veil-accent:#deb975;--ld-veil-secondary:#c0dcff}
 #ld-layout-veil{
   position:fixed;inset:0 0 0 62px;z-index:14;overflow:hidden;pointer-events:none;
   contain:strict;will-change:opacity,transform;opacity:0;

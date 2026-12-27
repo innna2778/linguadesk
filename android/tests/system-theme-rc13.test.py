@@ -49,7 +49,7 @@ try:
         assert_mode('dark','dark')
         page.locator('input[name="theme-mode"][value="system"]').check()
         assert_mode('light','system')
-        for choice in ['frutiger','fluent','aero','ancient-forest','volcanic-lava','golden-autumn','lunar-surface','christmas-eve','starry-universe']:
+        for choice in ['frutiger','fluent','aero','ancient-forest','volcanic-lava','golden-autumn','lunar-surface','christmas-eve','starry-universe','holy-light-temple']:
             page.locator('[data-theme-choice="'+choice+'"]').click()
             assert state()['style']==choice
             page.evaluate("LinguaTheme.setSystemMode('dark')")
@@ -61,7 +61,7 @@ try:
             assert dark!=light and 'wallpapers/' in dark and 'wallpapers/' in light,(choice,dark,light)
         page.reload()
         assert_mode('dark','system') # newly injected OS value + persisted preference
-        assert state()['style']=='starry-universe'
+        assert state()['style']=='holy-light-temple'
         assert not errors,errors
         # On a WebView without the document-start facility the media query
         # remains a fallback until native page-finished/ready delivers mode.
@@ -74,6 +74,6 @@ try:
         fallback.evaluate("LinguaTheme.setSystemMode('light')")
         assert fallback.evaluate('document.documentElement.dataset.mode')=='light'
         browser.close()
-    print('PASS: cold start native mode, system radio, nine themes and both wallpapers, manual override, duplicate suppression, media fallback, reload and intact document')
+    print('PASS: cold start native mode, system radio, ten themes and both wallpapers, manual override, duplicate suppression, media fallback, reload and intact document')
 finally:
     fixture.unlink(missing_ok=True)

@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 const TAU=Math.PI*2, fract=x=>x-Math.floor(x), rnd=n=>fract(Math.sin(n*92.73+7.21)*43758.5453);
-const supported=new Set(['frutiger','fluent','ancient-forest','volcanic-lava','golden-autumn','lunar-surface','christmas-eve','starry-universe']);
+const supported=new Set(['frutiger','fluent','ancient-forest','volcanic-lava','golden-autumn','lunar-surface','christmas-eve','starry-universe','holy-light-temple']);
 let active='',sprites=null;
 function surface(w=128,h=128){
  const c=typeof OffscreenCanvas==='function'?new OffscreenCanvas(w,h):Object.assign(document.createElement('canvas'),{width:w,height:h});
@@ -52,6 +52,7 @@ function atlas(id,dark){
  case 'golden-autumn':a.main=maple(dark);a.small=glow('#f7c05c');break;
  case 'lunar-surface':a.main=glint(dark?'#c0e2ff':'#f5f5ff');a.small=glow('#b2d2ef');break;
  case 'christmas-eve':a.main=flake(dark);a.small=glow('#ffd79b');break;
+ case 'holy-light-temple':a.main=glint(dark?'#f5d28a':'#fff0bc');a.small=glow(dark?'#b8d9ff':'#eac27a');break;
  case 'starry-universe':a.main=glint(dark?'#b9a8ff':'#f5e0ff');a.small=glow('#c5d6ff');a.trail=trail('#a5b9ff');break;
  }return a;
 }
@@ -68,7 +69,7 @@ function draw(p,id,now,w,h,dark){
  if(id==='fluent'){
   for(let i=0;i<4;i++){const f=i/4;blit(p,i%2?a.second:a.main,w*(.15+f*.95)+Math.sin(t*.07+i)*w*.11,h*(.17+f*.13)+Math.sin(t*.1+i)*h*.035,Math.min(h*.22,180),dark?.43:.34,-.17+Math.sin(t*.09+i)*.15,2.8)}
  }
- const count=({frutiger:12,fluent:12,'ancient-forest':26,'volcanic-lava':26,'golden-autumn':16,'lunar-surface':12,'christmas-eve':26,'starry-universe':25})[id]+(wide?8:0);
+ const count=({frutiger:12,fluent:12,'ancient-forest':26,'volcanic-lava':26,'golden-autumn':16,'lunar-surface':12,'christmas-eve':26,'starry-universe':25,'holy-light-temple':20})[id]+(wide?8:0);
  for(let i=0;i<count;i++){
   const n=i+1,u=rnd(n*3),v=rnd(n*7),z=rnd(n*11),phase=rnd(n*13)*TAU,tw=.65+.35*Math.sin(t*(.7+z)+phase);
   let x=u*w,y=v*h,sz,alpha,img=a.main,rot=0;
@@ -83,6 +84,7 @@ function draw(p,id,now,w,h,dark){
    y=h*(.25+.72*v);sz=8+z*15;alpha=(dark?.58:.35)*Math.pow(tw,4);if(i%4===0){img=a.small;alpha*=.6}
   }
   else if(id==='christmas-eve'){sz=11+z*23;y=fract(v+t*(.009+z*.016))*(h+2*margin)-margin;x+=Math.sin(t*.43+phase)*(8+z*11);rot=phase+(z-.5)*t*.28;alpha=(dark?.85:.72)*(0.65+z*.35);if(i%6===0){img=a.small;sz*=.68;y=v*h;alpha*=tw;rot=0}}
+  else if(id==='holy-light-temple'){sz=8+z*20;y=h+margin-fract(v+t*(.004+z*.007))*(h+2*margin);x+=Math.sin(t*.18+phase)*(8+z*12);alpha=(dark?.75:.55)*tw*tw;if(i%3===0){img=a.small;sz*=.75}}
   else {y=v*h;sz=9+z*22;alpha=(dark?.82:.56)*tw*tw;if(i%3===0){img=a.small;sz*=.7}}
   blit(p,img,x,y,sz,alpha,rot);
  }

@@ -14,7 +14,7 @@ class Canvas{constructor(w,h){this.width=w;this.height=h;this.c=ctx()}getContext
 const sandbox={OffscreenCanvas:Canvas,Math};vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(path.join(root,'theme-motion-rc12.js'),'utf8'),sandbox);
 const engine=sandbox.LinguaThemeMotionRC12;
-const themes=['frutiger','fluent','ancient-forest','volcanic-lava','golden-autumn','lunar-surface','christmas-eve','starry-universe'];
+const themes=['frutiger','fluent','ancient-forest','volcanic-lava','golden-autumn','lunar-surface','christmas-eve','starry-universe','holy-light-temple'];
 let cases=0;
 for(const t of themes)for(const dark of [false,true]){
  if(t==='frutiger'&&dark)continue;
@@ -23,7 +23,7 @@ for(const t of themes)for(const dark of [false,true]){
  assert(engine.draw(p,t,450,420,900,dark));assert.equal(old,gradients);assert(blits>0&&blits<=40);assert.equal(depth,0);
  blits=0;assert(engine.draw(p,t,1400,840,900,dark));assert.equal(old,gradients);assert(blits>0&&blits<=40);assert.equal(depth,0);cases++;
 }
-assert.equal(cases,15);
+assert.equal(cases,17);
 const source=fs.readFileSync(path.join(root,'immersion-global-fullscreen-238.js'),'utf8');
 const drawSource=source.slice(source.indexOf('function draw(now){'),source.indexOf('function motionUpdate(){'));
 assert(!drawSource.includes('particles.forEach'));assert(!drawSource.includes('shadowBlur'));
@@ -38,4 +38,4 @@ for(const t of [...themes,'aero'])for(const mode of ['light','dark']){
 for(const [obj,key,value] of [[settings,'motion',false],[reduce,'matches',true],[doc,'hidden',true],[dataset,'ldPerfParticles','off']]){
  const old=obj[key];obj[key]=value;calls=[];runtime.last=0;runtime.draw(100);assert.deepEqual(calls,[]);obj[key]=old;
 }
-console.log('PASS: 15 new theme/mode paths + 3 retained effect paths, bounded sprite blits, no per-frame gradients, 30fps and visibility guards');
+console.log('PASS: 17 theme/mode paths + 3 retained effect paths, bounded sprite blits, no per-frame gradients, 30fps and visibility guards');

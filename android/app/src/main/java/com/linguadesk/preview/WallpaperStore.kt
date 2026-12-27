@@ -17,7 +17,7 @@ import java.security.MessageDigest
 /** Non-executable public assets only. No account, lesson, or Drive data enters this policy. */
 internal object WallpaperPolicy {
     private val themes = setOf("frutiger", "fluent", "aero", "ancient-forest", "volcanic-lava",
-        "golden-autumn", "lunar-surface", "christmas-eve", "starry-universe")
+        "golden-autumn", "lunar-surface", "christmas-eve", "starry-universe", "holy-light-temple")
     const val MAX_BYTES = 6 * 1024 * 1024
     const val MAX_MANIFEST_BYTES = 32 * 1024
     const val BASE = "https://raw.githubusercontent.com/innna2778/linguadesk/wallpapers-live/"

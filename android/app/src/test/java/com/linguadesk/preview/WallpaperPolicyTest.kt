@@ -9,6 +9,8 @@ class WallpaperPolicyTest {
     @Test fun keyAndManifestAreStrict() {
         assertTrue(WallpaperPolicy.validKey("aero/light"))
         assertTrue(WallpaperPolicy.validKey("starry-universe/dark"))
+        assertTrue(WallpaperPolicy.validKey("holy-light-temple/light"))
+        assertTrue(WallpaperPolicy.validKey("holy-light-temple/dark"))
         assertFalse(WallpaperPolicy.validKey("../light"))
         assertFalse(WallpaperPolicy.validKey("aero/light/../../"))
         val data = "RIFF0000WEBPdata".toByteArray()

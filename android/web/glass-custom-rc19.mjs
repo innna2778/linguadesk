@@ -1,7 +1,7 @@
 /* Android-only appearance preferences; no lesson store, widget or cloud coupling. */
 const KEY='linguadesk-android-glass-v1';
-const themes=['frutiger','fluent','aero','ancient-forest','volcanic-lava','golden-autumn','lunar-surface','christmas-eve','starry-universe'];
-const names=['绿洲晨露','极光浮梦','晴空海岸','森林秘境','余烬之歌','秋日暖阳','月面静默','雪夜星愿','星海巡游'];
+const themes=['frutiger','fluent','aero','ancient-forest','volcanic-lava','golden-autumn','lunar-surface','christmas-eve','starry-universe','holy-light-temple'];
+const names=['绿洲晨露','极光浮梦','晴空海岸','森林秘境','余烬之歌','秋日暖阳','月面静默','雪夜星愿','星海巡游','圣光神殿'];
 const root=document.documentElement;
 const $=id=>document.getElementById(id);
 const validColor=v=>typeof v==='string'&&/^#[a-f0-9]{6}$/i.test(v);
@@ -85,3 +85,4 @@ function bind(){
   matchMedia('(max-width:700px)').addEventListener('change',()=>{if(!profiles[currentKey()])sync()});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();
+

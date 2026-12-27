@@ -1,7 +1,7 @@
 // Managed wallpaper updates contain only verified, local native image bytes.
 // The web edition never loads this Android-only module.
 import {nativeRpc} from './native-bridge.mjs';
-const themes=new Set(['frutiger','fluent','aero','ancient-forest','volcanic-lava','golden-autumn','lunar-surface','christmas-eve','starry-universe']);
+const themes=new Set(['frutiger','fluent','aero','ancient-forest','volcanic-lava','golden-autumn','lunar-surface','christmas-eve','starry-universe','holy-light-temple']);
 export function wallpaperKey(root){
  const {theme,mode}=root.dataset;
  return themes.has(theme)&&['light','dark'].includes(mode)?theme+'/'+mode:null;

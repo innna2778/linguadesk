@@ -29,7 +29,7 @@ data class StudySnapshot(val date: String, val rows: List<CourseRow>, val theme:
 object WidgetStore {
     private const val PREF = "linguadesk_widget_v1"
     private val idPattern = Regex("[A-Za-z0-9_-]{1,120}")
-    private val themes = setOf("frutiger","fluent","aero","ancient-forest","volcanic-lava","golden-autumn","lunar-surface","christmas-eve","starry-universe")
+    private val themes = setOf("frutiger","fluent","aero","ancient-forest","volcanic-lava","golden-autumn","lunar-surface","christmas-eve","starry-universe","holy-light-temple")
     fun parse(json: String): StudySnapshot {
         require(json.toByteArray().size <= 24_000)
         val o = JSONObject(json)
@@ -103,6 +103,7 @@ object WidgetStore {
         "golden-autumn" -> Palette("#8A693D","#40292D","#FFE29C","🍂")
         "lunar-surface" -> Palette("#5A687B","#1D253D","#E0E8FF","🌙")
         "christmas-eve" -> Palette("#325A57","#181F36","#FFE6AB","🎁")
+        "holy-light-temple" -> Palette("#92753F","#182746","#FFE4A0","🏛️")
         "starry-universe" -> Palette("#55458B","#1A1B43","#DCD1FF","🪐")
         else -> Palette("#24887B","#113955","#A6FFF0","💧")
     }

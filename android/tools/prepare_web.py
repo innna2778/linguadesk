@@ -69,6 +69,9 @@ def prepare(repo, output):
     theme=replace_once(theme,"root.dataset.theme=selected.style;root.dataset.mode=resolvedMode();","if(root.dataset.theme!==selected.style)root.dataset.theme=selected.style;const mode=resolvedMode();if(root.dataset.mode!==mode)root.dataset.mode=mode;")
     theme=replace_once(theme,"  if(media){if(media.addEventListener)media.addEventListener('change',apply);else if(media.addListener)media.addListener(apply);}","  const onMediaChange=()=>{if(!nativeSystemMode&&selected.mode==='system')apply()};\n  if(media){if(media.addEventListener)media.addEventListener('change',onMediaChange);else if(media.addListener)media.addListener(onMediaChange);}")
     theme=replace_once(theme,"  window.LinguaTheme={get:()=>({...selected}),set:","  window.LinguaTheme={get:()=>({...selected}),setSystemMode:(mode)=>{if(!['light','dark'].includes(mode)||nativeSystemMode===mode)return;nativeSystemMode=mode;if(selected.mode==='system')apply();},set:")
+    theme=replace_once(theme,'["starry-universe","星海巡游","星云星环 · 深空银河","#4346a8","#090e2b"]','["starry-universe","星海巡游","星云星环 · 深空银河","#4346a8","#090e2b"],["holy-light-temple","圣光神殿","白金列柱 · 月下圣光","#806126","#182746"]')
+    # Use the existing quiet piano interaction sound; no new audio assets.
+    theme=replace_once(theme,"const chimes={","const chimes={\n 'holy-light-temple':[[523,.036,0,.20],[784,.013,.012,.27],[1046,.006,.024,.22]],")
     theme_file.write_text(theme,encoding="utf-8")
     # RC12: every theme/mode has a local full-resolution fallback.
     shutil.copytree(root/"android/wallpapers-rc12",out/"release-166/assets/wallpapers/rc12")
@@ -93,7 +96,8 @@ def prepare(repo, output):
     csp="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' data: blob: https:; worker-src 'self' blob:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'"
     index=replace_once(index,'<meta charset="utf-8">','<meta charset="utf-8">\n  <meta http-equiv="Content-Security-Policy" content="'+csp+'">')
     index=re.sub(r'<link rel="manifest"[^>]*>','',index)
-    index=index.replace('LinguaDesk · v2.4.1','LinguaDesk Android · 1.0.0 RC33')
+    index=index.replace('LinguaDesk · v2.4.1','LinguaDesk Android · 1.0.0 RC34')
+    index=replace_once(index,'<button type="button" class="theme-option" data-theme-choice="starry-universe" aria-pressed="false"><span class="theme-swatch starry-universe-swatch" aria-hidden="true"></span><strong>星海巡游</strong><small>星云星环 · 深空银河</small></button>','<button type="button" class="theme-option" data-theme-choice="starry-universe" aria-pressed="false"><span class="theme-swatch starry-universe-swatch" aria-hidden="true"></span><strong>星海巡游</strong><small>星云星环 · 深空银河</small></button><button type="button" class="theme-option" data-theme-choice="holy-light-temple" aria-pressed="false"><span class="theme-swatch holy-light-temple-swatch" aria-hidden="true"></span><strong>圣光神殿</strong><small>白金列柱 · 月下圣光</small></button>')
     index=replace_once(index,'<button class="btn secondary" id="voice-reset" type="button">恢复默认</button>','<button class="btn secondary" id="voice-reset" type="button">恢复默认</button><button class="btn secondary" id="voice-native-settings" type="button">系统语音包设置</button>')
     index=replace_once(index,'<p id="voice-status"','<fieldset id="voice-model-panel" hidden><legend id="voice-model-title">离线神经语音</legend><p id="voice-model-status" class="small muted" role="status">正在检查模型…</p><div class="row wrap"><button class="btn secondary" id="voice-model-install" type="button">安装原生模型</button><button class="btn secondary" id="voice-model-remove" type="button" hidden>删除模型</button></div><p class="small muted">下载后实时离线合成；不保存朗读音频。</p><p id="voicevox-credit" class="small muted" hidden>VOICEVOX:青山龍星 / VOICEVOX:麒ヶ島宗麟 · 个人使用；遵守各角色利用规约。<a href="https://github.com/VOICEVOX/voicevox_vvm/blob/0.16.4/README.md">完整使用条款</a></p></fieldset><p id="voice-status"')
     index=index.replace('>进入系统全屏</button>',' disabled>Android 原生全屏</button>')
@@ -119,6 +123,8 @@ def prepare(repo, output):
     # Keep latest ambience and focus features, hand native full screen to Activity.
     file=js/"immersion-global-fullscreen-238.js"
     t=file.read_text(encoding="utf-8")
+    t=replace_once(t,"九套主题均支持环境动效与独立主题音乐。","十套主题均支持环境动效；圣光神殿沿用秋日暖阳配乐。")
+    t=replace_once(t,"const themes={","const themes={\n 'holy-light-temple':{name:'圣光神殿 · 共用秋日暖阳配乐',motion:'缓缓浮升的圣光微尘',hues:['#fff0bc','#f5d28a','#b8d9ff'],filter:1050,tone:0},")
     t=region(t,"function fullscreenAvailable(){","function fullscreenFailed(){","function fullscreenAvailable(){return false;}\nfunction updateFullscreenControl(){const b=$('system-fullscreen');if(b){b.disabled=true;b.textContent='Android 原生全屏';}}\n")
     # Android-only: default-on music with persisted user choice. Do not change the web edition.
     t=replace_once(t,"return {motion:o?.motion!==false,volume:","return {audio:o?.audio!==false,motion:o?.motion!==false,volume:")
@@ -129,7 +135,7 @@ def prepare(repo, output):
     t=region(t,"function level(){","function beginSpeech()", """let musicSequence=0;
 let lastMusicConfig='';
 async function musicRpc(method,args){const {nativeRpc}=await import('./native-bridge.js');return nativeRpc(method,args)}
-function musicConfig(wanted,force=false){return {theme:theme(),edition:settings.edition,volume:settings.volume,wanted,background:settings.background,speaking,force}}
+function musicConfig(wanted,force=false){return {theme:theme()==='holy-light-temple'?'golden-autumn':theme(),edition:settings.edition,volume:settings.volume,wanted,background:settings.background,speaking,force}}
 function gainUpdate(){if(!activeAudio)return;const args=musicConfig(true);const next=JSON.stringify(args);if(next===lastMusicConfig)return;lastMusicConfig=next;void musicRpc('musicSet',args).catch(()=>{})}
 """)
     t=region(t,"async function toggleAudio(want){","function status(t)", """async function toggleAudio(want){

@@ -109,8 +109,8 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,d
         page.locator('#ld-glass-reset').click()
         page.wait_for_function("document.documentElement.dataset.ldGlass===undefined")
         assert page.locator('.stat').evaluate('(e)=>getComputedStyle(e).background')==base
-        # Visit all 18 mode/theme combinations; absent profiles must be untouched.
-        for theme in ['frutiger','fluent','aero','ancient-forest','volcanic-lava','golden-autumn','lunar-surface','christmas-eve','starry-universe']:
+        # Visit all 20 mode/theme combinations; absent profiles must be untouched.
+        for theme in ['frutiger','fluent','aero','ancient-forest','volcanic-lava','golden-autumn','lunar-surface','christmas-eve','starry-universe','holy-light-temple']:
             for mode in ['light','dark']:
                 page.evaluate("([theme,mode])=>{document.documentElement.dataset.theme=theme;document.documentElement.dataset.mode=mode}",[theme,mode])
                 page.wait_for_function("document.querySelector('#ld-glass-scope').textContent.endsWith(document.documentElement.dataset.mode==='dark'?'夜间（独立保存）':'日间（独立保存）')")
@@ -126,6 +126,6 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,d
         page.wait_for_function("document.documentElement.dataset.ldGlass==='custom'")
         assert page.locator('#ld-glass-transparency').input_value()=='0'
         assert page.locator('#ld-glass-blur').input_value()=='30'
-        print("PASS RC19: ten real rendered surfaces, all 18 profiles, persistence/reset, limits, mobile, diagnostic override")
+        print("PASS RC19: ten real rendered surfaces, all 20 profiles, persistence/reset, limits, mobile, diagnostic override")
         browser.close()
     server.shutdown()

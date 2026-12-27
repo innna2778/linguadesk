@@ -6,7 +6,7 @@ index=(p/'index.html').read_text()
 css='\n'.join(re.findall(r'<link[^>]+\.css[^>]*>',index))
 fixture=p/'fixture.html'
 fixture.write_text('<!doctype html><html><head>'+css+'</head><body><canvas id="immersion-canvas" width="420" height="900"></canvas><script src="release-166/js/theme-motion-rc12.js"></script><script src="release-166/js/oasis-night-rc11.js"></script><script src="release-166/js/night-effects-rc3.js"></script></body></html>')
-themes=['frutiger','fluent','aero','ancient-forest','volcanic-lava','golden-autumn','lunar-surface','christmas-eve','starry-universe']
+themes=['frutiger','fluent','aero','ancient-forest','volcanic-lava','golden-autumn','lunar-surface','christmas-eve','starry-universe','holy-light-temple']
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=shutil.which('google-chrome') or shutil.which('chromium'),args=['--no-sandbox','--allow-file-access-from-files'])
  page=b.new_page(viewport={'width':420,'height':900})
@@ -19,4 +19,4 @@ with sync_playwright() as pw:
    print(theme,mode,r['w'],r['h'],r['pixels'],flush=True)
  assert not errors,errors
  b.close()
-print('PASS: 18/18 real Chromium wallpaper and effect render routes')
+print('PASS: 20/20 real Chromium wallpaper and effect render routes')

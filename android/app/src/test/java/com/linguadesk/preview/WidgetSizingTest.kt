@@ -21,11 +21,13 @@ class WidgetSizingTest {
         }
     }
     @Test fun allThemesAndModesResolveUniqueArtwork(){
-        val themes=listOf("frutiger","fluent","aero","ancient-forest","volcanic-lava","golden-autumn","lunar-surface","christmas-eve","starry-universe")
+        val themes=listOf("frutiger","fluent","aero","ancient-forest","volcanic-lava","golden-autumn","lunar-surface","christmas-eve","starry-universe","holy-light-temple")
         val results=themes.flatMap{t->listOf("light","dark").map{m->WidgetArtwork.asset(t,m)}}
-        assertEquals(18,results.toSet().size)
+        assertEquals(20,results.toSet().size)
         assertTrue(results.all{it.startsWith("www/release-166/assets/wallpapers/")&&it.endsWith(".webp")})
         assertTrue(WidgetArtwork.asset("starry-universe","dark").endsWith("rc12/starry-universe-dark.webp"))
+        assertTrue(WidgetArtwork.asset("holy-light-temple","light").endsWith("rc12/holy-light-temple-light.webp"))
+        assertTrue(WidgetArtwork.asset("holy-light-temple","dark").endsWith("rc12/holy-light-temple-dark.webp"))
         assertTrue(WidgetArtwork.asset("aero","dark").endsWith("aero-coast-night.webp"))
     }
 }
