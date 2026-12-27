@@ -1,0 +1,54 @@
+name: LinguaClock 2.2.0 Android build
+on:
+  push:
+    branches: [clock/holy-light-temple-2.2.0]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and restore exact source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat release/clock.zip.part* > "$RUNNER_TEMP/clock.zip"
+          printf '%s  %s\n' "$(cat release/clock.zip.sha256)" "$RUNNER_TEMP/clock.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/clock.zip" -d "$RUNNER_TEMP/clock"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Test the source and build the APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/clock/RomanianClockAndroid"
+          bash tools/test-formatter.sh
+          python3 tools/test-temple.py
+          gradle --no-daemon --max-workers=2 assembleDebug lintDebug
+      - name: Verify package, certificate, and checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$RUNNER_TEMP/clock/RomanianClockAndroid/app/build/outputs/apk/debug/app-debug.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | tee "$RUNNER_TEMP/package.txt"
+          grep -q "package: name='com.example.romanianclock' versionCode='6' versionName='2.2.0'" "$RUNNER_TEMP/package.txt"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/clock-cert.txt"
+          cp "$APK" "$RUNNER_TEMP/LinguaClock-2.2.0-debug.apk"
+          (cd "$RUNNER_TEMP"; sha256sum LinguaClock-2.2.0-debug.apk > LinguaClock-2.2.0-debug.apk.sha256)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linguaclock-2.2.0-debug
+          path: |
+            ${{ runner.temp }}/LinguaClock-2.2.0-debug.apk
+            ${{ runner.temp }}/LinguaClock-2.2.0-debug.apk.sha256
+            ${{ runner.temp }}/clock-cert.txt
+          if-no-files-found: error

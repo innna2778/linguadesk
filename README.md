@@ -1,1 +1,2 @@
-# linguadesk
+# LinguaClock 2.2.0 · Holy Light Temple
+Isolated build branch for the separately maintained LinguaClock Android Studio project. The existing LinguaDesk release branch is unchanged. Join release/clock.zip.part* in filename order and verify against release/clock.zip.sha256 to recover the exact source ZIP. The CI build uses a runner-local debug certificate; locally recompile with the original Android Studio key to update an existing installation.
