@@ -24,4 +24,4 @@
  color:var(--gr-ink);border-color:var(--gr-edge)
 }
 :root[data-theme][data-mode] .ld3 .ld3-row select option{background:var(--gr-surface);color:var(--gr-ink)}
-:root[data-ld-glass="custom"] .ld3 :is(.ld3-grades button,.ld3-row select){background:var(--ld-user-glass);color:var(--ld-user-ink)}
+:root[data-theme][data-mode][data-ld-glass="custom"] .ld3 :is(.ld3-grades button,.ld3-row select){background:var(--ld-user-glass);color:var(--ld-user-ink)}

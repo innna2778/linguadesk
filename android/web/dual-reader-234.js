@@ -4,7 +4,7 @@ const themes={
  frutiger:['🫧','🌿','💧'],fluent:['✨','🌙','🌌'],aero:['🐚','🌊','☀️'],
  'ancient-forest':['🍃','🦌','🍄'],'volcanic-lava':['🔥','🪨','🌋'],
  'golden-autumn':['🍁','🍂','🏮'],'lunar-surface':['🌕','🌘','🚀'],
- 'christmas-eve':['🎁','🦌','🎄'],'starry-universe':['🪐','🌙','☄️']
+ 'christmas-eve':['🎁','🦌','🎄'],'starry-universe':['🪐','🌙','☄️'],'holy-light-temple':['🏛️','☀️','✨']
 };
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 function read(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}}

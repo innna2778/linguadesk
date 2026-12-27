@@ -61,6 +61,8 @@
 :root[data-theme=lunar-surface] #ld-atlas .s5-pan{--sky:#0c1221;--mist:#758ead;--starlight:#d8eaff}
 :root[data-theme=christmas-eve] #ld-atlas .s5-pan{--sky:#081729;--mist:#a43f65;--starlight:#fff1bb}
 :root[data-theme=starry-universe] #ld-atlas .s5-pan{--sky:#020b22;--mist:#5146ad;--starlight:#ffd486}
+:root[data-theme=holy-light-temple][data-mode=light] #ld-atlas .s5-pan{--sky:#233954;--mist:#b79142;--starlight:#fff0ba}
+:root[data-theme=holy-light-temple][data-mode=dark] #ld-atlas .s5-pan{--sky:#101a36;--mist:#5f729a;--starlight:#ffe0a2}
 :root[data-mode=dark] #ld-atlas .s5-pan{--veil:92%}
 #ld-atlas .s5-space{position:relative;aspect-ratio:340/410;min-width:292px;color:white;isolation:isolate;
  background:radial-gradient(ellipse at 52% 40%,color-mix(in srgb,var(--mist) 30%,transparent),transparent 45%),
@@ -123,3 +125,4 @@
 #ld-atlas .s31-sub progress{accent-color:var(--tone);width:100%}
 #ld-atlas .s31-sub small{text-align:right}
 #ld-atlas.dashboard31 svg{max-width:450px;margin:auto}
+
