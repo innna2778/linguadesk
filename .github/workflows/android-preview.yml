@@ -117,7 +117,10 @@ jobs:
           trap 'rm -f "$LINGUADESK_KEYSTORE_PATH"' EXIT
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$LINGUADESK_KEYSTORE_PATH"
           unset KEYSTORE_B64
-          gradle -p android :app:assembleRelease :app:lintRelease --stacktrace
+          # Release package compression/signing is memory-intensive (large offline audio and voice assets).
+          # Retire the debug daemon and use a bounded 4 GiB heap with two workers.
+          gradle -p android --stop
+          gradle -p android --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx4096m -Dfile.encoding=UTF-8" :app:assembleRelease :app:lintRelease --stacktrace
           APK=android/app/build/outputs/apk/release/app-release.apk
           python3 android/tests/music-editions-rc24.test.py /tmp/ld-android-assets "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/ld-cert.txt"
