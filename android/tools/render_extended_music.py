@@ -106,6 +106,26 @@ def arrange(stems_dir, output_dir):
         del out,pad,pluck,lead,texture,octs,echo,mellow,low,section
     return results
 
+def add_original_temple(repo,output):
+    # The tenth theme is an original instrumental recording, not a reused score.
+    # Byte-exact masters are chunked only for transport; verify before bundling.
+    import hashlib
+    src=Path(repo)/"android/music-original/holy-light-temple"
+    meta=json.loads((src/"manifest.json").read_text(encoding="utf-8"))
+    assert meta["key"]=="holy-light-temple"
+    assert meta["parts"]==[f"extended.mp3.{i:03d}" for i in range(len(meta["parts"]))]
+    full=b"".join((src/part).read_bytes() for part in meta["parts"])
+    classic=(src/"classic.ogg").read_bytes()
+    assert hashlib.sha256(full).hexdigest()==meta["sha256"] and len(full)==meta["size"]
+    assert hashlib.sha256(classic).hexdigest()==meta["classic_sha256"]
+    dest=output/"extended"/"holy-light-temple.mp3"
+    dest.write_bytes(full)
+    (output/"holy-light-temple.ogg").write_bytes(classic)
+    actual=float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","default=noprint_wrappers=1:nokey=1",str(dest)]))
+    assert abs(actual-meta["duration"])<.1
+    print(meta["name"],f"{actual:.1f}s",flush=True)
+    return {k:v for k,v in meta.items() if k!="parts"}
+
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("--repo",required=True)
@@ -116,5 +136,6 @@ if __name__=="__main__":
         stems=Path(tmp)
         render(args.repo,output,stems_out=stems)
         metrics=arrange(stems,output/"extended")
-    assert len(metrics)==9 and all(180 <= m["duration"] <= 300 and m["peak_dbfs"] <= -1 for m in metrics)
+    metrics.append(add_original_temple(args.repo,output))
+    assert len(metrics)==10 and all(180 <= m["duration"] <= 300 and m["peak_dbfs"] <= -1 for m in metrics)
     (output/"extended"/"manifest.json").write_text(json.dumps(metrics,ensure_ascii=False,indent=2),encoding="utf-8")

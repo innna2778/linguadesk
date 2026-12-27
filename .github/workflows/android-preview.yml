@@ -91,8 +91,8 @@ jobs:
       - name: Android SDK
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Compile and test debug APK
-        run: gradle -p android :app:assembleDebug :app:testDebugUnitTest :app:lintDebug --stacktrace
-      - name: Verify all 18 bundled music assets
+        run: gradle -p android --max-workers=2 -Dorg.gradle.jvmargs="-Xmx4096m -Dfile.encoding=UTF-8" :app:assembleDebug :app:testDebugUnitTest :app:lintDebug --stacktrace
+      - name: Verify all 20 bundled music assets
         run: python3 android/tests/music-editions-rc24.test.py /tmp/ld-android-assets android/app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
@@ -134,18 +134,18 @@ jobs:
           test "$actual_sha1" = "$pinned_sha1"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" > "$RUNNER_TEMP/ld-package.txt"
           grep -q "^package: name='com.linguadesk' " "$RUNNER_TEMP/ld-package.txt"
-          grep -q "versionCode='36' versionName='1.0.0-rc.34'" "$RUNNER_TEMP/ld-package.txt"
+          grep -q "versionCode='37' versionName='1.0.0-rc.35'" "$RUNNER_TEMP/ld-package.txt"
           printf 'Verified release package com.linguadesk and matching SHA-256: %s\n' "$actual"
-          cp "$APK" "$RUNNER_TEMP/LinguaDesk-Android-1.0.0-rc.34.apk"
-          (cd "$RUNNER_TEMP"; sha256sum LinguaDesk-Android-1.0.0-rc.34.apk > LinguaDesk-Android-1.0.0-rc.34.apk.sha256)
+          cp "$APK" "$RUNNER_TEMP/LinguaDesk-Android-1.0.0-rc.35.apk"
+          (cd "$RUNNER_TEMP"; sha256sum LinguaDesk-Android-1.0.0-rc.35.apk > LinguaDesk-Android-1.0.0-rc.35.apk.sha256)
       - name: Upload verified signed candidate
         if: github.ref == 'refs/heads/android/rc8-performance'
         uses: actions/upload-artifact@v4
         with:
           name: linguadesk-android-fixed-signed-rc
           path: |
-            ${{ runner.temp }}/LinguaDesk-Android-1.0.0-rc.34.apk
-            ${{ runner.temp }}/LinguaDesk-Android-1.0.0-rc.34.apk.sha256
+            ${{ runner.temp }}/LinguaDesk-Android-1.0.0-rc.35.apk
+            ${{ runner.temp }}/LinguaDesk-Android-1.0.0-rc.35.apk.sha256
           if-no-files-found: error
 
 

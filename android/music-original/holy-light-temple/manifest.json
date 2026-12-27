@@ -1,0 +1,22 @@
+{
+  "key": "holy-light-temple",
+  "name": "10 圣光神殿",
+  "duration": 181.272,
+  "peak_dbfs": -3.94,
+  "rms_dbfs": -23.0,
+  "size": 2900826,
+  "sha256": "f4b068e41fcb125d5fecd115af1682a2aa03cab5c4ea90440752e01e31b54ccc",
+  "classic_sha256": "1acadb3b1d3303bf8dc45f6834a163560fe3c027ab1164f09dd6fe93cad4666c",
+  "classic_duration": 45.5,
+  "parts": [
+    "extended.mp3.000",
+    "extended.mp3.001",
+    "extended.mp3.002",
+    "extended.mp3.003",
+    "extended.mp3.004",
+    "extended.mp3.005",
+    "extended.mp3.006",
+    "extended.mp3.007"
+  ],
+  "source": "Original instrumental generated for LinguaDesk (Sound); loop-mastered"
+}

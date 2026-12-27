@@ -9,8 +9,8 @@ android {
         applicationId = "com.linguadesk"
         minSdk = 26
         targetSdk = 35
-        versionCode = 36
-        versionName = "1.0.0-rc.34"
+        versionCode = 37
+        versionName = "1.0.0-rc.35"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
@@ -66,6 +66,7 @@ val renderMusic by tasks.registering(Exec::class) {
     inputs.file(File(repo, "release-166/js/immersion-global-fullscreen-238.js"))
     inputs.file(File(rootDir, "tools/render_music.py"))
     inputs.file(File(rootDir, "tools/render_extended_music.py"))
+    inputs.dir(File(rootDir, "music-original"))
     outputs.dir(output)
     commandLine("python3", File(rootDir, "tools/render_extended_music.py").absolutePath,
         "--repo", repo.absolutePath, "--output", output.get().dir("music").asFile.absolutePath)

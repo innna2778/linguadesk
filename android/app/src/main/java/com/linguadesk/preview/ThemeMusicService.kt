@@ -20,7 +20,7 @@ class ThemeMusicService : Service() {
         private const val PLAY = "com.linguadesk.music.PLAY"
         val names = mapOf("frutiger" to "绿洲晨露", "fluent" to "极光浮梦", "aero" to "晴空海岸",
             "ancient-forest" to "森林秘境", "volcanic-lava" to "余烬之歌", "golden-autumn" to "秋日暖阳",
-            "lunar-surface" to "月面静默", "christmas-eve" to "雪夜星愿", "starry-universe" to "星海巡游")
+            "lunar-surface" to "月面静默", "christmas-eve" to "雪夜星愿", "starry-universe" to "星海巡游", "holy-light-temple" to "圣光神殿")
         private var current: ThemeMusicService? = null
         private var explicitlyStopped = false
         var foregroundUi = false
@@ -156,3 +156,4 @@ class ThemeMusicService : Service() {
     override fun onDestroy(){releasePlayer();if(focusRequested)audio.abandonAudioFocusRequest(focusRequest);unregisterReceiver(noisy);media.release();current=null;super.onDestroy()}
     override fun onBind(intent:Intent?):IBinder?=null
 }
+
