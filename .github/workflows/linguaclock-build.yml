@@ -17,6 +17,8 @@ jobs:
           cat release/clock.zip.part* > "$RUNNER_TEMP/clock.zip"
           printf '%s  %s\n' "$(cat release/clock.zip.sha256)" "$RUNNER_TEMP/clock.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/clock.zip" -d "$RUNNER_TEMP/clock"
+          cp -a release/changes/. "$RUNNER_TEMP/clock/RomanianClockAndroid/"
+          (cd "$RUNNER_TEMP/clock/RomanianClockAndroid"; sha256sum -c "$GITHUB_WORKSPACE/release/source.sha256" --quiet)
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
