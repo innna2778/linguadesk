@@ -96,7 +96,7 @@ def prepare(repo, output):
     csp="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' data: blob: https:; worker-src 'self' blob:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'"
     index=replace_once(index,'<meta charset="utf-8">','<meta charset="utf-8">\n  <meta http-equiv="Content-Security-Policy" content="'+csp+'">')
     index=re.sub(r'<link rel="manifest"[^>]*>','',index)
-    index=index.replace('LinguaDesk · v2.4.1','LinguaDesk Android · 1.0.0 RC35')
+    index=index.replace('LinguaDesk · v2.4.1','LinguaDesk Android · 1.0.0 RC36')
     index=replace_once(index,'<button type="button" class="theme-option" data-theme-choice="starry-universe" aria-pressed="false"><span class="theme-swatch starry-universe-swatch" aria-hidden="true"></span><strong>星海巡游</strong><small>星云星环 · 深空银河</small></button>','<button type="button" class="theme-option" data-theme-choice="starry-universe" aria-pressed="false"><span class="theme-swatch starry-universe-swatch" aria-hidden="true"></span><strong>星海巡游</strong><small>星云星环 · 深空银河</small></button><button type="button" class="theme-option" data-theme-choice="holy-light-temple" aria-pressed="false"><span class="theme-swatch holy-light-temple-swatch" aria-hidden="true"></span><strong>圣光神殿</strong><small>白金列柱 · 月下圣光</small></button>')
     index=replace_once(index,'<button class="btn secondary" id="voice-reset" type="button">恢复默认</button>','<button class="btn secondary" id="voice-reset" type="button">恢复默认</button><button class="btn secondary" id="voice-native-settings" type="button">系统语音包设置</button>')
     index=replace_once(index,'<p id="voice-status"','<fieldset id="voice-model-panel" hidden><legend id="voice-model-title">离线神经语音</legend><p id="voice-model-status" class="small muted" role="status">正在检查模型…</p><div class="row wrap"><button class="btn secondary" id="voice-model-install" type="button">安装原生模型</button><button class="btn secondary" id="voice-model-remove" type="button" hidden>删除模型</button></div><p class="small muted">下载后实时离线合成；不保存朗读音频。</p><p id="voicevox-credit" class="small muted" hidden>VOICEVOX:青山龍星 / VOICEVOX:麒ヶ島宗麟 · 个人使用；遵守各角色利用规约。<a href="https://github.com/VOICEVOX/voicevox_vvm/blob/0.16.4/README.md">完整使用条款</a></p></fieldset><p id="voice-status"')
@@ -124,7 +124,7 @@ def prepare(repo, output):
     file=js/"immersion-global-fullscreen-238.js"
     t=file.read_text(encoding="utf-8")
     t=replace_once(t,"九套主题均支持环境动效与独立主题音乐。","十套主题均支持环境动效与独立主题音乐。")
-    t=replace_once(t,"const themes={","const themes={\n 'holy-light-temple':{name:'圣光神殿 · 原创圣光乐章',motion:'缓缓浮升的圣光微尘',hues:['#fff0bc','#f5d28a','#b8d9ff'],filter:1050,tone:0},")
+    t=replace_once(t,"const themes={","const themes={\n 'holy-light-temple':{name:'圣光神殿 · 原声竖琴版',motion:'缓缓浮升的圣光微尘',hues:['#fff0bc','#f5d28a','#b8d9ff'],filter:1050,tone:0},")
     t=region(t,"function fullscreenAvailable(){","function fullscreenFailed(){","function fullscreenAvailable(){return false;}\nfunction updateFullscreenControl(){const b=$('system-fullscreen');if(b){b.disabled=true;b.textContent='Android 原生全屏';}}\n")
     # Android-only: default-on music with persisted user choice. Do not change the web edition.
     t=replace_once(t,"return {motion:o?.motion!==false,volume:","return {audio:o?.audio!==false,motion:o?.motion!==false,volume:")

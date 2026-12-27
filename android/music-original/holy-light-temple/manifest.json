@@ -1,12 +1,12 @@
 {
   "key": "holy-light-temple",
   "name": "10 圣光神殿",
-  "duration": 181.272,
-  "peak_dbfs": -3.94,
+  "duration": 181.2,
+  "peak_dbfs": -3.88,
   "rms_dbfs": -23.0,
-  "size": 2900826,
-  "sha256": "f4b068e41fcb125d5fecd115af1682a2aa03cab5c4ea90440752e01e31b54ccc",
-  "classic_sha256": "1acadb3b1d3303bf8dc45f6834a163560fe3c027ab1164f09dd6fe93cad4666c",
+  "size": 2899693,
+  "sha256": "5520ec0cb665b3b03fb8360cb1989b8b044257b9dcc6344bcae8b5abb1536295",
+  "classic_sha256": "7e92dd23a49316129b96ee5825161cd7174ca5f296bf1dfc8f6d72fd4b5b1536",
   "classic_duration": 45.5,
   "parts": [
     "extended.mp3.000",
@@ -18,5 +18,6 @@
     "extended.mp3.006",
     "extended.mp3.007"
   ],
-  "source": "Original instrumental generated for LinguaDesk (Sound); loop-mastered"
+  "source": "Original instrumental generated for LinguaDesk (Sound); acoustic concert harp arrangement; loop-mastered",
+  "revision": "harp-remaster"
 }
