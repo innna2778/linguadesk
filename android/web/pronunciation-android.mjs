@@ -16,7 +16,7 @@ export function pronunciationItems(lesson){
 export function mountPronunciation(root,lesson){
  if(!root||!lesson||!Object.hasOwn(locales,lesson.lang))return;
  const items=pronunciationItems(lesson);if(!items.length)return;
- const synth=globalThis.speechSynthesis,base=lesson.lang,locale=locales[base],bundled=['ro','de'].includes(base);
+ const synth=globalThis.speechSynthesis,base=lesson.lang,locale=locales[base],bundled=['ro','de','en'].includes(base);
  const panel=element('section','panel ld-lab');panel.append(element('h2','chapter','发音训练 · 互动朗读'));if(base==='ja')panel.append(element('p','small muted','N1+ 按需朗读，不增加基础发音任务。'));
  const selection=element('select','');selection.setAttribute('aria-label','选择朗读内容');items.forEach((x,i)=>option(selection,String(i),x.text));panel.append(selection);
  const title=element('h3',''),ipa=element('p','muted'),meaning=element('p','');panel.append(title,ipa,meaning);

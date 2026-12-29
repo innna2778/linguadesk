@@ -117,5 +117,15 @@ try {
  console.log('PASS: 10 voice presets, default male M1, independent system voice preference, speaker bounds');
  console.log('PASS: Japanese correction in both engines, explicit system override, neural auto-priority, no silent fallback');
  console.log('PASS: native Mihai uses model-specific RPC, no implicit download or Web Worker, actual completion and cancellation');
+ // Science card helper selects en; exercise the native route and its real policy.
+ const priorEnds=ends; m.saveVoiceSettings('en',{engine:'auto'});
+ speak('Hemiacetal','en');assert.equal(requests.at(-1).method,'ttsSpeak');
+ assert.equal(requests.at(-1).args.locale,'en-GB');assert.equal(requests.at(-1).args.text,'Hemiacetal');
+ pending(true,true);pending=null;await tick();assert.equal(ends,priorEnds+1);
+ speak('Eigenvalue','en');pending(false,null,'English voice missing');pending=null;await tick();
+ assert.deepEqual(bundled.at(-1),{text:'Eigenvalue',lang:'en'});assert.equal(ends,priorEnds+2);
+ m.saveVoiceSettings('en',{engine:'system'});speak('Glycosidic bond','en');pending(false,null,'English voice missing');pending=null;await tick();
+ assert.equal(errors.at(-1),'English voice missing');assert.equal(bundled.at(-1).text,'Eigenvalue');
+ console.log('PASS: English technical term routes to native en-GB; auto fallback and explicit system choice');
  console.log('PASS: native TTS locale matching, pending completion, rate/pitch, cancellation, error, explicit engine and fallback');
 } finally {await rm(tmp,{recursive:true,force:true})}

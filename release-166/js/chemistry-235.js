@@ -2,6 +2,7 @@
 import {htmlSafe as e,gradeAnswer} from './engine.js';
 import {renderReading} from './reading-layout.js';
 import {renderMathText,renderFormulaField} from './math-typeset-12.js';
+import {vocabSpeechButton} from './term-speech-243.js';
 import {safeSvg} from './lesson-illustrations-20.js';
 const arr=x=>Array.isArray(x)?x:[];
 // Inert, self-contained images. No remote URLs or course-supplied markup.
@@ -63,7 +64,7 @@ export function chemistryBody(l,{badge,courseLabel,renderQuizzes,renderArchivedS
  const blocks=l.grammarBlocks.map(b=>{
   const comparison=restoreComparison(l,b);
   const table=arr(b.rows).length?'<div class="ld-grammar-table-wrap" tabindex="0" role="region" aria-label="'+e(b.title)+'"><table class="ld-grammar-table"><thead><tr>'+arr(b.headers).map(h=>'<th scope="col">'+renderMathText(h)+'</th>').join('')+'</tr></thead><tbody>'+b.rows.map(row=>'<tr>'+row.map(c=>'<td>'+renderReading(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'';
-  const terms=b.section==='concept'?'<div class="vocabgrid">'+l.vocab.map((v,i)=>'<article class="vocab math-vocab"><div class="word">'+renderMathText(v.term)+'</div><p>'+renderReading(v.meaning)+'</p>'+(v.detail?'<small>'+renderReading(v.detail)+'</small>':'')+'<div class="actions"><button class="iconbtn '+(isSaved(l.lang,v.term)?'saved':'')+'" data-addcard="'+e(l.id)+':'+i+'" aria-label="加入概念复习卡">'+(isSaved(l.lang,v.term)?'✓':'＋')+'</button></div></article>').join('')+'</div>':'';
+  const terms=b.section==='concept'?'<div class="vocabgrid">'+l.vocab.map((v,i)=>'<article class="vocab math-vocab"><div class="word">'+renderMathText(v.term)+'</div><p>'+renderReading(v.meaning)+'</p>'+(v.detail?'<small>'+renderReading(v.detail)+'</small>':'')+'<div class="actions">'+vocabSpeechButton(l.lang,v.term)+'<button class="iconbtn '+(isSaved(l.lang,v.term)?'saved':'')+'" data-addcard="'+e(l.id)+':'+i+'" aria-label="加入概念复习卡">'+(isSaved(l.lang,v.term)?'✓':'＋')+'</button></div></article>').join('')+'</div>':'';
   return '<h2 class="chapter">'+e(b.title)+'</h2><section class="ld-grammar-card">'+(comparison?.html||'')+arr(comparison?.paragraphs||b.paragraphs).map(x=>'<p class="ld-grammar-paragraph">'+renderReading(x)+'</p>').join('')+arr(b.formulas).map(f=>'<div class="ld-grammar-formula">'+renderFormulaField(f)+'</div>').join('')+table+'</section>'+renderChemIllustrations(l,b.section)+terms;
  }).join('');
  const ai=l.lang==='ai',math=l.lang==='math';const info=(math?l.math:ai?l.ai:l.chemistry)||{};

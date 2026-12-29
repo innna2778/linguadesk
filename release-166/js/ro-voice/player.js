@@ -15,7 +15,7 @@ function resetWorker(){
 
 export function playBundled(text,voice,{onError=()=>{},onLoading=()=>{},onEnd=()=>{},rate=1}={}){
   cancelBundled();
-  const language={ro:"罗语",de:"德语"}[voice];
+  const language={ro:"罗语",de:"德语",en:"英语"}[voice];
   if(!language)return;
   const ready=loadedVoices.has(voice);
   const id=request;

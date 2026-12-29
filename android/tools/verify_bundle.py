@@ -97,6 +97,16 @@ voice=(js/"voice-settings-233.js").read_text()
 assert "nativeRpc('ttsSpeak'" in voice and "nativeRpc('ttsStop'" in voice
 assert "nativeRpc('ttsVoices'" in voice and 'id="voice-native-settings"' in html
 print("PASS: Android system TTS bridge and settings overlay")
+# Verify the generated Android entry, not just the source web app.
+term=(js/"term-speech-243.js").read_text()
+assert "vocabSpeechButton(l.lang,v.term)" in app
+assert "vocabSpeechButton(l.lang,v.term)" in (js/"chemistry-235.js").read_text()
+assert "vocabSpeechButton(card.lang,card.front,{review:true})" in app
+assert "canSay:(text,lang)=>!!termSpeech(lang,text)" in app
+assert "api.canSay(term,r.lang)" in (js/"lookup-l2.js").read_text()
+assert "lang:'en',technical:true" in term and "['ro','de','en'].includes(l)" in voice
+print("PASS: science term playback in course, FSRS review and native lookup with English TTS")
+
 
 oasis=(js/"oasis-night-rc11.js").read_text()
 subprocess.run(["node","--check"],input=oasis.encode(),check=True)

@@ -43,7 +43,7 @@ function cards(){
     ${cardRevealed&&card.hint?'<p>'+renderReading(card.hint)+'</p>':''}
     <p>${cardRevealed?'回想刚才的难度，再选择评分':'先回想答案，再点卡片翻面'}</p></div>
     <div class="ld3-row">${cardRevealed?'':'<button class="btn" data-flip="1">显示答案</button>'}
-    ${!card.origin&&!['math','chem','ai'].includes(card.lang)?`<button class="btn secondary" data-speak="${encodeURIComponent(card.front)}" data-lang="${e(card.lang)}">朗读</button>`:''}
+    ${!card.origin?vocabSpeechButton(card.lang,card.front,{review:true}):''}
     ${card.origin?'<button class="btn secondary" data-ld3="origin">回原题</button>':''}</div>`;
    if(cardRevealed)body+=`<div class="ld3-grades">${review.grades.map((label,i)=>`<button data-ld3="grade" data-score="${i+1}" data-ticket="${reviewTicket}"><strong>${label}</strong><small>${review.preview(card,i+1,now)}后</small></button>`).join('')}</div><p class="small muted">完全没想起来选「忘记」。想起来但很吃力选「困难」。</p>`;
    if(prob!==null)body+=`<p class="small muted">已复习 ${card.fsrs6.events.length} 次 · 当前预计记得的概率 ${Math.round(prob*100)}%</p>`;

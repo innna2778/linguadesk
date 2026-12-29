@@ -5,7 +5,7 @@ const names={en:'英语',ja:'日语',de:'德语',fr:'法语',ro:'罗马尼亚语
 const examples={en:'Good morning. It is a lovely day to learn something new.',ja:'おはようございます。今日は新しいことを学びましょう。',de:'Guten Morgen! Heute lernen wir etwas Neues.',fr:'Bonjour ! Aujourd’hui, nous allons apprendre quelque chose de nouveau.',ro:'Bună dimineața! Îmi place să învăț limba română. Ce mai faci?',ko:'안녕하세요. 오늘도 새로운 것을 배워 봅시다.',he:'בוקר טוב! היום נלמד משהו חדש.'};
 const KEY='linguadesk-voice-settings-v1',clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 export const langBase=x=>String(x||'').toLowerCase().split(/[-_]/)[0].replace(/^iw$/,'he');
-const hasFallback=l=>l==='ro'||l==='de';
+export const hasFallback=l=>['ro','de','en'].includes(l);
 let stored={};try{const v=JSON.parse(localStorage.getItem(KEY)||'{}');if(v&&typeof v==='object'&&!Array.isArray(v))stored=v}catch{}
 export function getVoiceSettings(lang){
  const l=langBase(lang),p=stored[l]||{};const allowed=['auto','system',...(hasFallback(l)?['bundled']:[]),...(l==='ro'?['piper']:[])];

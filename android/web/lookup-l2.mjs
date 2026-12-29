@@ -206,7 +206,7 @@ export function createLookup(api){
    const title=node('strong',term);title.dir='auto';box.append(title,node('p',meaning||'本机未收录释义'));
    if(fi)box.append(node('p',fi.detail));
    if(r.detail&&r.detail!==fi?.detail)box.append(node('p',String(r.detail).slice(0,500)));
-   if(!['chem','math','ai'].includes(r.lang))actions.append(button('朗读',()=>api.say(term,r.lang)));
+   if(api.canSay?api.canSay(term,r.lang):!['chem','math','ai'].includes(r.lang))actions.append(button('朗读',()=>api.say(term,r.lang)));
    const id=key(r);
    actions.append(button(favorites.has(id)?'取消收藏':'收藏',()=>{
     const next=new Map(favorites);
