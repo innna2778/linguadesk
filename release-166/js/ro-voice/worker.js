@@ -1,6 +1,6 @@
 import {createEspeak} from './vendor/spellophone/dist/browser.js';
 
-const voices={ro:{label:'罗语',rate:146},de:{label:'德语',rate:140}};
+const voices={ro:{label:'罗语',rate:146},de:{label:'德语',rate:140},en:{label:'英语',rate:150}};
 let engine,queue=Promise.resolve();
 async function speak({id,text,voice,rate}){
   const config=Object.hasOwn(voices,voice)?voices[voice]:null;
