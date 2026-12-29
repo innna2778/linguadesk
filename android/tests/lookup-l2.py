@@ -20,11 +20,12 @@ html="""<!doctype html><meta charset=utf-8><meta name=viewport content="width=de
 <main id=content></main><script type=module src="/test.js"></script>"""
 script="""
 import {mountReader,disposeReader} from './reader.js';
+import {termSpeech} from './term-speech-243.js';
 import {openLocalStore,visibleCatalog} from './storage-v2.js';
 const data=(lang,title,sourceContent,vocab=[])=>({id:lang,lang,title,sourceContent,vocab,number:1,kind:'chat-original',sourceChatId:'fixture'});
 const a=data('ro','Salut','Ana este aici.\\nzahăr',[{term:'este',meaning:'是'},{term:'zahăr',meaning:'糖'}]);
 a.dialogue=[{text:'Ana este aici.',translation:'安娜在这里。'}];
-const b=data('math','代数','矩阵乘法与向量');
+const b=data('math','代数','矩阵乘法与向量',[{term:'eigenvalue',meaning:'特征值'}]);
 const c=data('fr','法语','este',{});
 c.vocab=[{term:'este',meaning:'同形词测试'}];
 const store=await openLocalStore({name:'fixture',emptyState:{customLessons:[a,b,c,{...a,id:'hidden',number:7,kind:'test',sourceContent:'excluded'}],completed:{ro:7},answers:{},flashcards:[],settings:{}}});
@@ -49,9 +50,10 @@ lookup.mount(content,'home',null);window.start=openLesson;
 files={**{'/'+n:(root/'release-166/css'/n).read_text() for n in ['app.css','themes.css']},'/':html,'/test.js':script,'/reader.js':(web/'dual-reader-234.js').read_text(),
  '/reader.css':(root/'release-166/css/dual-reader-234.css').read_text(),
  '/lookup.css':(web/'lookup-l2.css').read_text(),'/lookup-l2.js':(web/'lookup-l2.mjs').read_text(),
- **{'/'+name:(js/name).read_text() for name in ['storage-v2.js','approved-source.js']}}
+ **{'/'+name:(js/name).read_text() for name in ['storage-v2.js','approved-source.js','term-speech-243.js','engine.js','lessons.js','ro-voice/player.js']},
+ '/voice-settings-233.js':(web/'voice-settings-android.mjs').read_text(),'/native-bridge.mjs':(web/'native-bridge.mjs').read_text()}
 def route(r):
-    path=r.request.url.removeprefix('https://offline.test')
+    path=r.request.url.removeprefix('https://offline.test').split('?',1)[0]
     if path not in files:return r.abort()
     r.fulfill(body=files[path],content_type=('text/html' if path=='/' else 'text/css' if path.endswith('css') else 'text/javascript')+';charset=utf-8')
 with sync_playwright() as pw:
@@ -89,6 +91,11 @@ with sync_playwright() as pw:
         query('este')
         click('朗读')
         assert page.evaluate('spoken')==['este','ro']
+        loc('#ld-lookup select').select_option('math')
+        query('eigenvalue');click('朗读')
+        assert page.evaluate('spoken')==['eigenvalue','en']
+        loc('#ld-lookup select').select_option('ro')
+        query('este')
         click('收藏');click('加入复习')
         page.wait_for_selector('#ld-lookup button:disabled')
         click('关闭')
