@@ -26,6 +26,52 @@ if(typeof document!=='undefined'){
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',observeTopbar,{once:true});
  else observeTopbar();
 }
+// A chemistry block can be just a connective and one equation. Treat adjacent
+// continuations as one topic, then pack whole topics without cloning live nodes.
+function chemistryPages(chapters,deck,pages) {
+ const topics=[], aliases=new Map();
+ for(const [ci,ch] of chapters.entries()){
+  const title=ch.title.trim(), base=title.replace(/\s*[（(]续(?:\s*\d+)?[）)]$/u,'').trim();
+  const prev=topics.at(-1);
+  const card=ch.nodes.find(n=>n.matches('.ld-grammar-card'));
+  const sub=title.match(/^\*\*([^*]+)\*\*$/u);
+  if(card && prev?.card && (sub || (base!==title && prev.title===base))){
+   if(sub)prev.card.append(el('h3','ld-chem-subheading',sub[1]));
+   prev.card.append(...card.childNodes);
+   ch.heading.remove();card.remove();
+   prev.nodes.push(...ch.nodes.filter(n=>n!==card));
+   prev.ids.push(ci);
+  }else topics.push({title:base,ids:[ci],heading:ch.heading,card,nodes:[...ch.nodes]});
+ }
+ const groups=[];
+ for(const topic of topics){
+  const vocab=topic.nodes.filter(n=>n.matches('.vocabgrid'));
+  const body=topic.nodes.filter(n=>!vocab.includes(n));
+  const weight=body.reduce((sum,n)=>sum+n.textContent.trim().length+
+   n.querySelectorAll('.ld-grammar-formula').length*65+(n.matches('figure')?260:0),45);
+  const last=groups.at(-1);
+  if(topic.card && last?.pack && !vocab.length && last.weight+weight<=720 && last.title===last.first){
+   last.nodes.push(topic.heading,...body);
+   last.ids.push(...topic.ids);last.weight+=weight;
+   last.title=last.first+' / '+topic.title;
+  }else groups.push({first:topic.title,title:topic.title,ids:[...topic.ids],nodes:[topic.heading,...body],
+    pack:!!topic.card&&!vocab.length,weight});
+  if(vocab.length)groups.push({title:'概念词卡',ids:[],vocabOf:topic.ids[0],
+   nodes:[el('h2','chapter','概念词卡'),...vocab]});
+ }
+ const markers=[];
+ for(const [i,g] of groups.entries()){
+  const p=el('section','ldr-page');
+  p.dataset.key='chem-'+(g.ids.length?g.ids[0]:'terms-'+g.vocabOf);
+  p.dataset.title=g.title;
+  for(const id of g.ids)aliases.set(id+':0',i);
+  if(g.vocabOf!==undefined)aliases.set(g.vocabOf+':1',i);
+  p.append(...g.nodes);pages.push(p);deck.append(p);
+  markers.push({title:g.title,pageIndex:i});
+ }
+ return {markers,aliases};
+}
+
 let cleanup=null;
 export function disposeReader(){if(cleanup){cleanup();cleanup=null}}
 export function mountReader(view,id){
@@ -52,7 +98,9 @@ export function mountReader(view,id){
   }
   return out;
  }
- for(const [ci,ch] of chapters.entries()){
+ const packed=/^chem-(?:chat-|extra-)/.test(id) && view.classList.contains('chemistry')
+    ?chemistryPages(chapters,deck,pages):null;
+ if(!packed) for(const [ci,ch] of chapters.entries()){
   let page=null,total=0,lastContainer=null,wrapper=null,part=0;
   const start=()=>{part++;page=el('section','ldr-page');page.dataset.key=ci+':'+(part-1);page.dataset.title=ch.title+(part>1?' · '+part:'');pages.push(page);deck.append(page);total=0;lastContainer=null;wrapper=null;if(part===1)page.append(ch.heading);else {const title=el('h2','chapter ldr-continuation',ch.title+' · 续 '+part);page.append(title)}};
   start();
@@ -81,7 +129,7 @@ export function mountReader(view,id){
  let turn=null,turnFrame=0,gesture=null,clickUntil=0;
  const warmed=new WeakSet();
  const tabButtons=pages.map((p,i)=>{const b=button('ldr-tab','',()=>go(i));const ico=el('span','ldr-tab-icon'), t=el('strong','',String(i+1)), title=el('small','',p.dataset.title);b.append(ico,t,title);b.title=p.dataset.title;b.setAttribute('aria-label','第 '+(i+1)+' 页 '+p.dataset.title);tabs.append(b);return b});
- const markerButtons=chapters.map((ch,ci)=>{const pageIndex=pages.findIndex(p=>p.dataset.key===ci+':0');const b=button('ldr-marker',ch.title,()=>go(pageIndex));b.title=ch.title;b.setAttribute('aria-label','跳转至 '+ch.title);markers.append(b);return {b,pageIndex}});
+ const markerButtons=(packed?.markers||chapters).map((ch,ci)=>{const pageIndex=ch.pageIndex??pages.findIndex(p=>p.dataset.key===ci+':0');const b=button('ldr-marker',ch.title,()=>go(pageIndex));b.title=ch.title;b.setAttribute('aria-label','跳转至 '+ch.title);markers.append(b);return {b,pageIndex}});
  function paintTheme(){const [main,left,right]=themes[document.documentElement.dataset.theme]||themes.frutiger;thumb.textContent=main;prev.textContent=left+' 上一页';next.textContent='下一页 '+right;for(const [i,b] of tabButtons.entries())b.firstElementChild.textContent=[main,left,right][i%3]}
  const themeObserver=new MutationObserver(paintTheme);themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});paintTheme();
  let geometry=null,paintedIndex=-1,paintedPct=-1,paintedMode="",markersDirty=true;
@@ -329,7 +377,15 @@ export function mountReader(view,id){
  document.addEventListener('visibilitychange',suspendTurn);
  function keys(e){if(mode!=='paged'||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.target.closest?.(interactive+','+scrollRegion)||document.querySelector('dialog[open]'))return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();go(index+(e.key==='ArrowRight'?1:-1))}}
  window.addEventListener('keydown',keys);window.addEventListener('scroll',onScroll,{passive:true});window.addEventListener('resize',resizeReader);window.addEventListener('pagehide',persist);
- if(initial.key){const found=pages.findIndex(p=>p.dataset.key===initial.key);if(found>=0)index=found}
+ if(initial.key){
+  const current=pages.findIndex(p=>p.dataset.key===initial.key);
+  if(current>=0)index=current;
+  else if(packed){
+   const old=String(initial.key).split(':')[0];
+   index=packed.aliases.get(initial.key)??packed.aliases.get(old+':0')??index;
+   fraction=0;
+  }
+ }
  apply();frame=requestAnimationFrame(()=>{frame=0;if(initial.key||initial.index||initial.fraction)restore();else window.scrollTo(0,0);ready=true;capture();paint();showTab()});
  cleanup=()=>{geometryObserver?.disconnect();host.removeEventListener('toggle',detailsReader,true);host.removeEventListener('load',detailsReader,true);cancelTurn();if(ready){capture();persist()}clearTimeout(timer);cancelAnimationFrame(frame);themeObserver.disconnect();footerObserver?.disconnect();turnObserver?.disconnect();document.removeEventListener('visibilitychange',suspendTurn);host.removeEventListener('pointerdown',pointerStart);host.removeEventListener('lostpointercapture',abortSwipe);host.removeEventListener('click',suppressSwipeClick,true);window.removeEventListener('pointerdown',otherPointer,true);window.removeEventListener('pointermove',pointerMove);window.removeEventListener('pointerup',pointerEnd);window.removeEventListener('pointercancel',abortSwipe);document.documentElement.style.removeProperty('--ld-reader-footer-height');window.removeEventListener('pointerup',endDrag);window.removeEventListener('pointercancel',endDrag);window.removeEventListener('keydown',keys);window.removeEventListener('scroll',onScroll);window.removeEventListener('resize',resizeReader);window.removeEventListener('pagehide',persist)};
 }
