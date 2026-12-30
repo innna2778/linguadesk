@@ -91,3 +91,13 @@
   touch-action:pan-y pinch-zoom;
   overscroll-behavior-x:contain;
 }
+
+/* Compact scientific reading. Keep the scrollable formula and table surfaces. */
+.lessonview.chemistry .ld-grammar-card{gap:6px;align-content:start;padding-block:14px;grid-template-columns:minmax(0,1fr)}
+.lessonview.chemistry .ld-grammar-card>.ld-grammar-paragraph{margin:0;padding-block:0;line-height:1.6}
+.lessonview.chemistry .ld-grammar-formula{margin:0;padding:6px 10px;min-width:0}
+.lessonview.chemistry .ld-grammar-formula .ld-tex-display{margin-block:0;padding-block:2px}
+.lessonview.chemistry .ld-grammar-formula mjx-container[display=true]{margin-block:.15em}
+.lessonview.chemistry.ldr-active[data-reader-mode=paged] .ldr-deck{border-radius:0 0 22px 22px}
+.lessonview.chemistry.ldr-active[data-reader-mode=paged] .ldr-page{border-radius:0 0 22px 22px;overflow:clip}
+.lessonview.chemistry.ldr-active[data-reader-mode=paged] .ldr-page>.ld-grammar-card:last-child{box-shadow:none}
