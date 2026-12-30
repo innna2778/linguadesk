@@ -53,3 +53,13 @@
 :root[data-immersion-focus=on] .ldr-footer{bottom:0;left:50%;right:auto;transform:translateX(-50%);width:min(850px,calc(100vw - 12px))}
 :root[data-immersion-focus=on]:has(.ldr-active[data-reader-mode=paged]) #immersion-exit{bottom:calc(var(--ld-reader-footer-height,145px) + 12px + env(safe-area-inset-bottom,0px))}
 @media(max-width:700px){:root{--ld-topbar-height:60px}}
+
+/* Compact scientific reading. Keep the scrollable formula and table surfaces. */
+.lessonview.chemistry .ld-grammar-card{gap:6px;align-content:start;padding-block:14px;grid-template-columns:minmax(0,1fr)}
+.lessonview.chemistry .ld-grammar-card>.ld-grammar-paragraph{margin:0;padding-block:0;line-height:1.6}
+.lessonview.chemistry .ld-grammar-formula{margin:0;padding:6px 10px;min-width:0}
+.lessonview.chemistry .ld-grammar-formula .ld-tex-display{margin-block:0;padding-block:2px}
+.lessonview.chemistry .ld-grammar-formula mjx-container[display=true]{margin-block:.15em}
+.lessonview.chemistry.ldr-active[data-reader-mode=paged] .ldr-deck{border-radius:0 0 22px 22px}
+.lessonview.chemistry.ldr-active[data-reader-mode=paged] .ldr-page{border-radius:0 0 22px 22px;overflow:clip}
+.lessonview.chemistry.ldr-active[data-reader-mode=paged] .ldr-page>.ld-grammar-card:last-child{box-shadow:none}

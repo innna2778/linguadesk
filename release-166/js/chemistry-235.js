@@ -60,14 +60,28 @@ function restoreComparison(l,b){
  }).join('')+'</div><figcaption class="small muted">黑色：C（碳）；白色：H（氢）；红色：O（氧）。两种环状构型示例，均含 24 个原子；并非溶液中唯一存在的结构。后文另附开链 Fischer 投影。</figcaption></figure>';
  return {html,paragraphs:[b.paragraphs[0].slice(FIRST_COMPARISON.length),...b.paragraphs.slice(1)]};
 }
+// Join prose fragments for display only. Keep structured lines and math intact.
+export function scienceParagraphs(lines){
+ const out=[];
+ const prose=s=>/[\u3400-\u9fff]/u.test(s)&&!/(?:[\n\r$\\|`]|^\s*(?:[-*•#>]|[0-9]+[.、)]|[一二三四五六七八九十]+、))/u.test(s);
+ for(const line of lines){
+  const prev=out.at(-1);
+  if(prev && prev.length+line.length<=96 && prose(prev) && prose(line)
+    && (!/[。！？；.!?：:]$/u.test(prev) || /(?:都由|是由|包括|分为|主要是)[：:]$/u.test(prev))
+    && (prev.length<18 || line.length<14 || /[，、：:]$/u.test(prev))){
+   out[out.length-1]=prev+line;
+  }else out.push(line);
+ }
+ return out;
+}
 export function chemistryBody(l,{badge,courseLabel,renderQuizzes,renderArchivedSource,isSaved}){
  const blocks=l.grammarBlocks.map(b=>{
   const comparison=restoreComparison(l,b);
   const table=arr(b.rows).length?'<div class="ld-grammar-table-wrap" tabindex="0" role="region" aria-label="'+e(b.title)+'"><table class="ld-grammar-table"><thead><tr>'+arr(b.headers).map(h=>'<th scope="col">'+renderMathText(h)+'</th>').join('')+'</tr></thead><tbody>'+b.rows.map(row=>'<tr>'+row.map(c=>'<td>'+renderReading(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'';
   const terms=b.section==='concept'?'<div class="vocabgrid">'+l.vocab.map((v,i)=>'<article class="vocab math-vocab"><div class="word">'+renderMathText(v.term)+'</div><p>'+renderReading(v.meaning)+'</p>'+(v.detail?'<small>'+renderReading(v.detail)+'</small>':'')+'<div class="actions">'+vocabSpeechButton(l.lang,v.term)+'<button class="iconbtn '+(isSaved(l.lang,v.term)?'saved':'')+'" data-addcard="'+e(l.id)+':'+i+'" aria-label="加入概念复习卡">'+(isSaved(l.lang,v.term)?'✓':'＋')+'</button></div></article>').join('')+'</div>':'';
-  return '<h2 class="chapter">'+e(b.title)+'</h2><section class="ld-grammar-card">'+(comparison?.html||'')+arr(comparison?.paragraphs||b.paragraphs).map(x=>'<p class="ld-grammar-paragraph">'+renderReading(x)+'</p>').join('')+arr(b.formulas).map(f=>'<div class="ld-grammar-formula">'+renderFormulaField(f)+'</div>').join('')+table+'</section>'+renderChemIllustrations(l,b.section)+terms;
+  return '<h2 class="chapter">'+e(b.title)+'</h2><section class="ld-grammar-card">'+(comparison?.html||'')+scienceParagraphs(arr(comparison?.paragraphs||b.paragraphs)).map(x=>'<p class="ld-grammar-paragraph">'+renderReading(x)+'</p>').join('')+arr(b.formulas).map(f=>'<div class="ld-grammar-formula">'+renderFormulaField(f)+'</div>').join('')+table+'</section>'+renderChemIllustrations(l,b.section)+terms;
  }).join('');
- const ai=l.lang==='ai',math=l.lang==='math';const info=(math?l.math:ai?l.ai:l.chemistry)||{};
+ const ai=l.lang==='ai',math=l.lang==='math';const info=(math?l.math:ai?l.ai:(l.chemistry||l.chem))||{};
  const sources=arr(info.sources).map(s=>'<li>'+e(s.label)+' · <span class="small">'+e(s.url)+'</span></li>').join('');
  return '<div class="lessonview mathematics chemistry"><button class="back" '+(math?'data-math="1"':'data-page="library"')+'>← '+(math?'返回数学模块':'返回课程库')+'</button><div class="row wrap">'+badge(l.lang,math?'数学专题':ai?'人工智能专题':isChemExtension(l)?'课外拓展':'化学专题')+'<span class="small muted">'+e(courseLabel(l))+' · 约 '+e(l.minutes||15)+' 分钟</span></div><h1 class="title">'+e(l.title)+'</h1><p class="sub">'+e(l.subtitle)+'</p>'+blocks+(math?'<div id="ld-math-labs"></div>':'')+'<h2 class="chapter">'+(math?'随堂测试':'07 · 随堂测试')+'</h2>'+renderQuizzes(l)+'<h2 class="chapter">'+(isChemExtension(l)||ai&&l.number===30?'学习小结':'明日预告')+'</h2><div class="panel"><p>'+renderReading(info.next||'')+'</p><strong>'+renderReading(info.conclusion||'')+'</strong></div>'+renderChemIllustrations(l,'preview')+(sources?'<details class="panel"><summary>参考资料与图示说明</summary><ul>'+sources+'</ul><p>'+e(l.sourceCaptureNote||'')+'</p></details>':'')+renderArchivedSource(l)+'<div class="controlrow"><button class="btn secondary" data-page="library">返回课程库</button><button class="btn secondary" data-page="cards">复习概念卡 →</button></div></div>';
 }
