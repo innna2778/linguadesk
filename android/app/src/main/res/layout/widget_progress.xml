@@ -1,0 +1,6 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@drawable/widget_bg" android:padding="14dp">
+ <TextView android:id="@+id/widget_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="LinguaDesk · 今日学习" android:textColor="#DDF7FF" android:textSize="14sp" android:textStyle="bold"/>
+ <TextView android:id="@+id/widget_count" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="— / —" android:textColor="#DDF7FF" android:textSize="26sp" android:textStyle="bold"/>
+ <ProgressBar android:id="@+id/widget_progress" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="10dp" android:max="100" android:progressTint="#7ADFC7" android:progressBackgroundTint="#456878"/>
+ <TextView android:id="@+id/widget_hint" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/widget_empty" android:textColor="#DDF7FF" android:textSize="12sp" android:singleLine="true" android:ellipsize="end"/>
+</LinearLayout>
