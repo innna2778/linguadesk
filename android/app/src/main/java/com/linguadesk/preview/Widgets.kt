@@ -1,5 +1,6 @@
 package com.linguadesk.preview
 
+import android.app.Activity
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -52,9 +53,16 @@ object WidgetStore {
         prefs.edit().putString("snapshot",json).apply()
         refresh(context)
     }
-    private fun latest(context: Context): StudySnapshot? = try {
+    fun latest(context: Context): StudySnapshot? = try {
         val source = context.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString("snapshot", null)
-        source?.let { parse(it) }
+        source?.let {
+            val snapshot=parse(it)
+            if(!JSONObject(it).optBoolean("followSystem",false)) snapshot
+            else {
+                val night=context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+                snapshot.copy(mode=if(night==android.content.res.Configuration.UI_MODE_NIGHT_YES)"dark" else "light")
+            }
+        }
     } catch(_: Exception) { null }
     fun today(context: Context): StudySnapshot? = latest(context)?.takeIf { it.date==LocalDate.now().toString() }
     private val worker=Executors.newSingleThreadExecutor()
@@ -77,13 +85,41 @@ object WidgetStore {
         runWidgetJob {
             refreshQueued.set(false)
             val m=AppWidgetManager.getInstance(c)
+            com.linguadesk.preview.clock.ClockWidgetProvider.refreshAll(c)
             m.getAppWidgetIds(ComponentName(c,ProgressWidget::class.java)).forEach { render(c,m,it,false) }
             m.getAppWidgetIds(ComponentName(c,CourseWidget::class.java)).forEach { render(c,m,it,true) }
         }
     }
     fun refreshWallpaper(c:Context,key:String) {
         val snap=latest(c) ?: return
-        if(key=="${snap.theme}/${snap.mode}")refresh(c)
+        if(key=="${snap.theme}/${snap.mode}"){
+            synchronized(clockArt){clockArt.evictAll()}
+            refresh(c)
+        }
+    }
+    // Bound the number of backgrounds across all widget sizes and minute updates.
+    private val clockArt=android.util.LruCache<String,Bitmap>(5)
+    private val clockFrames=listOf(WidgetFrame(120f,300f),WidgetFrame(160f,244f),
+        WidgetFrame(200f,200f),WidgetFrame(280f,154f),WidgetFrame(320f,100f))
+    fun clockGlass(c:Context,theme:String,mode:String,bucket:Int):Bitmap = synchronized(clockArt){
+        val key="$theme/$mode/$bucket"
+        clockArt.get(key) ?: run {
+            val colors=palette(StudySnapshot("",emptyList(),theme,mode))
+            val tint=Color.parseColor(if(mode=="dark")colors.bottom else colors.top)
+            WidgetGlass.render(c,clockFrames[bucket],theme,mode,tint).also{clockArt.put(key,it)}
+        }
+    }
+    fun loadClockWallpaper(activity:Activity,view:android.widget.ImageView,theme:String,mode:String) {
+        val key="$theme/$mode"
+        if(view.tag==key)return
+        view.tag=key
+        val context=activity.applicationContext
+        runWidgetJob {
+            val bitmap=runCatching { WidgetGlass.decode(context,theme,mode) }.getOrNull()
+            activity.runOnUiThread {
+                if(!activity.isDestroyed && view.tag==key)view.setImageBitmap(bitmap)
+            }
+        }
     }
     private fun launcher(context: Context, widget: Int, lesson: String? = null): PendingIntent {
         val intent = Intent(context, MainActivity::class.java).apply {

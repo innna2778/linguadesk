@@ -7,7 +7,7 @@ import kotlin.math.*
 /** Static, alpha-composited artwork. No launcher wallpaper access or capture. */
 internal object WidgetGlass {
     private fun alpha(rgb: Int, opacity: Int) = (rgb and 0x00ffffff) or (opacity shl 24)
-    private fun decode(c:Context, theme:String, mode:String):Bitmap? {
+    fun decode(c:Context, theme:String, mode:String):Bitmap? {
         val key="$theme/$mode"
         // Same atomically validated local cache as the WebView, then its RC12 fallback.
         WallpaperStore(c).widgetBitmap(key)?.let { return it }

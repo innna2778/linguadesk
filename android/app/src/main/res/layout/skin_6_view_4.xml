@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent" android:layoutDirection="ltr" android:clipToOutline="true" android:background="@drawable/skin_6_clip" android:foreground="@drawable/skin_6_rim">
+  <ImageView android:id="@+id/widget_scenery" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:importantForAccessibility="no"/>
+  <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/skin_6_quizveil" android:orientation="vertical" android:padding="8dp">
+    <TextView android:id="@+id/q_status" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:includeFontPadding="false" android:textStyle="bold" android:textColor="@color/skin_6_text" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9dp" android:autoSizeMaxTextSize="17dp" android:maxLines="1"/>
+    <TextView android:id="@+id/q_phrase" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="2.3" android:gravity="center" android:includeFontPadding="false" android:textColor="#FFFFFF" android:textDirection="firstStrong" android:breakStrategy="balanced" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="10dp" android:autoSizeMaxTextSize="24dp" android:maxLines="4" android:shadowRadius="5" android:shadowColor="#E0000000"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1.6" android:orientation="horizontal">
+      <TextView android:id="@+id/q_a" style="@style/QuizKey" android:background="@drawable/skin_6_button"/>
+      <TextView android:id="@+id/q_b" style="@style/QuizKey" android:background="@drawable/skin_6_button"/>
+      <TextView android:id="@+id/q_c" style="@style/QuizKey" android:background="@drawable/skin_6_button"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1.6" android:orientation="horizontal">
+      <TextView android:id="@+id/q_exit" style="@style/QuizKey" android:background="@drawable/skin_6_button" android:text="返回"/>
+      <TextView android:id="@+id/q_listen" style="@style/QuizKey" android:background="@drawable/skin_6_button" android:text="听题"/>
+      <TextView android:id="@+id/q_next" style="@style/QuizKey" android:background="@drawable/skin_6_button" android:text="换题"/>
+    </LinearLayout>
+  </LinearLayout>
+</FrameLayout>
+

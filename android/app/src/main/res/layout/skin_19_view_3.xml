@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_root"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:layoutDirection="ltr" android:background="@drawable/skin_19_clip"
+    android:clipToOutline="true" android:foreground="@drawable/skin_19_rim">
+  <ImageView android:id="@+id/widget_scenery" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop"
+       android:importantForAccessibility="no"/>
+  <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/skin_19_veil"
+      android:orientation="vertical" android:paddingHorizontal="9dp" android:paddingTop="5dp" android:paddingBottom="9dp">
+    <AnalogClock android:id="@+id/widget_analog"
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:dial="@drawable/skin_19_dial" android:hand_hour="@drawable/skin_19_hour" android:hand_minute="@drawable/skin_19_minute"
+        android:contentDescription="点表盘朗读当前时间"/>
+    <TextClock android:id="@+id/widget_time_24" android:layout_width="match_parent" android:layout_height="46dp"
+        android:format12Hour="HH:mm" android:format24Hour="HH:mm"
+        android:visibility="visible" android:maxLines="1" android:fontFamily="sans-serif-medium"
+        android:autoSizeTextType="uniform" android:autoSizeMinTextSize="14dp" android:autoSizeMaxTextSize="40dp" android:autoSizeStepGranularity="1dp" android:textSize="40dp"
+        android:gravity="center" android:includeFontPadding="false" android:textColor="@color/skin_19_text"
+        android:shadowColor="#E0000000" android:shadowDy="1" android:shadowRadius="4"/>
+    <TextClock android:id="@+id/widget_time_12" android:layout_width="match_parent" android:layout_height="46dp"
+        android:format12Hour="hh:mm a" android:format24Hour="hh:mm a"
+        android:visibility="gone" android:maxLines="1" android:fontFamily="sans-serif-medium"
+        android:autoSizeTextType="uniform" android:autoSizeMinTextSize="14dp" android:autoSizeMaxTextSize="36dp" android:autoSizeStepGranularity="1dp" android:textSize="36dp"
+        android:gravity="center" android:includeFontPadding="false" android:textColor="@color/skin_19_text"
+        android:shadowColor="#E0000000" android:shadowDy="1" android:shadowRadius="4"/>
+    <TextView android:id="@+id/widget_romanian" android:textDirection="firstStrong" android:layout_width="match_parent" android:layout_height="37dp"
+        android:gravity="center" android:includeFontPadding="false" android:textColor="#FFFFFFFF"
+        android:shadowColor="#E0000000" android:shadowDy="1" android:shadowRadius="4" android:maxLines="2" android:ellipsize="end" android:breakStrategy="balanced"
+        android:autoSizeTextType="uniform" android:autoSizeMinTextSize="10dp" android:autoSizeMaxTextSize="17dp" android:autoSizeStepGranularity="1dp" android:textSize="17dp"
+        android:text="Este ora cinci fără șaptesprezece."/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="38dp" android:orientation="horizontal" android:layout_marginTop="4dp">
+      <TextView android:id="@+id/widget_toggle" android:layout_width="0dp" android:layout_weight="1" android:background="@drawable/skin_19_button" android:layout_height="match_parent" android:maxLines="1" android:fontFamily="sans-serif-medium" android:gravity="center" android:includeFontPadding="false" android:textColor="#FFFFFFFF"
+        android:shadowColor="#E0000000" android:shadowDy="1" android:shadowRadius="4" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="10dp" android:autoSizeMaxTextSize="15dp" android:autoSizeStepGranularity="1dp" android:textSize="15dp"
+          android:text="24H" android:contentDescription="切换小时制"/>
+      <FrameLayout android:id="@+id/widget_refresh" android:layout_width="54dp" android:layout_height="match_parent"
+          android:layout_marginHorizontal="6dp" android:background="@drawable/skin_19_button" android:contentDescription="刷新当前译文">
+        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center"
+            android:src="@drawable/skin_19_refresh" android:importantForAccessibility="no"/>
+      </FrameLayout>
+      <TextView android:id="@+id/widget_quiz" android:layout_width="0dp" android:layout_weight="1" android:background="@drawable/skin_19_button" android:layout_height="match_parent" android:maxLines="1" android:fontFamily="sans-serif-medium" android:gravity="center" android:includeFontPadding="false" android:textColor="#FFFFFFFF"
+        android:shadowColor="#E0000000" android:shadowDy="1" android:shadowRadius="4" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="10dp" android:autoSizeMaxTextSize="15dp" android:autoSizeStepGranularity="1dp" android:textSize="15dp"
+          android:text="随机测验"/>
+    </LinearLayout>
+  </LinearLayout>
+</FrameLayout>
+

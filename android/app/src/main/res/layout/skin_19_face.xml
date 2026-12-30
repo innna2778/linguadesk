@@ -1,0 +1,1 @@
+<AnalogClock xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" android:dial="@drawable/skin_19_dial" android:hand_hour="@drawable/skin_19_hour" android:hand_minute="@drawable/skin_19_minute"/>

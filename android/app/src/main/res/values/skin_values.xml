@@ -1,0 +1,122 @@
+<resources>
+<color name="skin_0_text">#c3fff4</color>
+<color name="skin_1_text">#c5ffff</color>
+<color name="skin_2_text">#d5fff7</color>
+<color name="skin_3_text">#c5ffeb</color>
+<color name="skin_4_text">#e1f7ff</color>
+<color name="skin_5_text">#f5ddff</color>
+<color name="skin_6_text">#f3ffd6</color>
+<color name="skin_7_text">#ccffde</color>
+<color name="skin_8_text">#eaffee</color>
+<color name="skin_9_text">#fff2c2</color>
+<color name="skin_10_text">#fff0bb</color>
+<color name="skin_11_text">#ffe1c4</color>
+<color name="skin_12_text">#f7faff</color>
+<color name="skin_13_text">#e2eeff</color>
+<color name="skin_14_text">#fff0ff</color>
+<color name="skin_15_text">#ecdfff</color>
+<color name="skin_16_text">#ffe5bf</color>
+<color name="skin_17_text">#ffdfae</color>
+<color name="skin_27_text">#fff7dd</color>
+<color name="skin_28_text">#f0f4ff</color>
+<item name="skin_18_clip" type="drawable">@drawable/skin_0_clip</item>
+<item name="skin_18_rim" type="drawable">@drawable/skin_0_rim</item>
+<item name="skin_18_veil" type="drawable">@drawable/skin_0_veil</item>
+<item name="skin_18_quizveil" type="drawable">@drawable/skin_0_quizveil</item>
+<item name="skin_18_button" type="drawable">@drawable/skin_0_button</item>
+<item name="skin_18_refresh" type="drawable">@drawable/skin_0_refresh</item>
+<item name="skin_18_dial" type="drawable">@drawable/skin_0_dial</item>
+<item name="skin_18_minute" type="drawable">@drawable/skin_0_minute</item>
+<item name="skin_18_hour" type="drawable">@drawable/skin_0_hour</item>
+<item name="skin_18_text" type="color">@color/skin_0_text</item>
+<item name="skin_19_clip" type="drawable">@drawable/skin_2_clip</item>
+<item name="skin_19_rim" type="drawable">@drawable/skin_2_rim</item>
+<item name="skin_19_veil" type="drawable">@drawable/skin_2_veil</item>
+<item name="skin_19_quizveil" type="drawable">@drawable/skin_2_quizveil</item>
+<item name="skin_19_button" type="drawable">@drawable/skin_2_button</item>
+<item name="skin_19_refresh" type="drawable">@drawable/skin_2_refresh</item>
+<item name="skin_19_dial" type="drawable">@drawable/skin_2_dial</item>
+<item name="skin_19_minute" type="drawable">@drawable/skin_2_minute</item>
+<item name="skin_19_hour" type="drawable">@drawable/skin_2_hour</item>
+<item name="skin_19_text" type="color">@color/skin_2_text</item>
+<item name="skin_20_clip" type="drawable">@drawable/skin_4_clip</item>
+<item name="skin_20_rim" type="drawable">@drawable/skin_4_rim</item>
+<item name="skin_20_veil" type="drawable">@drawable/skin_4_veil</item>
+<item name="skin_20_quizveil" type="drawable">@drawable/skin_4_quizveil</item>
+<item name="skin_20_button" type="drawable">@drawable/skin_4_button</item>
+<item name="skin_20_refresh" type="drawable">@drawable/skin_4_refresh</item>
+<item name="skin_20_dial" type="drawable">@drawable/skin_4_dial</item>
+<item name="skin_20_minute" type="drawable">@drawable/skin_4_minute</item>
+<item name="skin_20_hour" type="drawable">@drawable/skin_4_hour</item>
+<item name="skin_20_text" type="color">@color/skin_4_text</item>
+<item name="skin_21_clip" type="drawable">@drawable/skin_6_clip</item>
+<item name="skin_21_rim" type="drawable">@drawable/skin_6_rim</item>
+<item name="skin_21_veil" type="drawable">@drawable/skin_6_veil</item>
+<item name="skin_21_quizveil" type="drawable">@drawable/skin_6_quizveil</item>
+<item name="skin_21_button" type="drawable">@drawable/skin_6_button</item>
+<item name="skin_21_refresh" type="drawable">@drawable/skin_6_refresh</item>
+<item name="skin_21_dial" type="drawable">@drawable/skin_6_dial</item>
+<item name="skin_21_minute" type="drawable">@drawable/skin_6_minute</item>
+<item name="skin_21_hour" type="drawable">@drawable/skin_6_hour</item>
+<item name="skin_21_text" type="color">@color/skin_6_text</item>
+<item name="skin_22_clip" type="drawable">@drawable/skin_8_clip</item>
+<item name="skin_22_rim" type="drawable">@drawable/skin_8_rim</item>
+<item name="skin_22_veil" type="drawable">@drawable/skin_8_veil</item>
+<item name="skin_22_quizveil" type="drawable">@drawable/skin_8_quizveil</item>
+<item name="skin_22_button" type="drawable">@drawable/skin_8_button</item>
+<item name="skin_22_refresh" type="drawable">@drawable/skin_8_refresh</item>
+<item name="skin_22_dial" type="drawable">@drawable/skin_8_dial</item>
+<item name="skin_22_minute" type="drawable">@drawable/skin_8_minute</item>
+<item name="skin_22_hour" type="drawable">@drawable/skin_8_hour</item>
+<item name="skin_22_text" type="color">@color/skin_8_text</item>
+<item name="skin_23_clip" type="drawable">@drawable/skin_10_clip</item>
+<item name="skin_23_rim" type="drawable">@drawable/skin_10_rim</item>
+<item name="skin_23_veil" type="drawable">@drawable/skin_10_veil</item>
+<item name="skin_23_quizveil" type="drawable">@drawable/skin_10_quizveil</item>
+<item name="skin_23_button" type="drawable">@drawable/skin_10_button</item>
+<item name="skin_23_refresh" type="drawable">@drawable/skin_10_refresh</item>
+<item name="skin_23_dial" type="drawable">@drawable/skin_10_dial</item>
+<item name="skin_23_minute" type="drawable">@drawable/skin_10_minute</item>
+<item name="skin_23_hour" type="drawable">@drawable/skin_10_hour</item>
+<item name="skin_23_text" type="color">@color/skin_10_text</item>
+<item name="skin_24_clip" type="drawable">@drawable/skin_12_clip</item>
+<item name="skin_24_rim" type="drawable">@drawable/skin_12_rim</item>
+<item name="skin_24_veil" type="drawable">@drawable/skin_12_veil</item>
+<item name="skin_24_quizveil" type="drawable">@drawable/skin_12_quizveil</item>
+<item name="skin_24_button" type="drawable">@drawable/skin_12_button</item>
+<item name="skin_24_refresh" type="drawable">@drawable/skin_12_refresh</item>
+<item name="skin_24_dial" type="drawable">@drawable/skin_12_dial</item>
+<item name="skin_24_minute" type="drawable">@drawable/skin_12_minute</item>
+<item name="skin_24_hour" type="drawable">@drawable/skin_12_hour</item>
+<item name="skin_24_text" type="color">@color/skin_12_text</item>
+<item name="skin_25_clip" type="drawable">@drawable/skin_14_clip</item>
+<item name="skin_25_rim" type="drawable">@drawable/skin_14_rim</item>
+<item name="skin_25_veil" type="drawable">@drawable/skin_14_veil</item>
+<item name="skin_25_quizveil" type="drawable">@drawable/skin_14_quizveil</item>
+<item name="skin_25_button" type="drawable">@drawable/skin_14_button</item>
+<item name="skin_25_refresh" type="drawable">@drawable/skin_14_refresh</item>
+<item name="skin_25_dial" type="drawable">@drawable/skin_14_dial</item>
+<item name="skin_25_minute" type="drawable">@drawable/skin_14_minute</item>
+<item name="skin_25_hour" type="drawable">@drawable/skin_14_hour</item>
+<item name="skin_25_text" type="color">@color/skin_14_text</item>
+<item name="skin_26_clip" type="drawable">@drawable/skin_16_clip</item>
+<item name="skin_26_rim" type="drawable">@drawable/skin_16_rim</item>
+<item name="skin_26_veil" type="drawable">@drawable/skin_16_veil</item>
+<item name="skin_26_quizveil" type="drawable">@drawable/skin_16_quizveil</item>
+<item name="skin_26_button" type="drawable">@drawable/skin_16_button</item>
+<item name="skin_26_refresh" type="drawable">@drawable/skin_16_refresh</item>
+<item name="skin_26_dial" type="drawable">@drawable/skin_16_dial</item>
+<item name="skin_26_minute" type="drawable">@drawable/skin_16_minute</item>
+<item name="skin_26_hour" type="drawable">@drawable/skin_16_hour</item>
+<item name="skin_26_text" type="color">@color/skin_16_text</item>
+<item name="skin_29_clip" type="drawable">@drawable/skin_27_clip</item>
+<item name="skin_29_rim" type="drawable">@drawable/skin_27_rim</item>
+<item name="skin_29_veil" type="drawable">@drawable/skin_27_veil</item>
+<item name="skin_29_quizveil" type="drawable">@drawable/skin_27_quizveil</item>
+<item name="skin_29_button" type="drawable">@drawable/skin_27_button</item>
+<item name="skin_29_refresh" type="drawable">@drawable/skin_27_refresh</item>
+<item name="skin_29_dial" type="drawable">@drawable/skin_27_dial</item>
+<item name="skin_29_minute" type="drawable">@drawable/skin_27_minute</item>
+<item name="skin_29_hour" type="drawable">@drawable/skin_27_hour</item>
+<item name="skin_29_text" type="color">@color/skin_27_text</item>
+</resources>

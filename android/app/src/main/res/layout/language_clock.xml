@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:background="#062840">
+    <ImageView android:id="@+id/wallpaper" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:importantForAccessibility="no" android:scaleType="centerCrop"/>
+    <ScrollView android:id="@+id/aero_root" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:fillViewport="true" android:background="@drawable/app_shade">
+      <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+            <Button android:id="@+id/clock_back" android:layout_width="48dp" android:layout_height="48dp" android:layout_marginEnd="8dp" android:text="‹" android:textSize="26sp" android:contentDescription="返回学习台" style="@style/GlassAction"/>
+            <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="语言时钟"
+                android:textSize="20sp" android:textStyle="bold" android:textColor="#FFFFFF" android:shadowRadius="6" android:shadowColor="#B0000000"/>
+            <Button style="@style/GlassAction" android:id="@+id/scope" android:text="全局默认 ▾"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+        </LinearLayout>
+        <TextView android:id="@+id/scope_note" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="5dp" android:textColor="#D9FAFF" android:textSize="12sp" android:shadowRadius="5" android:shadowColor="#B0000000"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="9dp">
+            <Button style="@style/GlassAction" android:id="@+id/language" android:layout_weight="1" android:layout_width="0dp"
+                android:layout_height="wrap_content" android:layout_marginEnd="4dp" android:text="报时语言"/>
+            <Button style="@style/GlassAction" android:id="@+id/scene" android:layout_weight="1.18" android:layout_width="0dp"
+                android:layout_height="wrap_content" android:layout_marginStart="4dp" android:text="更换壁纸"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_horizontal" android:orientation="vertical"
+            android:paddingTop="10dp" android:paddingBottom="12dp">
+            <FrameLayout android:id="@+id/main_face" android:layout_width="match_parent" android:layout_height="252dp" android:contentDescription="朗读现在时间"/>
+            <TextClock android:id="@+id/app_time" android:layout_width="match_parent" android:layout_height="60dp" android:gravity="center"
+                android:format12Hour="HH:mm" android:format24Hour="HH:mm" android:textSize="48sp" android:textStyle="bold"
+                android:autoSizeTextType="uniform" android:autoSizeMinTextSize="22sp" android:autoSizeMaxTextSize="48sp"
+                android:maxLines="1" android:textColor="#C6FFFF" android:shadowColor="#B0000000" android:shadowRadius="9"/>
+            <TextView android:id="@+id/app_romanian" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="46dp"
+                android:gravity="center" android:paddingHorizontal="10dp" android:textSize="19sp" android:textColor="#FFFFFF"
+                android:shadowColor="#B0000000" android:shadowRadius="8" android:textDirection="firstStrong"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="6dp">
+            <Button style="@style/GlassAction" android:id="@+id/btn_format" android:layout_weight="1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginEnd="4dp"/>
+            <Button android:id="@+id/btn_speak" android:layout_weight="1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="4dp" android:text="▶  朗读时间"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:id="@+id/voice_panel" android:background="@drawable/status_glass" android:paddingHorizontal="12dp" android:paddingBottom="10dp">
+        <TextView
+            android:id="@+id/tts_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="正在准备语音…"
+            android:textSize="12sp"
+            android:textColor="#D3F5FF" />
+        <Button
+            android:id="@+id/btn_tts_settings"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            android:text="打开系统文字转语音设置"
+            android:textAllCaps="false" />
+        <Button
+            android:id="@+id/btn_exact_alarm"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="允许按分钟更新译文"
+            android:textAllCaps="false" />
+        <TextView
+            android:id="@+id/tv_alarm_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#D3F5FF"
+            android:textSize="12sp"
+            android:text="模拟/数字时钟独立走时；翻译刷新受省电机制影响。" />
+        </LinearLayout>
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:id="@+id/practice_heading" android:text="随机时间练习"
+            android:textColor="#FFFFFF"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            android:id="@+id/practice_note" android:text="阅读题看文字，听力题听发音。两种模式都可以输入 0945。"
+            android:textColor="#D3F5FF"
+            android:textSize="13sp" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <Button android:id="@+id/btn_reading" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="3dp" android:layout_marginEnd="3dp" android:layout_height="wrap_content" android:text="阅读测验" android:textAllCaps="false" />
+            <Button android:id="@+id/btn_listening" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="3dp" android:layout_marginEnd="3dp" android:layout_height="wrap_content" android:text="听力测验" android:textAllCaps="false" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:padding="16dp"
+            android:orientation="vertical"
+            android:id="@+id/lesson_panel" android:background="@drawable/bg_card">
+            <TextView
+                android:id="@+id/tv_quiz_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="请选择阅读或听力模式"
+                android:textColor="#087B78"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+            <TextView
+                android:id="@+id/tv_quiz_phrase"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="完成后可核对答案并继续下一题。"
+                android:textColor="#103D58"
+                android:textSize="18sp" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+                <Button android:id="@+id/btn_play_quiz" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="3dp" android:layout_marginEnd="3dp" android:layout_height="wrap_content" android:text="▶ 听题" android:enabled="false" android:textAllCaps="false" />
+                <Button android:id="@+id/btn_reveal_quiz" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="3dp" android:layout_marginEnd="3dp" android:layout_height="wrap_content" android:text="显示原文" android:enabled="false" android:textAllCaps="false" />
+            </LinearLayout>
+            <EditText
+                android:id="@+id/et_answer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:padding="12dp"
+                android:singleLine="true"
+                android:hint="输入 HH:mm，例如 09:45"
+                android:inputType="time"
+                android:textColor="#103D58"
+                android:textColorHint="#527787"
+                android:background="@drawable/bg_input" />
+            <TextView
+                android:id="@+id/tv_quiz_result"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textSize="14sp"
+                android:textColor="#164E63" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+                <Button android:id="@+id/btn_check" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="3dp" android:layout_marginEnd="3dp" android:layout_height="wrap_content" android:text="检查答案" android:textAllCaps="false" />
+                <Button android:id="@+id/btn_next" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="3dp" android:layout_marginEnd="3dp" android:layout_height="wrap_content" android:text="换一题 ↻" android:textAllCaps="false" />
+            </LinearLayout>
+        </LinearLayout>
+      </LinearLayout>
+    </ScrollView>
+</FrameLayout>

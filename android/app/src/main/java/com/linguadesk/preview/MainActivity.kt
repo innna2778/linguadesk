@@ -62,6 +62,18 @@ class MainActivity : ComponentActivity() {
     private var pendingExport: Pair<String,(Boolean,String)->Unit>?=null
     private var destroyed=false
 
+    private var clockAppearancePending=false
+    private val clockLauncher=registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if(it.resultCode==Activity.RESULT_OK) {
+            clockAppearancePending=true
+            deliverClockAppearance()
+        }
+    }
+    private fun deliverClockAppearance() {
+        if(!ready || !clockAppearancePending || destroyed)return
+        clockAppearancePending=false
+        web.evaluateJavascript("document.getElementById('theme-launcher')?.click()",null)
+    }
     private val authResult=registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         if(result.resultCode!=Activity.RESULT_OK) finishAuth(false,"Google 授权已取消")
         else try { finishAuthorization(Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(result.data)) }
@@ -324,7 +336,11 @@ class MainActivity : ComponentActivity() {
             }
             "ttsSettings" -> if(nativeSpeech.openSettings())respond(true,true)else respond(false,error="请在手机设置中搜索「文字转语音」或「文本转语音」")
             "hardwareStatus" -> respond(true,JSONObject().put("accelerated",web.isHardwareAccelerated))
-            "ready" -> {ready=true;publishSystemMode();respond(true,true);web.post{deliverLesson()}}
+            "ready" -> {ready=true;publishSystemMode();respond(true,true);web.post{deliverLesson();deliverClockAppearance()}}
+            "openClock" -> try {
+                clockLauncher.launch(Intent(this,com.linguadesk.preview.clock.LanguageClockActivity::class.java))
+                respond(true,true)
+            } catch(_:Exception) { respond(false,error="无法打开语言时钟") }
             "widget" -> try{WidgetStore.save(this,args.getString("snapshot"));respond(true,true)}catch(_:Exception){respond(false,error="小组件数据格式错误")}
             "authorize" -> authorize { ok,msg -> if(ok)respond(true,true)else respond(false,error=msg) }
             "disconnect" -> {drive.disconnect();respond(true,true)}
